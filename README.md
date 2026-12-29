@@ -19,8 +19,14 @@
 | `provenance/` | gpu-67 相对上游 HEAD 的已跟踪代码修改补丁、来源与哈希说明 |
 | `inventory/` | 远端主机、checkpoint 与关键代码文件的 CSV 清单及 SHA256 |
 | `docs/findings.md` | 六个争议点与本地代码/文件证据的对应关系 |
+| `docs/fixes.md` | 已应用的代码修复、验证结果与仍不可修复的核心问题 |
+| `repro/` | CPU fallback 依赖与核心模块 smoke tests |
 | `docs/environment.md` | 远端 conda 环境、依赖与缺失项 |
 | `docs/provenance.md` | 远端路径、git 信息、快照方法及哈希 |
+
+## 修复状态
+
+2026-12-29 对 `code/gpu-67/` 应用了少量行为保持不变或确定性的修复（跳过被丢弃的 FrameAware/对齐计算、修复 cross-attention mask 与 generate 内存库 mask、暴露 `use_triton_kernel` 开关、补充 CPU 测试），详见 `docs/fixes.md`。核心差距仍在：重要性打分 MLP 在现有训练路径中收不到梯度、FrameAware 在 1408→768 配置下实际不生效、Q-Former query memory bank 被绕过，且 HourVideo/基线/profiling/原始环境缺失；因此仍无法复现论文 Table 2–8，所有未重新验证的数值继续标记为 `未验证`。原始远端快照保留在首次提交 `6b60b38` 的历史中。
 
 ## 关键证据速查
 

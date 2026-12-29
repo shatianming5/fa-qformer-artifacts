@@ -1,0 +1,5 @@
+path,patched_sha256,note
+code/gpu-67/lavis/models/blip2_models/my_nsa.py,783877549526e532dce9b8c666ae54e046eeed291b3790f83f478dcb8af4bc84,clear ImportError message for missing native_sparse_attention_pytorch
+code/gpu-67/lavis/models/blip2_models/Qformer.py,c92c32c0210b6b2ccdf82f7b56fe65cc5f3eab1c8eb94634cdcca6a4cbc2de87,skip discarded FrameAware/alignment compute; configurable use_triton_kernel
+code/gpu-67/lavis/models/blip2_models/blip2.py,b72540a809447a2b6e7e8cccff2ed0a2cc8af0c676ad9ba79eb802caaa5bd235,apply encoder mask in MBBertSelfAttention cross-attention; propagate use_triton_kernel
+code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py,1175d2ba9eff759a558acf15a9e1e166d953b8f6f4ebe7f6d56fc1e0e04ec68c,fix generate memory-bank mask length; expose use_triton_kernel config

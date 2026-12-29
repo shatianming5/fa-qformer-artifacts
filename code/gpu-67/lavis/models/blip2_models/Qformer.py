@@ -105,19 +105,15 @@ class FrameAwareEmbedding(nn.Module):
             
         # 多帧情况，不改变原始维度，只添加帧感知信息
         batch_size, num_frames, seq_len, visual_dim = visual_embeds.shape
-        
-        # 如果需要投影到hidden_size（例如用于后续处理）
-        # 暂时保持原始维度，让交叉注意力处理维度变换
+
+        # The Q-Former cross-attention expects the original visual width (1408).
+        # The previous implementation computed the full frame-aware branch and
+        # then discarded it below when visual_dim != hidden_size. Return early
+        # to preserve the exact output while avoiding unused compute/memory.
         if visual_dim != self.hidden_size:
-            # 投影到hidden_size用于帧感知处理
-            visual_embeds_proj = visual_embeds.view(batch_size * num_frames, seq_len, visual_dim)
-            visual_embeds_proj = self.visual_projection(visual_embeds_proj)
-            visual_embeds_proj = visual_embeds_proj.view(batch_size, num_frames, seq_len, self.hidden_size)
-            
-            # 使用投影后的特征进行帧感知处理
-            working_embeds = visual_embeds_proj
-        else:
-            working_embeds = visual_embeds
+            return visual_embeds
+
+        working_embeds = visual_embeds
         
         # 添加帧位置编码 - 使用投影后的特征进行帧感知处理
         if frame_ids is None:
@@ -180,13 +176,7 @@ class FrameAwareEmbedding(nn.Module):
         
         frame_aware_embeds = fusion_gates * temporal_features + (1 - fusion_gates) * inter_frame_context
         
-        # 返回原始维度的特征 - 保持与输入相同的维度格式
-        if visual_dim != self.hidden_size:
-            # 如果原始特征维度不同，需要将帧感知信息融合回原始特征
-            # 这里我们简化处理，直接返回原始特征（因为交叉注意力会处理维度）
-            return visual_embeds
-        else:
-            return frame_aware_embeds
+        return frame_aware_embeds
 
 
 class InstructBLIPPretrainedIntegration(nn.Module):
@@ -743,7 +733,7 @@ class BertAttention(nn.Module):
                 selection_block_size = getattr(config, 'selection_block_size', 16),
                 num_selected_blocks = getattr(config, 'num_selected_blocks', 4),
                 causal = True,
-                use_triton_kernel = True
+                use_triton_kernel = getattr(config, 'use_triton_kernel', True)
         )
         self.output = BertSelfOutput(config)
         self.pruned_heads = set()
@@ -1518,24 +1508,24 @@ class BertModel(BertPreTrainedModel):
             else:
                 visual_input = visual_embeds
             
-            # 执行视觉文本对齐
-            alignment_outputs = self.visual_text_alignment(
-                visual_embeds=visual_input,
-                text_embeds=text_embeds,
-                attention_mask=attention_mask
-            )
-            
-            frame_aware_outputs.update(alignment_outputs)
-            
-            # 融合对齐后的特征
-            aligned_visual = alignment_outputs['aligned_visual']
-            aligned_text = alignment_outputs['aligned_text']
-            
-            # 多模态融合
-            if aligned_visual.shape[1] == aligned_text.shape[1]:
+            # The alignment outputs are only fused back when visual and text
+            # sequence lengths match. Skip the otherwise discarded cross-attention
+            # compute (saves memory/FLOPs without changing model outputs).
+            if visual_input.shape[1] == text_embeds.shape[1]:
+                alignment_outputs = self.visual_text_alignment(
+                    visual_embeds=visual_input,
+                    text_embeds=text_embeds,
+                    attention_mask=attention_mask
+                )
+
+                frame_aware_outputs.update(alignment_outputs)
+
+                # 融合对齐后的特征
+                aligned_visual = alignment_outputs['aligned_visual']
+                aligned_text = alignment_outputs['aligned_text']
                 fused_features = torch.cat([aligned_visual, aligned_text], dim=-1)
                 fused_output = self.multimodal_fusion(fused_features)
-                
+
                 # 更新embedding_output的text部分
                 if query_len > 0:
                     embedding_output = torch.cat([

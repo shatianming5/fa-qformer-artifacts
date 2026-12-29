@@ -131,9 +131,9 @@ class MBBertSelfAttention(BertSelfAttention):
                 )
 
         attention_scores = attention_scores / math.sqrt(self.attention_head_size)
-        if attention_mask is not None and not is_cross_attention:
+        if attention_mask is not None:
             # Apply the attention mask is (precomputed for all layers in BertModel forward() function)
-            if hasattr(self, 'query_memory_bank'):
+            if not is_cross_attention and hasattr(self, 'query_memory_bank'):
                 attention_scores = attention_scores + torch.cat([attention_mask] * (self.query_memory_bank.size(1) + 1), dim=-1)
             else:
                 attention_scores = attention_scores + attention_mask
@@ -316,7 +316,7 @@ class Blip2Base(BaseModel):
             return contextlib.nullcontext()
 
     @classmethod
-    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, num_frames=0):
+    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, num_frames=0, use_triton_kernel=True):
         encoder_config = BertConfig.from_pretrained("bert-base-uncased")
         encoder_config.encoder_width = vision_width
         # insert cross-attention layer every other block
@@ -324,6 +324,7 @@ class Blip2Base(BaseModel):
         encoder_config.cross_attention_freq = cross_attention_freq
         encoder_config.query_length = num_query_token
         encoder_config.memory_bank_length = memory_bank_length
+        encoder_config.use_triton_kernel = use_triton_kernel
         Qformer = BertLMHeadModel.from_pretrained(
             "bert-base-uncased", config=encoder_config
         )

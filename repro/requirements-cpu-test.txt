@@ -1,0 +1,24 @@
+# CPU-only smoke-test environment used on 2026-12-29 (remote bench4 host).
+# The original `test1` environment is gone; these are tested versions for
+# exercising the PyTorch fallback, not a claim about the original env.
+torch==2.5.1
+einops==0.8.2
+einx==0.4.3
+local-attention==1.11.2
+rotary-embedding-torch==0.9.2
+hyper-connections==0.4.11
+torch-einops-utils==0.2.11
+numpy==1.26.4
+frozendict==2.4.6
+transformers==4.46.3
+huggingface-hub==0.26.2
+tokenizers==0.20.3
+safetensors==0.4.5
+pyyaml==6.0.2
+regex==2024.11.6
+requests==2.32.3
+tqdm==4.67.1
+packaging==24.2
+# For the actual Triton path on a GPU, the checkpoint date (2025-06-28)
+# matches native-sparse-attention-pytorch==0.2.2 (released 2025-06-11):
+# native-sparse-attention-pytorch==0.2.2  # requires torch>=2.5, triton>=3.0

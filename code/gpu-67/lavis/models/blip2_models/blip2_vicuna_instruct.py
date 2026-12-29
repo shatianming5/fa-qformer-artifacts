@@ -40,6 +40,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         memory_bank_length=0,
         num_frames=0,
         max_num_frames=120,
+        use_triton_kernel=True,
     ):
         super().__init__()
         transformers_version = version.parse(transformers.__version__)
@@ -61,6 +62,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
 
         self.Qformer, self.query_tokens = self.init_Qformer(
             num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length, num_frames=num_frames,
+            use_triton_kernel=use_triton_kernel,
         )
         
         # 加载InstructBLIP预训练权重用于Frame-Aware Q-Former
@@ -425,12 +427,17 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                         self.compression_size = torch.cat([self.compression_size, self.size_constant], dim=1)  # [B, t+1, N]
 
                     # Frame-Aware Q-Former调用（Generate模式 - Memory Bank）
+                    memory_bank_attn_mask = torch.ones(
+                        (B, self.visual_memory_bank.size(1) * N),
+                        dtype=torch.long,
+                        device=image.device,
+                    )
                     query_output = self.Qformer.bert(
                         text_Qformer.input_ids,
                         attention_mask=Qformer_atts,
                         query_embeds=query_tokens,
                         encoder_hidden_states=self.visual_memory_bank.view(B, -1, C),
-                        encoder_attention_mask=image_atts,
+                        encoder_attention_mask=memory_bank_attn_mask,
                         return_dict=True,
                         # Frame-Aware参数
                         frame_ids=torch.arange(self.visual_memory_bank.size(1), device=image.device).unsqueeze(0).expand(B, -1),
@@ -858,6 +865,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         memory_bank_length = cfg.get("memory_bank_length", 0)
         num_frames = cfg.get("num_frames", 0)
         max_num_frames = cfg.get("max_num_frames", 120)
+        use_triton_kernel = cfg.get("use_triton_kernel", True)
 
         drop_path_rate = cfg.get("drop_path_rate", 0)
         use_grad_checkpoint = cfg.get("use_grad_checkpoint", False)
@@ -890,6 +898,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
             memory_bank_length=memory_bank_length,
             num_frames=num_frames,
             max_num_frames=max_num_frames,
+            use_triton_kernel=use_triton_kernel,
         )
 
         # 如果启用了Flash Attention，将参数传递给LLM模型

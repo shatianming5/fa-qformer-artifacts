@@ -52,3 +52,16 @@
 - `code/gpu-67/lavis/output/` 下有 `log.txt`、`config.yaml`、`epoch_detailed_metrics.csv`、`performance_stats.csv` 与 `result/beam5/*.json`；`val_epoch*.json` 包含多个 rank 分片。
 - 未找到 TensorBoard event 文件、W&B 记录、独立的 benchmark prediction JSON 汇总脚本、Table 6–8 统计脚本或 HourVideo 结果。
 - 部分 LVU 验证集精度可从结果 JSON 与标注计算，但本次未重新运行模型，也未独立复核计算脚本，因此不在此处给出结论性数字；所有此类重算结果均应标记为 `未验证`。
+
+## 补充代码审计发现（2026-12-29 修复时）
+
+以下问题由本地 CPU fallback 测试和代码静态检查确认，详见 `docs/fixes.md`：
+
+| 发现 | 代码位置 | 状态 |
+|---|---|---|
+| `block_representation_mlp` / `importance_score_function` 实际零梯度：默认 `use_diff_topk=False` 时 Gumbel 权重被丢弃；开启后对角 mask 用 `-finfo.max` 做 softmax 饱和；Triton 0.2.2 亦要求 `sel_scale == 1.` | `my_nsa.py:834-866`、`:815-817`；外部包 `native_sparse_attention_pytorch==0.2.2` `NSA.forward` | 现有 checkpoint 已受此影响，需改训练算法并重训，不能事后修复 |
+| `FrameAwareEmbedding` 在 1408→768 配置下计算完整分支后丢弃结果，实际为 no-op；本次仅去掉被丢弃的计算，输出不变 | `Qformer.py:107-116` | 语义启用需改架构并重训 |
+| `apply_memory_bank` 只替换 `BertSelfAttention`；自注意力已是 `SparseAttention`，Q-Former 的 `query_memory_bank` 逻辑不再执行 | `blip2.py:521-529`、`:48-188`、`Qformer.py:736-746` | 需作者确认设计并重训 |
+| `generate` 内存库 `encoder_attention_mask` 原长度只有当前帧 `N`，与 `(t+1)*N` 个 token 不匹配；且 `MBBertSelfAttention` 跨注意力原忽略 mask | `blip2_vicuna_instruct.py:429-441`、`blip2.py:134-140` | 已修复，见 `docs/fixes.md` |
+| `forward_inference` 仍用旧版 `csim` 选块和 `to_strategy_combine` 门控，与常规 `forward` 的 MLP 打分 + `gate_mlps` 不一致 | `my_nsa.py:406-622` | 主训练/评测走非 cache forward；未修改缓存路径 |
+

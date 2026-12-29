@@ -867,7 +867,15 @@ class SparseAttention(Module):
 
             if self.use_triton_kernel and not disable_triton_kernel:
 
-                from native_sparse_attention_pytorch.triton_native_sparse_attention import native_sparse_attend
+                try:
+                    from native_sparse_attention_pytorch.triton_native_sparse_attention import native_sparse_attend
+                except ImportError as exc:
+                    raise ImportError(
+                        "SparseAttention(use_triton_kernel=True) requires "
+                        "native-sparse-attention-pytorch (tested: 0.2.2). "
+                        "Install it or set model.use_triton_kernel=False to use "
+                        "the PyTorch fallback."
+                    ) from exc
 
                 fmask = selected_importance_values > 1e-10
 
