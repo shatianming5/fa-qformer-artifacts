@@ -176,7 +176,8 @@ def main():
         cudnn.benchmark = True
         cudnn.deterministic = False  # benchmark和deterministic不能同时为True
 
-    job_id = '{}/{}_{}/'.format(dataset_name, cfg.model_cfg.arch, cfg.model_cfg.model_type)
+    # “_fixed”：修复后前向已改变（见 docs/fixes.md），换用新目录，避免覆盖或续训修复前的checkpoint
+    job_id = '{}/{}_{}_fixed/'.format(dataset_name, cfg.model_cfg.arch, cfg.model_cfg.model_type)
     if cfg.run_cfg.prefix:
         job_id += f'{cfg.run_cfg.prefix}/'
 

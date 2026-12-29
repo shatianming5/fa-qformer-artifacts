@@ -1,152 +1,38 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from math import ceil
-from functools import partial
 
 import torch
 import torch.nn.functional as F
-from torch import nn, arange, stack, cat, tensor, Tensor
-from torch.nn import Module, ModuleList
+from torch import nn, arange, stack, cat
+from torch.nn import Module
 
 from local_attention import LocalAttention
 
 from rotary_embedding_torch import RotaryEmbedding
 
 # einstein notation
-import math
-import einx
-from einops import einsum, repeat, rearrange, reduce, pack, unpack
+from einops import einsum, repeat, reduce
 from einops.layers.torch import Rearrange
-#/home/zechuan/miniconda3/envs/test1/lib/python3.10/site-packages/
+
 # b - batch
 # h - heads
-# qh - grouped query heads
 # n - sequence (token level or compressed)
 # w - windows, for fine or compressed
 # i, j - query / key sequence
 # d - feature dimension
 # s - strategies
 
-# flex attention
-# https://pytorch.org/blog/flexattention/
-
-flex_attention = None
-
-try:
-    from torch.nn.attention.flex_attention import flex_attention, create_block_mask
-    if torch.cuda.is_available():
-        flex_attention = torch.compile(flex_attention)
-except ImportError:
-    pass
-
-# flex attn sliding attention mask
-
-
-def create_sliding_mask(seq_len, window_size, causal = True):
-
-    def sliding_mask(_, __, q_idx, kv_idx):
-
-        distance = q_idx - kv_idx
-        backward_sliding_mask = distance <= window_size
-
-        forward_distance = 0 if causal else -window_size
-        forward_sliding_mask = distance >= forward_distance
-
-        return backward_sliding_mask & forward_sliding_mask
-
-    block_mask = create_block_mask(sliding_mask, B = None, H = None, Q_LEN = seq_len, KV_LEN = seq_len, _compile = True)
-    return block_mask
-
-def create_compress_mask(seq_len, kv_seq_len, compress_block_sliding_stride, mem_kv_len = 0, causal = True):
-
-    if not causal:
-        return None
-
-    # cannot be used as using attention logits for importance score
-    # but just to show the immense potential of flex attention
-
-    def compress_mask(_, __, q_idx, kv_idx):
-        is_mem_kv = kv_idx < mem_kv_len
-
-        kv_without_mem = kv_idx - mem_kv_len
-        compress_kv_idx = (kv_without_mem * compress_block_sliding_stride) + (compress_block_sliding_stride - 1)
-
-        causal_mask = q_idx > compress_kv_idx
-        return causal_mask | is_mem_kv
-
-    block_mask = create_block_mask(compress_mask, B = None, H = None, Q_LEN = seq_len, KV_LEN = kv_seq_len + mem_kv_len, _compile = True)
-    return block_mask
-
-def create_fine_mask(seq_len, fine_block_size, causal = True):
-
-    def inner(selected_block_indices: Tensor, num_grouped_queries = 1):
-        device = selected_block_indices.device
-        batch, kv_heads = selected_block_indices.shape[:2]
-
-        one_hot_selected_block_indices = torch.zeros((*selected_block_indices.shape[:-1], seq_len // fine_block_size), device = device, dtype = torch.bool)
-        one_hot_selected_block_indices.scatter_(-1, selected_block_indices, True)
-
-        def fine_mask(b_idx, h_idx, q_idx, kv_idx):
-
-            compressed_q_idx = q_idx // fine_block_size
-            compressed_kv_idx = kv_idx // fine_block_size
-            kv_head_idx = h_idx // num_grouped_queries
-
-            is_selected = one_hot_selected_block_indices[b_idx, kv_head_idx, q_idx, compressed_kv_idx]
-
-            if not causal:
-                return is_selected
-
-            causal_mask = q_idx >= kv_idx
-            block_diagonal = compressed_q_idx == compressed_kv_idx
-
-            return (causal_mask & (block_diagonal | is_selected))
-
-        block_mask = create_block_mask(fine_mask, B = batch, H = kv_heads * num_grouped_queries, Q_LEN = seq_len, KV_LEN = seq_len, _compile = True)
-        return block_mask
-
-    return inner
-
 # helpers
 
 def exists(v):
     return v is not None
 
-def default(v, d):
-    return v if exists(v) else d
-
-def round_down_mult(n, mult):
-    return n // mult * mult
-
-def round_up_mult(n, mult):
-    return ceil(n / mult) * mult
-
 def divisible_by(num, den):
     return (num % den) == 0
 
-def is_empty(t):
-    return t.numel() == 0
-
 def max_neg_value(t):
     return -torch.finfo(t.dtype).max
-
-def pack_one_with_inverse(t, pattern):
-    packed, ps = pack([t], pattern)
-    def inverse(out):
-        return unpack(out, ps, pattern)[0]
-
-    return packed, inverse
-
-# tensor helpers
-
-def pad_at_dim(t, pad, dim = -1, value = 0.):
-    dims_from_right = (- dim - 1) if dim < 0 else (t.ndim - dim - 1)
-    zeros = ((0, 0) * dims_from_right)
-    return F.pad(t, (*zeros, *pad), value = value)
-
-def straight_through(t, target):
-    return t + (target - t).detach()
 
 def gumbel_softmax_sample(logits, temperature, hard=False, dim=-1):
     """
@@ -180,37 +66,15 @@ def gumbel_softmax_sample(logits, temperature, hard=False, dim=-1):
 
 # attend function
 
-def attend(
-    q, k, v,
-    mask = None,
-    return_sim = False,
-    scale = None
-):
-    scale = default(scale, q.shape[-1] ** -0.5)
+def attend(q, k, v, mask, gates = None):
+    sim = einsum(q, k, 'b h i d, b h j d -> b h i j') * q.shape[-1] ** -0.5
 
-    q_heads, k_heads = q.shape[1], k.shape[1]
-    num_grouped_queries = q_heads // k_heads
+    if exists(gates):
+        sim = sim + gates.log() # scales the attention weights: g·exp(q·k), 0 would leave the token out
 
-    q = rearrange(q, 'b (h qh) ... -> b h qh ...', qh = num_grouped_queries)
+    sim = sim.masked_fill(~mask, max_neg_value(sim))
 
-    sim = einsum(q, k, 'b h qh i d, b h j d -> b h qh i j') * scale
-
-    mask_value = max_neg_value(sim)
-
-    if exists(mask):
-        sim = sim.masked_fill(~mask, mask_value // 10)
-
-    attn = sim.softmax(dim = -1)
-
-    attn_out = einsum(attn, v, 'b h qh i j, b h j d -> b h qh i d')
-
-    attn_out = rearrange(attn_out, 'b h qh ... -> b (h qh) ...')
-    if not return_sim:
-        return attn_out
-
-    sim = rearrange(sim, 'b h qh ... -> b (h qh) ...')
-
-    return attn_out, sim
+    return einsum(sim.softmax(dim = -1), v, 'b h i j, b h j d -> b h i d')
 
 # classes
 
@@ -225,38 +89,19 @@ class SparseAttention(Module):
         compress_block_sliding_stride,
         selection_block_size,
         num_selected_blocks,
-        kv_heads = None,
         num_compressed_mem_kv = 1,
         causal = False,
-        norm = True,
-        use_diff_topk = False,
+        use_diff_topk = True, # False is for ablation only: ψ and rep(B_j) then get no gradient
         use_triton_kernel = False,
-        query_heads_share_selected_kv = True, # if set to True, importance score is averaged across query heads to select top-n buckets of kv per kv head - but can be set to False for each query head within a group to look at different sets of kv buckets. will be more memory and compute of course
         compress_mlp: Module | None = None,
-        compress_mlp_expand_factor = 1.,
-        strategy_combine_mlp: Module | None = None
+        compress_mlp_expand_factor = 1.
     ):
         super().__init__()
 
-        # attention heads
-        # handling gqa if `kv_heads` is set
-
-        kv_heads = default(kv_heads, heads)
-        assert kv_heads <= heads and divisible_by(heads, kv_heads)
-
         self.heads = heads
         self.dim_head = dim_head
-        self.kv_heads = kv_heads
-        self.num_grouped_queries = heads // kv_heads
-
-        # scale
-
-        self.scale = dim_head ** -0.5
 
         dim_inner = dim_head * heads
-        dim_kv_inner = dim_head * kv_heads #好像等同于dim
-
-        self.norm = nn.RMSNorm(dim) if norm else nn.Identity()
 
         # autoregressive or not - will extend this work for long context video / genomics use-cases
 
@@ -268,14 +113,9 @@ class SparseAttention(Module):
 
         # qkv
 
-        qkv_split = (dim_inner, dim_kv_inner, dim_kv_inner)
-
-        # self.to_qkv = nn.Linear(dim, sum(qkv_split), bias = False)
         self.query = nn.Linear(dim, dim_inner)
-        self.key = nn.Linear(dim, dim_kv_inner)
-        self.value = nn.Linear(dim, dim_kv_inner)
-
-        self.qkv_split = qkv_split
+        self.key = nn.Linear(dim, dim_inner)
+        self.value = nn.Linear(dim, dim_inner)
 
         # sliding window strategy
 
@@ -298,20 +138,12 @@ class SparseAttention(Module):
         assert self.compress_block_sliding_stride > 0, 'compress_block_sliding_stride must be greater than 0'
         assert divisible_by(selection_block_size, self.compress_block_sliding_stride), f'selection_block_size {selection_block_size} must be divisible by compress_block_sliding_stride {self.compress_block_sliding_stride}'
 
-        # Compression window splitting
-        self.split_compress_window = nn.Sequential(
-            Rearrange('b h n d -> (b h) d 1 n'),#变形，开始对n做操作
-            nn.ZeroPad2d(((compress_block_size - compress_block_sliding_stride), 0, 0, 0)),#填充重叠数个0，在n维度左侧上填充,n变为n_in
-            nn.Unfold(kernel_size=(1, self.compress_block_size), stride=(1, self.compress_block_sliding_stride)),#输出b*h, d*1*compress_block_size, n_in//compress_block_sliding_stride
-            Rearrange('(b h) (d n) w -> b h w n d', d=dim_head, h=kv_heads, n=self.compress_block_size)
-        )
-
         assert num_compressed_mem_kv > 0
         self.num_mem_compress_kv = num_compressed_mem_kv
-        self.compress_mem_kv = nn.Parameter(torch.zeros(2, kv_heads, num_compressed_mem_kv, dim_head))
+        self.compress_mem_kv = nn.Parameter(torch.zeros(2, heads, num_compressed_mem_kv, dim_head))
         
-        self.k_intrablock_positions = nn.Parameter(torch.zeros(kv_heads, self.compress_block_size, dim_head))
-        self.v_intrablock_positions = nn.Parameter(torch.zeros(kv_heads, self.compress_block_size, dim_head))
+        self.k_intrablock_positions = nn.Parameter(torch.zeros(heads, self.compress_block_size, dim_head))
+        self.v_intrablock_positions = nn.Parameter(torch.zeros(heads, self.compress_block_size, dim_head))
 
 
         if not exists(compress_mlp):
@@ -332,7 +164,6 @@ class SparseAttention(Module):
         # 实现函数 s_j = ψ(q_t, rep(B_j)) 和块表示 rep(B_j)
 
         self.use_diff_topk = use_diff_topk
-        self.query_heads_share_selected_kv = query_heads_share_selected_kv
         self.selection_block_size = selection_block_size
 
         assert num_selected_blocks >= 0
@@ -341,7 +172,20 @@ class SparseAttention(Module):
             print(f'`num_selected_blocks` should be set greater than 0, unless if you are ablating it for experimental purposes')
 
         self.num_selected_blocks = num_selected_blocks
+
+        # imported here, so that a missing package stops a run at its start and not at its first evaluation
         self.use_triton_kernel = use_triton_kernel
+        if use_triton_kernel:
+            try:
+                from native_sparse_attention_pytorch.triton_native_sparse_attention import native_sparse_attend
+            except ImportError as exc:
+                raise ImportError(
+                    "SparseAttention(use_triton_kernel=True) requires "
+                    "native-sparse-attention-pytorch (tested: 0.2.2). "
+                    "Install it or set model.use_triton_kernel=False to use "
+                    "the PyTorch fallback."
+                ) from exc
+            self.native_sparse_attend = native_sparse_attend
 
         # 论文要求的块表示函数 rep(B_j) - 消融实验显示2层MLP最佳
         self.block_representation_mlp = nn.Sequential(
@@ -362,19 +206,9 @@ class SparseAttention(Module):
 
         # Gumbel-Softmax采样参数
         self.gumbel_temperature = nn.Parameter(torch.tensor(1.0))  # 可学习的温度参数
-        self.training_soft_selection = True  # 训练时使用软选择
 
         # 论文门控融合机制：可学习的门控机制 $g_{t}^{c}$ 依赖于当前查询
         # 通过轻量级MLP预测三路径权重，实现动态权衡
-
-        if not exists(strategy_combine_mlp):
-            # 论文要求的轻量级MLP门控预测器
-            strategy_combine_mlp = nn.Sequential(
-                nn.Linear(dim_head, dim_head // 2),  # 降维减少计算
-                nn.ReLU(),
-                nn.Linear(dim_head // 2, 3),  # 输出3个路径的权重
-                nn.Softmax(dim=-1)  # 确保权重和为1
-            )
 
         # 为每个头创建独立的门控MLP
         self.gate_mlps = nn.ModuleList([
@@ -385,13 +219,6 @@ class SparseAttention(Module):
                 nn.Softmax(dim=-1)
             ) for _ in range(heads)
         ])
-        
-        # 保持原有的strategy_combine作为备用
-        self.to_strategy_combine = nn.Sequential(
-            strategy_combine_mlp if isinstance(strategy_combine_mlp, nn.Module) else nn.Linear(dim, 3 * heads),
-            nn.Sigmoid(),
-            Rearrange('b n (h s) -> b h n s', h = heads)
-        )
 
         # split and merging heads
 
@@ -401,657 +228,180 @@ class SparseAttention(Module):
         # combining heads
 
         self.combine_heads = nn.Linear(dim_inner, dim, bias = False)
-        #self.init_weights()
 
-    def forward_inference(
-        self,
-        inp,
-        cache,
-        return_cache = True
-    ):
-        assert self.causal, 'inference only relevant for autoregressive'
-
-        # destruct cache
-
-        (
-            (cache_k, cache_v),
-            (
-                (cache_ck, cache_cv),
-                (run_k, run_v)
-            )
-         ) = cache
-
-        # variables
-
-        batch, scale, heads, device = inp.shape[0], self.scale, self.heads, inp.device
-        cache_len = cache_k.shape[-2]
-        seq_len = cache_len + 1
-
-        sliding_window = self.sliding_window_size
-
-        fine_divisible_seq_len = round_up_mult(seq_len, self.selection_block_size)
-        num_fine_blocks = fine_divisible_seq_len // self.selection_block_size
-
-        # maybe prenorm  
-
-        #inp = self.norm(inp)
-
-        # queries, keys, values
-
-        q = self.query(inp)
-        k = self.key(inp)
-        v = self.value(inp)
-
-        q, k, v = map(self.split_heads, (q, k, v))
-
-        # take care of running k and v for compression, which should NOT be rotated https://arxiv.org/abs/2501.18795
-
-        run_k = cat((run_k, k), dim = -2)
-        run_v = cat((run_v, v), dim = -2)
-
-        # rotate after updating the compression running k/v
-
-        rotated_q = self.rotary_emb.rotate_queries_or_keys(q, offset = cache_len)
-        k = self.rotary_emb.rotate_queries_or_keys(k, offset = cache_len)
-
-        # handle cache, which stores the rotated
-
-        k = cat((cache_k, k), dim = -2)
-        v = cat((cache_v, v), dim = -2)
-
-        if return_cache:
-            cache_kv = (k, v)
-
-        # 1. compressed attn inference
-
-        cq = q
-        ck = cache_ck
-        cv = cache_cv
-
-        ck_for_attn = cache_ck
-        cv_for_attn = cache_cv
-
-        if not is_empty(ck):
-            mem_ck, mem_cv = repeat(self.compress_mem_kv, 'kv ... -> kv b ...', b = batch)
-
-            ck_for_attn = cat((mem_ck, ck_for_attn), dim = -2)
-            cv_for_attn = cat((mem_cv, cv_for_attn), dim = -2)
-
-        repeated_ck = repeat(ck_for_attn, 'b h ... -> b (h gh) ...', gh = self.num_grouped_queries)
-        repeated_cv = repeat(cv_for_attn, 'b h ... -> b (h gh) ...', gh = self.num_grouped_queries)
-
-        csim = einsum(q, repeated_ck, 'b h i d, b h j d -> b h i j') * scale
-        cattn = csim.softmax(dim = -1)
-
-        compressed_attn_out = einsum(cattn, repeated_cv, 'b h i j, b h j d -> b h i d')
-
-        running_compress_seq_len = run_k.shape[-2]
-
-        if divisible_by(running_compress_seq_len, self.compress_block_size):
-            k_compress_input = rearrange(run_k, 'b h n d -> b h 1 n d')
-            v_compress_input = rearrange(run_v, 'b h n d -> b h 1 n d')
-
-            k_compress_input = einx.add('b h w n d, h n d', k_compress_input, self.k_intrablock_positions)
-            v_compress_input = einx.add('b h w n d, h n d', v_compress_input, self.v_intrablock_positions)
-
-            next_ck = self.k_compress(k_compress_input)
-            next_cv = self.v_compress(v_compress_input)
-
-            compress_overlap_len = self.compress_block_size - self.compress_block_sliding_stride
-            run_kv_slice = slice(-compress_overlap_len, None) if compress_overlap_len > 0 else slice(0, 0)
-
-            run_k = run_k[..., run_kv_slice, :]
-            run_v = run_v[..., run_kv_slice, :]
-
-            ck = cat((ck, next_ck), dim = -2)
-            cv = cat((cv, next_cv), dim = -2)
-
-        if return_cache:
-            cache_compressed_kv = ((ck, cv), (run_k, run_v))
-
-        # 2. fine attention inference
-
-        importance_scores = csim[..., self.num_mem_compress_kv:]
-
-        num_compress_blocks = importance_scores.shape[-1]
-        num_compress_per_fine = self.selection_block_size // self.compress_block_sliding_stride
-
-        if self.compress_block_sliding_stride != self.selection_block_size:
-            compress_seq_len = round_down_mult(num_compress_blocks, num_compress_per_fine)
-            importance_scores = importance_scores[..., :compress_seq_len]
-            importance_scores = reduce(importance_scores, '... (j num_compress_per_fine) -> ... j', 'mean', num_compress_per_fine = num_compress_per_fine)
-
-        num_fine_blocks = importance_scores.shape[-1]
-        num_selected = min(self.num_selected_blocks, num_fine_blocks)
-        has_selected_kv_for_fine_attn = num_selected > 0
-
-        # block causal diagonal
-
-        fine_sliding_window = ((seq_len - 1) % self.selection_block_size) + 1
-        fk = k[..., -fine_sliding_window:, :]
-        fv = v[..., -fine_sliding_window:, :]
-
-        # select out the sparse kv segments as defined by compressed attention map as importance score
-
-        fmask = None
-
-        if has_selected_kv_for_fine_attn:
-            if self.query_heads_share_selected_kv:
-                importance_scores = reduce(importance_scores, 'b (h grouped_queries) ... -> b h ...', 'mean', grouped_queries = self.num_grouped_queries)
-
-            importance_scores = F.pad(importance_scores, (1, 0), value = -1e3)
-            importance_scores = importance_scores.softmax(dim = -1)
-            importance_scores = importance_scores[..., 1:]
-
-            sel_scores, sel_indices = importance_scores.topk(num_selected, dim = -1)
-    
-            fine_divisible_seq_len = round_up_mult(seq_len, self.selection_block_size)
-            remainder = fine_divisible_seq_len - k.shape[-2]
-
-            sel_fk = pad_at_dim(k, (0, remainder), dim = -2)
-            sel_fv = pad_at_dim(v, (0, remainder), dim = -2)
-
-            sel_fk = rearrange(sel_fk, 'b h (w j) d -> b h w j d', j = self.selection_block_size)
-            sel_fv = rearrange(sel_fv, 'b h (w j) d -> b h w j d', j = self.selection_block_size)
-
-            # get_at('b h [w] j d, b h 1 sel -> b h (sel j) d'
-
-            sel_indices = repeat(sel_indices, 'b h 1 sel -> b h sel j d', j = self.selection_block_size, d = sel_fk.shape[-1])
-
-            sel_fk = sel_fk.gather(2, sel_indices)
-            sel_fv = sel_fv.gather(2, sel_indices)
-
-            sel_fk, sel_fv = tuple(rearrange(t, 'b h sel j d -> b h (sel j) d') for t in (sel_fk, sel_fv))
-
-            fmask = sel_scores > 1e-10
-
-            fmask = repeat(fmask, 'b h i sel -> b h i (sel j)', j = self.selection_block_size)
-
-            fk = cat((sel_fk, fk), dim = -2)
-            fv = cat((sel_fv, fv), dim = -2)
-
-            fmask = F.pad(fmask, (0, fk.shape[-2] - fmask.shape[-1]), value = True)
-
-        # remove later
-
-        fq = rearrange(rotated_q, 'b (h gh) ... -> b h gh ...', gh = self.num_grouped_queries)
-
-        fsim = einsum(fq, fk, 'b h gh i d, b h j d -> b h gh i j') * scale
-
-        if exists(fmask):
-            fsim = einx.where('b h i j, b h gh i j, -> b h gh i j', fmask, fsim, max_neg_value(fsim))
-
-        fattn = fsim.softmax(dim = -1)
-
-        fine_attn_out = einsum(fattn, fv, 'b h gh i j, b h j d -> b h gh i d')
-        fine_attn_out = rearrange(fine_attn_out, 'b h gh ... -> b (h gh) ...')
-
-        # 3. sliding window
-
-        k = repeat(k, 'b h ... -> b (h gh) ...', gh = self.num_grouped_queries)
-        v = repeat(v, 'b h ... -> b (h gh) ...', gh = self.num_grouped_queries)
-
-        sliding_slice = (Ellipsis, slice(-(sliding_window + 1), None), slice(None))
-
-        k, v  = k[sliding_slice], v[sliding_slice]
-
-        sim = einsum(rotated_q, k, 'b h i d, b h j d -> b h i j') * scale
-        attn = sim.softmax(dim = -1)
-        sliding_window_attn_out = einsum(attn, v, 'b h i j, b h j d -> b h i d')
-
-        # combine strategies
-
-        strategy_weighted_combine = self.to_strategy_combine(inp)
-        
-        #原来消融门控机制，在forward里面直接覆盖
-        # fixed = torch.tensor([1/3, 1/3, 1/3], device=inp.device)    # [3]
-        # fixed = fixed.view(1, 1, 1, 3)                              # broadcast
-        # strategy_weighted_combine = fixed.expand_as(strategy_weighted_combine).detach()
-
-        out = einsum(strategy_weighted_combine, stack([compressed_attn_out, fine_attn_out, sliding_window_attn_out]), 'b h n s, s b h n d -> b h n d')
-
-        # merge heads and combine them
-
-        out = self.merge_heads(out)
-
-        out = self.combine_heads(out)
-
-        if not return_cache:
-            return out
-
-        return out, (cache_kv, cache_compressed_kv)
-
+    def compress_windows(self, num_windows, device):
+        # token indices of each compression window, in a sequence padded on the left by the window overlap
+        starts = arange(num_windows, device = device) * self.compress_block_sliding_stride
+        return starts[:, None] + arange(self.compress_block_size, device = device)
+
+    def compress(self, run, positions, mlp):
+        # Equation (7) of the Native Sparse Attention paper for every complete window, plus the tokens later ones still need
+        stride = self.compress_block_sliding_stride
+        num_windows = (run.shape[-2] - (self.compress_block_size - stride)) // stride
+        windows = run[:, :, self.compress_windows(num_windows, run.device)]
+        return mlp(windows + positions[:, None]), run[:, :, num_windows * stride:]
+
+    def rotate(self, t, offset):
+        # in fp32: positions are built in the input dtype, and fp16 cannot count past 2048
+        return self.rotary_emb.rotate_queries_or_keys(t.float(), offset = offset).type(t.dtype)
+
+    def select_blocks(self, q, ck, q_pos, horizon, mask):
+        """Top-n complete blocks per query by s_j = ψ(q_t, rep(B_j)): their indices, which are real picks, their gates."""
+        size = self.selection_block_size
+        windows_per_block = size // self.compress_block_sliding_stride
+        num_blocks = ck.shape[-2] // windows_per_block
+
+        # shortcut: holds every (query, window) pair (about 0.3 GB per video for 12 layers and a 20-frame bank in fp16),
+        # score the queries in chunks if a longer bank runs out of memory
+        reps = self.block_representation_mlp(ck[:, :, :num_blocks * windows_per_block])
+        pairs = cat((
+            repeat(q, 'b h n d -> b h n w d', w = reps.shape[-2]),
+            repeat(reps, 'b h w d -> b h n w d', n = q.shape[-2])
+        ), dim = -1)
+        scores = reduce(self.importance_score_function(pairs), 'b h n (j w) 1 -> b h n j', 'mean', w = windows_per_block)
+
+        # future and all-padding blocks must never be picked, and a query's own block is always attended to anyway
+        blocks = arange(num_blocks, device = q.device)
+        valid = ((blocks != q_pos // size) & (blocks * size <= horizon)).expand_as(scores)
+        if exists(mask):
+            valid = valid & mask[:, None, None, :num_blocks * size].unflatten(-1, (num_blocks, size)).any(dim = -1)
+
+        # the extra null slot (logit 0) keeps a gradient when there is a single candidate;
+        # -1e4 rather than -inf, whose division by the temperature has a nan gradient
+        logits = F.pad(scores.float().masked_fill(~valid, -1e4), (1, 0))
+        if self.training:
+            probs = gumbel_softmax_sample(logits, self.gumbel_temperature.clamp(min = 0.1))
+        else:
+            probs = logits.softmax(dim = -1)
+        probs = probs[..., 1:]
+
+        indices = probs.masked_fill(~valid, -1.).topk(min(self.num_selected_blocks, num_blocks), dim = -1).indices
+        picked, probs = valid.gather(-1, indices), probs.gather(-1, indices)
+
+        # straight-through: exactly 1 forward, the gradient of the soft weights backward
+        gates = (1. + (probs - probs.detach())).type(q.dtype) if self.use_diff_topk and probs.requires_grad else None
+        return indices, picked, gates
 
     def forward(
         self,
         inp,
         cache = None,
-        disable_triton_kernel = False,
-        sliding_window_flex_mask = None,
-        fine_selection_flex_mask = None,
+        context = None,
+        mask = None,
         return_cache = False
     ):
-        is_inferencing = exists(cache)
+        """
+        Full, cached and memory-bank calls share this code, so they cannot drift apart.
 
-        if is_inferencing:
-            assert inp.shape[1] == 1, 'input must be single tokens if inferencing with cache key values'
-            return self.forward_inference(inp, cache, return_cache = return_cache)
+        inp: b n dim, the tokens to compute outputs for
+        cache: what the previous call returned with `return_cache = True`
+        context: b m dim, earlier tokens that are only attended to (memory bank)
+        mask: b (cached + m + n), True for real tokens
+        """
+        if exists(cache) and not self.causal:
+            raise ValueError('a cache is only valid for causal attention')
 
-        assert not (not self.causal and return_cache)
+        batch, seq_len, device = *inp.shape[:2], inp.device
+        overlap_len = self.compress_block_size - self.compress_block_sliding_stride
 
-        batch, seq_len, scale, heads, kv_heads, device = *inp.shape[:2], self.scale, self.heads, self.kv_heads, inp.device
+        tokens = cat((context, inp), dim = 1) if exists(context) else inp
+        q, k, v = map(self.split_heads, (self.query(inp), self.key(tokens), self.value(tokens)))
 
-        compress_divisible_seq_len = round_down_mult(seq_len, self.compress_block_sliding_stride)#把seq_len转换为可以被cbss整除的
-        num_compress_blocks = compress_divisible_seq_len // self.compress_block_sliding_stride#compress_block的数目
-
-        compress_overlap_len = self.compress_block_size - self.compress_block_sliding_stride#compress_block重叠的长度
-        has_compress_overlap = compress_overlap_len > 0
-
-        fine_divisible_seq_len = round_up_mult(seq_len, self.selection_block_size)#把seq_len转换为可以被sbs整除的
-        num_fine_blocks = fine_divisible_seq_len // self.selection_block_size#选择的block的数目
-
-        # maybe prenorm-----这里可能需要取消norm
-
-        #inp = self.norm(inp) 
-        # print("inp norm 检查:")
-        # print("inp - shape:", inp.shape)
-        # print("inp - min/max:", inp.min().item(), inp.max().item())
-        # queries, keys, values
-
-        # q, k, v = self.to_qkv(inp).split(self.qkv_split, dim = -1)
-        q = self.query(inp)# b n d_k
-        k = self.key(inp)
-        v = self.value(inp)
-
-        q, k, v = map(self.split_heads, (q, k, v))#b h n d (h代表头的数量，d为每个头的维度)
-        # compressed key / values - variables prepended with `c` stands for compressed
-        k_compress_input, v_compress_input = k[..., :compress_divisible_seq_len, :], v[..., :compress_divisible_seq_len, :]#如果原来的seqlen不能被整除的话，这里相当于缺少了部分信息？
-
-        if not is_empty(k_compress_input):
-            k_compress_input = self.split_compress_window(k_compress_input)
-            v_compress_input = self.split_compress_window(v_compress_input)
+        if exists(cache):
+            past_k, past_v, ck, cv, run_k, run_v = cache
         else:
-            k_compress_input, v_compress_input = tuple(t.reshape(batch, kv_heads, 0, self.compress_block_size, self.dim_head) for t in (k_compress_input, v_compress_input))
+            past_k = past_v = ck = cv = k[:, :, :0]
+            run_k = run_v = k.new_zeros(batch, self.heads, overlap_len, self.dim_head)
 
-        #add the intra block positions
+        past_len = past_k.shape[-2]
+        total_len = past_len + k.shape[-2]
+        offset = total_len - seq_len
 
-        if not is_empty(k_compress_input):
-            k_compress_input = einx.add('b h w n d, h n d', k_compress_input, self.k_intrablock_positions)#h是头的数目，d是每个头的维度n是块大小
-            v_compress_input = einx.add('b h w n d, h n d', v_compress_input, self.v_intrablock_positions)
+        q_pos = arange(offset, total_len, device = device)[:, None]
+        horizon = q_pos if self.causal else torch.full_like(q_pos, total_len) # last position a query may look at
 
-        run_k, run_v = k, v#b h n d
+        if exists(mask):
+            padding = ~mask[:, None, past_len:, None]
+            k, v = k.masked_fill(padding, 0.), v.masked_fill(padding, 0.)
 
-        if return_cache and has_compress_overlap:
-            run_k = pad_at_dim(run_k, (compress_overlap_len, 0), value = 0., dim = -2)
-            run_v = pad_at_dim(run_v, (compress_overlap_len, 0), value = 0., dim = -2)
+        # compressed key / values, from the unrotated ones https://arxiv.org/abs/2501.18795
 
-        run_k = run_k[..., compress_divisible_seq_len:, :]
-        run_v = run_v[..., compress_divisible_seq_len:, :]
+        new_ck, run_k = self.compress(cat((run_k, k), dim = -2), self.k_intrablock_positions, self.k_compress)
+        new_cv, run_v = self.compress(cat((run_v, v), dim = -2), self.v_intrablock_positions, self.v_compress)
+        ck, cv = cat((ck, new_ck), dim = -2), cat((cv, new_cv), dim = -2)
 
-        cq = q#b h n d
-        ck = self.k_compress(k_compress_input)   # Equation (7) of the Native Sparse Attention paper
-        cv = self.v_compress(v_compress_input) #b h w d
+        # 1. coarse attention over compressed: a window is visible once all its tokens are in the past
 
-        if return_cache:
-            cache_compressed_kv = ((ck, cv), (run_k, run_v))
+        num_windows = ck.shape[-2]
+        cmask = (arange(num_windows, device = device) + 1) * self.compress_block_sliding_stride <= horizon
+        if exists(mask):
+            has_token = F.pad(mask, (overlap_len, 0))[:, self.compress_windows(num_windows, device)].any(dim = -1)
+            cmask = cmask & has_token[:, None, None]
+        cmask = F.pad(cmask, (self.num_mem_compress_kv, 0), value = True)
 
-        # 1. coarse attention over compressed
+        mem_ck, mem_cv = repeat(self.compress_mem_kv, 'kv ... -> kv b ...', b = batch)
+        compressed_attn_out = attend(q, cat((mem_ck, ck), dim = -2), cat((mem_cv, cv), dim = -2), cmask)
 
-        mem_ck, mem_cv = repeat(self.compress_mem_kv, 'kv ... -> kv b ...', b = batch) #compress_mem_kv是上一次的compress_kv，记录了下来
+        # 2. 论文训练感知重要性块选择路径: the selected blocks plus the query's own block
 
-        num_mem_compress_kv = mem_ck.shape[-2]
+        indices, picked, gates = self.select_blocks(q, ck, q_pos, horizon, mask)
 
-        ck = cat((mem_ck, ck), dim = -2)
-        cv = cat((mem_cv, cv), dim = -2)
+        q, k = self.rotate(q, offset), self.rotate(k, past_len)
+        k, v = cat((past_k, k), dim = -2), cat((past_v, v), dim = -2)
 
-        cmask = None
-
-        if self.causal:
-            cq_seq = arange(seq_len, device = device)
-            ck_seq = ((arange(num_compress_blocks, device = device) + 1) * self.compress_block_sliding_stride) - 1
-            ck_seq = F.pad(ck_seq, (num_mem_compress_kv, 0), value = -1) #填充序列，对齐num_mem_compresss_kv
-
-            cmask = einx.less('j, i -> i j', ck_seq, cq_seq)
-
-        compressed_attn_out, csim = attend(cq, ck, cv, mask = cmask, return_sim = True) #sim是概率值
-        # for 2. and 3., will give them relative positions with rotary - compressed needs to be handled separately (even if they already have intra block absolute positions)
-
-        q, k = self.rotary_emb.rotate_queries_with_cached_keys(q, k)
-
-        # handle cache
-
-        if return_cache:
-            cache_kv = (k, v)
-
-        # 2. 论文训练感知重要性块选择路径 - 变量前缀`f`表示选择路径
-        # 实现函数 s_j = ψ(q_t, rep(B_j)) 
-
-        # 首先计算压缩块的表示 rep(B_j) - 论文推荐2层MLP
-        compressed_block_representations = []
-        
-        # 对每个压缩块计算其表示
-        for i in range(num_compress_blocks):
-            # 获取第i个压缩块的键表示
-            block_k = ck[:, :, num_mem_compress_kv + i, :]  # b h d
-            # 应用2层MLP得到块表示
-            block_rep = self.block_representation_mlp(block_k)  # b h d
-            compressed_block_representations.append(block_rep)
-        
-        if len(compressed_block_representations) > 0:
-            block_reps = stack(compressed_block_representations, dim=-2)  # b h num_blocks d
+        # Triton 0.2.2 knows neither a query offset nor a token mask, so cached, memory-bank and left-padded calls take
+        # the PyTorch path; padding on the right needs no mask, as causal queries never see it.
+        # So does training with gates: the kernel can only multiply q·k by them, and that gradient hardly trains ψ,
+        # because it vanishes near q·k = 0 and has the wrong sign below
+        if (
+            self.use_triton_kernel and self.causal and offset == 0 and indices.shape[-1] > 0 and not exists(gates)
+            and not (exists(mask) and (mask[:, 1:] & ~mask[:, :-1]).any())
+        ):
+            fine_attn_out = self.native_sparse_attend(
+                q, k, v,
+                self.selection_block_size,
+                indices.masked_fill(~picked, 0),
+                picked,
+                include_block_causal = True
+            )
         else:
-            block_reps = torch.empty(batch, kv_heads, 0, self.dim_head, device=device)
-
-        # 计算重要性分数 s_j = ψ(q_t, rep(B_j))
-        importance_scores_new = []
-        
-        for i in range(seq_len):
-            # 当前查询 q_t
-            q_t = cq[:, :, i, :]  # b h d
-            
-            # 计算与所有块表示的重要性分数
-            if block_reps.shape[-2] > 0:
-                # 扩展q_t以匹配块数量
-                q_t_expanded = q_t.unsqueeze(-2).expand(-1, -1, block_reps.shape[-2], -1)  # b h num_blocks d
-                
-                # 拼接查询和块表示作为重要性函数输入
-                psi_input = cat([q_t_expanded, block_reps], dim=-1)  # b h num_blocks 2*d
-                
-                # 应用重要性分数函数 ψ
-                scores = self.importance_score_function(psi_input).squeeze(-1)  # b h num_blocks
-            else:
-                scores = torch.empty(batch, kv_heads, 0, device=device)
-            
-            importance_scores_new.append(scores)
-        
-        # 组合所有位置的重要性分数
-        if len(importance_scores_new) > 0:
-            importance_scores = stack(importance_scores_new, dim=-2)  # b h seq_len num_blocks
-        else:
-            importance_scores = csim[..., num_mem_compress_kv:]  # 回退到原始实现
-
-        num_selected = min(self.num_selected_blocks, num_compress_blocks)
-        has_selected_kv_for_fine_attn = num_selected > 0
-
-        # maybe average the compressed attention across each grouped queries (per key / values)
-
-        if self.query_heads_share_selected_kv:
-            importance_scores = reduce(importance_scores, 'b (h grouped_queries) ... -> b h ...', 'mean', grouped_queries = self.num_grouped_queries)
-
-            fine_num_grouped_queries = self.num_grouped_queries
-        else:
-            fine_num_grouped_queries = 1
-
-        # handle if compress block size does not equal to the fine block size
-        # cannot parse their equation, so will just improvise
-        # first we expand all the compressed scores to the full sequence length, then average within each fine / selection block size - pad on the right to 0s, which should be fine as sliding window convers the local anyways
-
-        if has_selected_kv_for_fine_attn:
-
-            if self.compress_block_sliding_stride != self.selection_block_size:
-
-                num_compress_per_fine = self.selection_block_size // self.compress_block_sliding_stride
-
-                round_down_score_len = round_down_mult(importance_scores.shape[-1], num_compress_per_fine)
-                importance_scores = importance_scores[..., :round_down_score_len]
-
-                if not is_empty(importance_scores):
-                    importance_scores = reduce(importance_scores, '... (j num_compress_per_fine) -> ... j', 'mean', num_compress_per_fine = num_compress_per_fine)
-
-                    i, j = importance_scores.shape[-2:]
-
-                    # mask out block diagonal
-
-                    q_seq = arange(i, device = device) // self.selection_block_size
-                    k_seq = arange(j, device = device)
-
-                    block_diagonal_mask = einx.equal('i, j -> i j', q_seq, k_seq)
-
-                    importance_scores = importance_scores.masked_fill(block_diagonal_mask, max_neg_value(csim))
-
-            # 论文可微性保证：在训练和推理时使用不同的选择策略
-            
-            # 预处理重要性分数
-            importance_scores = F.pad(importance_scores, (1, 0), value = -1e3)
-            importance_scores = importance_scores.softmax(dim = -1)
-            importance_scores = importance_scores[..., 1:]
-
-        # handle if number of total blocks is less than number to select for fine attention
-
-        fq = q
-        fk = k
-        fv = v
-
-        num_selected = min(num_selected, importance_scores.shape[-1])
-        has_selected_kv_for_fine_attn = num_selected > 0
-
-        remainder = fine_divisible_seq_len - seq_len
-        pad_to_multiple = partial(pad_at_dim, pad = (0, remainder), dim = -2)
-
-        if has_selected_kv_for_fine_attn:
-
-            # 论文训练感知选择：训练时用Gumbel-Softmax，推理时用Top-N
-            if self.training and self.training_soft_selection:
-                # 训练时：使用Gumbel-Softmax采样保持可微性
-                # 为每个位置选择Top-N块的软选择
-                importance_logits = torch.log(importance_scores + 1e-10)  # 转换为logits
-                
-                # 对每个位置应用Gumbel-Softmax
-                gumbel_selected = []
-                for pos in range(importance_logits.shape[-2]):
-                    pos_logits = importance_logits[..., pos, :]  # b h num_blocks
-                    
-                    # 使用Gumbel-Softmax采样Top-N
-                    gumbel_weights = gumbel_softmax_sample(
-                        pos_logits, 
-                        self.gumbel_temperature, 
-                        hard=False,  # 软采样保持梯度
-                        dim=-1
-                    )
-                    
-                    # 选择Top-N权重
-                    selected_weights, selected_indices = gumbel_weights.topk(num_selected, dim=-1)
-                    gumbel_selected.append((selected_weights, selected_indices))
-                
-                # 组合所有位置的选择结果
-                selected_importance_values = stack([item[0] for item in gumbel_selected], dim=-2)
-                selected_block_indices = stack([item[1] for item in gumbel_selected], dim=-2)
-                
-                # 软选择门控（保持梯度流）
-                gates = selected_importance_values if self.use_diff_topk else None
-                
-            else:
-                # 推理时：使用硬性Top-N选择
-                selected_importance_values, selected_block_indices = importance_scores.topk(num_selected, dim = -1)
-                gates = straight_through(selected_importance_values, 1.) if self.use_diff_topk else None
-
-            if self.use_triton_kernel and not disable_triton_kernel:
-
-                try:
-                    from native_sparse_attention_pytorch.triton_native_sparse_attention import native_sparse_attend
-                except ImportError as exc:
-                    raise ImportError(
-                        "SparseAttention(use_triton_kernel=True) requires "
-                        "native-sparse-attention-pytorch (tested: 0.2.2). "
-                        "Install it or set model.use_triton_kernel=False to use "
-                        "the PyTorch fallback."
-                    ) from exc
-
-                fmask = selected_importance_values > 1e-10
-
-                fine_attn_out = native_sparse_attend(
-                    fq, fk, fv,
-                    self.selection_block_size,
-                    selected_block_indices,
-                    fmask,
-                    sel_scale = gates,
-                    include_block_causal = self.causal
-                )
-
-            elif exists(fine_selection_flex_mask):
-                assert not self.use_diff_topk, 'differential topk is not available for flex attention'
-
-                # flex attention for the selection for fine attention
-
-                fine_block_mask = fine_selection_flex_mask(selected_block_indices, num_grouped_queries = fine_num_grouped_queries)
-
-                fine_attn_out = flex_attention(fq, fk, fv, block_mask = fine_block_mask, enable_gqa = True)
-
-            else:
-                fmask = selected_importance_values > 1e-10
-
-                if seq_len < fine_divisible_seq_len:
-                    fk, fv, fq = map(pad_to_multiple, (fk, fv, fq))
-
-                    fmask = pad_at_dim(fmask, (0, remainder), value = False, dim = -2)
-
-                    selected_block_indices = pad_at_dim(selected_block_indices, (0, remainder), value = 0, dim = -2)
-
-                    if exists(gates):
-                        gates = pad_at_dim(gates, (0, remainder), value = 0, dim = -2)
-
-                if self.causal:
-                    # handle block causal diagonal in the diagram, but run experiments without to see
-
-                    fine_window_seq = arange(fine_divisible_seq_len, device = device) // self.selection_block_size
-                    fine_window_seq = repeat(fine_window_seq, 'n -> b h n 1', b = batch, h = selected_block_indices.shape[1])
-                    selected_block_indices = cat((selected_block_indices, fine_window_seq), dim = -1) # for the block causal diagonal in fig2
-
-                    fmask = repeat(fmask, 'b h i w -> b h i w j', j = self.selection_block_size)
-
-                    causal_mask = torch.ones((self.selection_block_size,) * 2, device = device, dtype = torch.bool).tril()
-                    causal_mask = repeat(causal_mask, 'i j -> b h (w i) 1 j', w = num_fine_blocks, b = batch, h = fmask.shape[1])
-
-                    fmask = cat((fmask, causal_mask), dim = -2)
-                    fmask = rearrange(fmask, 'b h i w j -> b h 1 i (w j)')
-
-                else:
-                    fmask = repeat(fmask, 'b h i w -> b h 1 i (w j)', j = self.selection_block_size)
-
-                # select out the spatial crops of keys / values for fine attention
-
-                fk = rearrange(fk, 'b h (w n) d -> b h w n d', w = num_fine_blocks)
-                fv = rearrange(fv, 'b h (w n) d -> b h w n d', w = num_fine_blocks)
-
-                # get_at("b h [w] j d, b h i selected -> b h i selected j d", fkv, selected_block_indices)
-
-                if self.query_heads_share_selected_kv:
-                    fk = repeat(fk, 'b h w j d -> b h i w j d', i = selected_block_indices.shape[2])
-                    fv = repeat(fv, 'b h w j d -> b h i w j d', i = selected_block_indices.shape[2])
-                else:
-                    fk = repeat(fk, 'b h w j d -> b (h qh) i w j d', i = selected_block_indices.shape[2], qh = self.num_grouped_queries)
-                    fv = repeat(fv, 'b h w j d -> b (h qh) i w j d', i = selected_block_indices.shape[2], qh = self.num_grouped_queries)
-
-                selected_block_indices = repeat(selected_block_indices, 'b h i sel -> b h i sel j d', j = fk.shape[-2], d = fk.shape[-1])
-
-                fk = fk.gather(3, selected_block_indices)
-                fv = fv.gather(3, selected_block_indices)
-
-                # differential topk gating
-
-                if self.use_diff_topk:
-                    if self.causal:
-                        gates = F.pad(gates, (0, 1), value = 1.)
-
-                    fk = einx.multiply('b h i sel, b h i sel j d -> b h i sel j d', gates, fk)
-
-                # merge selected key values
-
-                fk, fv = tuple(rearrange(t, 'b h i w j d -> b h i (w j) d') for t in (fk, fv))
-
-                # fine attention
-
-                fq = rearrange(fq, 'b (h qh) ... -> b h qh ...', qh = fine_num_grouped_queries)
-
-                fsim = einsum(fq, fk, 'b h qh i d, b h i j d -> b h qh i j') * self.scale
-
-                mask_value = max_neg_value(fsim)
-
-                fsim = fsim.masked_fill(~fmask, mask_value)
-
-                fattn = fsim.softmax(dim = -1)
-
-                fine_attn_out = einsum(fattn, fv, 'b h qh i j, b h i j d -> b h qh i d')
-
-                fine_attn_out = rearrange(fine_attn_out, 'b h qh ... -> b (h qh) ...')
-
-                fine_attn_out = fine_attn_out[..., :seq_len, :]
-
-        else:
-            # if only first block, just do a simple block causal
-
-            seq_len = fk.shape[-2]
-            fmask = None
-
-            fk, fv, fq = map(pad_to_multiple, (fk, fv, fq))
-
-            fq, fk, fv = tuple(rearrange(t, 'b h (w n) d -> (b w) h n d', n = self.selection_block_size) for t in (fq, fk, fv))
-
-            if self.causal:
-                fmask = causal_mask = torch.ones((self.selection_block_size, self.selection_block_size), device = device, dtype = torch.bool).tril()
-
-            fine_attn_out = attend(fq, fk, fv, mask = fmask)
-
-            fine_attn_out = rearrange(fine_attn_out, '(b w) h n d -> b h (w n) d', b = batch)
-            fine_attn_out = fine_attn_out[..., :seq_len, :]
-
-        # 3. 滑动窗口路径 - 论文要求直接截取最近w个token作为$\tilde{K}_{t}^{win}$和$\tilde{V}_{t}^{win}$
-
-        sq = q
-        sk = k  
-        sv = v
-        
-        # 按论文FASA算法实现：直接截取最近的w个token
-        window_size = self.sliding_window_size
-        
-        if exists(sliding_window_flex_mask):
-            sliding_window_attn_out = flex_attention(sq, sk, sv, block_mask = sliding_window_flex_mask, enable_gqa = True)
-        else:
-            # 论文实现：显式建模最近的局部上下文信息
-            # 截取最近w个token作为滑动窗口路径的键值
-            if window_size < seq_len:
-                # 论文FASA算法：直接截取最近的w个token作为 $\tilde{K}_{t}^{win}$ 和 $\tilde{V}_{t}^{win}$
-                device = sk.device
-                actual_seq_len = sk.shape[2]  # 获取实际序列长度
-                
-                # 简化滑动窗口实现，避免mask导致的维度问题
-                # 使用标准的attention机制，通过上下文管理长度
-                sk_win = sk
-                sv_win = sv
-            else:
-                sk_win = sk
-                sv_win = sv
-            
-            sk_win, sv_win = tuple(repeat(t, 'b h ... -> b (h num_grouped_queries) ...', num_grouped_queries = self.num_grouped_queries) for t in (sk_win, sv_win))
-            
-            sliding_window_attn_out = self.sliding_window(sq, sk_win, sv_win)
+            # shortcut: dense similarity to all tokens, gather only the picked blocks once sequences pass about 5000 tokens
+            position = arange(total_len, device = device)
+            block = position // self.selection_block_size
+            per_block = (*indices.shape[:-1], (total_len - 1) // self.selection_block_size + 1)
+
+            fmask = torch.zeros(per_block, dtype = torch.bool, device = device).scatter(-1, indices, picked)[..., block]
+            fmask = (fmask | (block == q_pos // self.selection_block_size)) & (position <= horizon)
+            if exists(mask):
+                fmask = fmask & mask[:, None, None]
+            if exists(gates):
+                gates = gates.new_ones(per_block).scatter(-1, indices, gates)[..., block]
+
+            fine_attn_out = attend(q, k, v, fmask, gates)
+
+        # 3. 滑动窗口路径: LocalAttention wants as many queries as keys, so blank queries stand in for the earlier tokens
+
+        lead = min(offset, self.sliding_window_size)
+        sliding_window_attn_out = self.sliding_window(
+            F.pad(q, (0, 0, lead, 0)),
+            k[:, :, offset - lead:],
+            v[:, :, offset - lead:],
+            mask = mask[:, offset - lead:] if exists(mask) else None
+        )[:, :, lead:]
 
         # 论文门控融合机制：通过可学习的门控机制 $g_{t}^{c}$ 动态权衡三个路径的信息
         # 实现公式：$o_{t}^{*} = \Sigma_{c \in \{cmp, slc, win\}} g_{t}^{c} \text{Attn}(q_{t}, \tilde{K}_{t}^{c}, \tilde{V}_{t}^{c})$
-        
-        # 为每个头独立计算门控权重 - 论文要求依赖于当前查询 q_t
-        gate_weights = []
-        for h in range(heads):
-            # 每个头的查询作为门控MLP的输入
-            q_h = q[:, h, :, :]  # b n d_head
-            # 使用对应头的门控MLP计算三路径权重
-            gate_h = self.gate_mlps[h](q_h)  # b n 3
-            gate_weights.append(gate_h)
-        
-        # 组合所有头的门控权重
-        strategy_weighted_combine = stack(gate_weights, dim=1)  # b h n 3
-        
-        # 应用论文门控融合公式：加权组合三个路径的注意力输出
-        three_pathway_outputs = stack([compressed_attn_out, fine_attn_out, sliding_window_attn_out])  # 3 b h n d
-        out = einsum(strategy_weighted_combine, three_pathway_outputs, 'b h n s, s b h n d -> b h n d')
+
+        gate_weights = stack([mlp(q[:, h]) for h, mlp in enumerate(self.gate_mlps)], dim = 1)
+        three_pathway_outputs = stack((compressed_attn_out, fine_attn_out, sliding_window_attn_out))
+        out = einsum(gate_weights, three_pathway_outputs, 'b h n s, s b h n d -> b h n d')
 
         # merge heads and combine them
 
-        out = self.merge_heads(out)
-
-        out = self.combine_heads(out)
+        out = self.combine_heads(self.merge_heads(out))
 
         if not return_cache:
             return out
 
-        return out, (cache_kv, cache_compressed_kv)
+        # flat and batch-first, as beam search reorders every tensor of a layer's cache on dim 0
+        return out, (k, v, ck, cv, run_k, run_v)

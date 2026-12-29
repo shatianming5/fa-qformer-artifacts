@@ -1,49 +1,126 @@
-# 修复记录与仍不可修复项
+# 修复记录与仍未解决的问题
 
-本次修复于 2026-12-29 应用在 `code/gpu-67/` 的归档快照上；原始远端文件未修改，原始快照仍可从本仓库首个提交 `6b60b38` 查看。修复目标是**消除确定性的运行时/实现错误、去掉会被丢弃的无效计算、提供可验证的 CPU 测试入口**，不是也不等于恢复论文表格。
+下面列出的 `code/gpu-67/` 代码问题已经修好，并在 CPU 上测试过；没有解决的列在文末。**还没有在 GPU 或真实视频上训练过**：论文 Table 2–8 仍未复现，所有论文数值继续标为 `未验证`。修复改变了前向计算，旧 checkpoint 不能沿用，需要重训。
+
+修复分两次提交：`d4e2d35` 处理运行时错误，随后的提交修好了下表中的机制。原始快照在首个提交 `6b60b38`。下文的“原位置”是 `6b60b38` 中的行号，其他行号指当前代码；没有写目录的文件都在 `code/gpu-67/lavis/models/blip2_models/` 下。
 
 ## 已修复
 
-| 修复项 | 文件与位置 | 说明 | 验证 |
+### 本次提交
+
+| 问题 | 原位置 | 现在的做法 | 测试 |
 |---|---|---|---|
-| FrameAwareEmbedding 无效计算 | `code/gpu-67/lavis/models/blip2_models/Qformer.py:107-116` | 原代码在 `visual_dim(1408) != hidden_size(768)` 时仍完整执行投影、帧位置编码、时序 MLP、帧间注意力和融合门，最后却 `return visual_embeds`。改为提前返回原输入，输出完全不变，但不再浪费显存/算力 | 测试断言输出与输入同对象且内部模块 hook 调用次数为 0 |
-| 跳过未被使用的视觉-文本对齐计算 | `code/gpu-67/lavis/models/blip2_models/Qformer.py:1511-1538` | 原代码无条件运行 `VisualTextAlignmentMechanism`，但只有视觉/文本序列长度相等时才把结果融合进主路径；序列长度不等时（常规视频输入）计算全部丢弃。改为仅在长度相等时调用，主路径输出不变 | 小模型 BertModel 与修复前输出 `max_abs_diff = 0.0`；测试 hook 验证不等长时未调用 |
-| 跨注意力 mask 被忽略 | `code/gpu-67/lavis/models/blip2_models/blip2.py:134-140` | `MBBertSelfAttention.forward` 原条件 `attention_mask is not None and not is_cross_attention` 导致所有 cross-attention 完全忽略 encoder attention mask。改为 cross-attention 也加 mask，self-attention 的 query memory bank 分支保留 | 单元测试：给 encoder token 0 设大负 mask 并改变其值，输出保持接近相等；未修复前会随被 mask token 改变 |
-| Generate 内存库 mask 长度错误 | `code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py:429-441` | 生成时 `encoder_hidden_states` 是 `(t+1)*N` 个 token，但传入的 `encoder_attention_mask=image_atts` 只有当前帧 `N` 个 token；与跨注意力 mask 修复配套，构造与内存库 token 数一致的 all-ones mask | 语法检查通过；未在完整视觉模型上运行端到端生成（`未验证`） |
-| Triton kernel 可配置与明确报错 | `my_nsa.py:868-880`、`Qformer.py:736-737`、`blip2.py:319-327`、`blip2_vicuna_instruct.py:43,63-66,867-868,899-902` | 原来 `Qformer.py` 硬编码 `use_triton_kernel=True`；现在默认仍为 `True`（保持原行为），但支持通过 `model.use_triton_kernel=False` 走已有 PyTorch 分支，便于无 Triton 环境检查/调试。缺失包时给出明确安装提示 | CPU 测试使用 `use_triton_kernel=False` 通过 |
-| 固定测试依赖与测试入口 | `repro/requirements-cpu-test.txt`、`repro/tests/test_sparse_attention.py` | 提供 CPU fallback 可复现测试环境；按 checkpoint 日期（2025-06-28）匹配的 `native-sparse-attention-pytorch==0.2.2`（2025-06-11 发布）写在备注中，供 GPU/Triton 环境参考 | 在 `c220g2-011309` 上 6 项测试全部通过 |
+| 给块打分的两个 MLP（`block_representation_mlp`、`importance_score_function`）没有梯度，学不会选块 | `my_nsa.py:232`、`:834-866` | 每个选中的块带一个缩放系数，前向恒为 1，反向把梯度传给打分 MLP（`my_nsa.py:282`、`:73`）。`use_diff_topk` 默认改为 `True` | `test_every_parameter_is_trained`、`test_gates_are_soft_attention_weights`、`test_diff_topk_changes_the_gradient_only` |
+| 一个 token 可以选中它之后的块 | `my_nsa.py:808-810` | 未来的块和全是 padding 的块不能被选中（`my_nsa.py:265`） | `test_no_token_sees_the_future` |
+| `FrameAwareEmbedding` 的结果算完就被丢弃 | `Qformer.py:183-189` | 结果从 768 维投影回 1408 维，加到视觉特征上（`Qformer.py:148`），cross-attention 的权重形状不变。投影从零初始化，所以训练从原来的视觉特征开始 | `test_frame_aware_embedding_reaches_the_queries` |
+| Q-Former 的 query memory bank 从未运行 | `blip2.py:521-529` | 自注意力改用 `MBSparseAttention`（`blip2.py:47`）：前面各帧的输入作为更早的 token 参与注意力，帧数超过 `memory_bank_length` 时按 MA-LMM 的方法合并相邻帧。每段视频开始时清空 | `test_frames_form_one_causal_sequence`、`test_every_call_starts_a_new_video` |
+| 带缓存的解码与完整前向结果不同，多头时直接报错 | `my_nsa.py:406-622` | 删除单独的 `forward_inference`。完整前向、带缓存的解码和 memory bank 共用同一个 `forward`（`my_nsa.py:285`） | `test_cached_and_context_calls_match_the_full_forward`、`test_language_model_head_decodes_with_a_cache` |
+| RoPE 频率全部被设为 1，位置编码每 6.28 个 token 重复一次（本次新发现） | `Qformer.py:1162` | 保留 RoPE 本来的频率 | `test_qformer_weights_after_loading_bert` |
+| 稀疏自注意力收不到 padding mask（本次新发现） | `Qformer.py:808-812` | mask 传给三条注意力路径（`Qformer.py:564`）。原来只有误选未来的块时才会看到 padding；memory bank 生效后，后面的帧会看到前面各帧的 padding，所以必须屏蔽 | `test_padding_is_never_attended_to`、`test_text_padding_of_earlier_frames_stays_hidden` |
+| tokenizer 的路径写死为 `/mnt/SSD_4TB/zechuan/bert-base-uncased`，换机器后模型无法构造（本次新发现） | `blip2.py:304` | 恢复上游的 `bert-base-uncased`（`blip2.py:77`） | `VideoModelTests` 的 4 项测试 |
 
-### 验证命令与结果
+修复前后在小模型上的实测（双精度，固定随机种子，参数取随机值）：
 
-在远端 CPU bench 主机 `c220g2-011309` 的 `/data/gaoy31/faq_repro_test/` 上安装 `repro/requirements-cpu-test.txt` 对应依赖后运行：
+| 量 | 修复前（`d4e2d35`） | 现在 |
+|---|---|---|
+| 打分 MLP 的最大梯度，默认设置 | 0 | 1.15e-05 |
+| 改动第 25 个及以后的 token，前 24 个输出的最大变化 | 0.246 | 0 |
+| 逐 token 解码与完整前向的最大差，4 个头 | 报错 | 2.2e-16 |
+| `FrameAwareEmbedding` 的输出与 1408 维输入的最大差 | 0 | 1.21 |
+| 只改动第 1 帧，第 2 帧查询输出的最大变化 | 0 | 3.25e-05 |
+
+在旧代码里打开 `use_diff_topk` 不解决第一个问题：只有一个候选块时梯度仍是 0，有多个时也只有 1e-07 左右。
+
+### 上一次提交 `d4e2d35` 的修复
+
+| 修复 | 原位置 | 现状 |
+|---|---|---|
+| cross-attention 忽略 encoder mask | `blip2.py:134` | 有效。memory bank 不再改动 cross-attention，它直接使用原来的 `BertSelfAttention`，其中本来就会加 mask。测试：`test_cross_attention_keeps_the_encoder_mask` |
+| `generate` 传入的 mask 只有当前帧的长度 | `blip2_vicuna_instruct.py:433` | 有效。测试：`test_every_call_starts_a_new_video` |
+| `use_triton_kernel` 写死为 `True` | `Qformer.py:746` | 有效，可用 `model.use_triton_kernel` 设置。缺少依赖时，现在构造模型就会报错 |
+| 跳过 FrameAware 和视觉-文本对齐中被丢弃的计算 | `Qformer.py:57-190`、`:1522` | 已被取代：前者现在真正生效，后者已删除 |
+| CPU 测试和依赖列表 | `repro/` | 从 6 项扩展到 20 项。其中 2 项断言的是旧行为（FrameAware 原样返回输入、对齐模块被跳过），已替换 |
+
+## 删除的代码
+
+| 代码 | 原因 |
+|---|---|
+| `InstructBLIPPretrainedIntegration` | 需要 `instruction_embeds`，没有代码传入 |
+| `FrameAwareQueryEmbedding` | 创建后从未调用 |
+| `VisualTextAlignmentMechanism` | 只有视觉和文本序列恰好等长时才使用它的结果，视频输入通常不等长 |
+| flex attention 分支、`kv_heads`、`to_strategy_combine` | Q-Former 不使用，其中 `kv_heads` 一设置就报错 |
+
+仓库里没有材料说明前三个模块应该怎样接入，所以没有猜测接法。`MemoryProfiler` 是争议点 1 的证据，予以保留，但仍然没有代码调用它。
+
+## 什么时候用 Triton
+
+“选中的块”这条路径有 PyTorch 和 Triton 两种实现，其余部分只有 PyTorch 实现：
+
+| 调用 | 实现 |
+|---|---|
+| 训练，打分 MLP 需要梯度 | PyTorch |
+| 带缓存、带前面各帧的 memory bank，或左侧有 padding | PyTorch，因为 Triton 0.2.2 不支持查询偏移和 token mask |
+| 其他调用，且 `use_triton_kernel=True`（默认） | Triton |
+
+训练不用 Triton，是因为它只能把系数乘在 q·k 上。这样得到的梯度在 q·k 接近 0 时消失，在 q·k 为负时方向相反，在下面的小任务上大多学不会选块。
+
+训练脚本都开了 memory bank，所以评测时只有每段视频的第一帧会用到 Triton。没有安装 `native-sparse-attention-pytorch` 时，构造模型会报错并给出提示；加上 `model.use_triton_kernel False` 就能运行。
+
+## 旧 checkpoint 与重训
+
+- 评测旧 checkpoint 请用 `6b60b38` 的代码。新代码也能加载它们，但前向已经不同，所以会打印警告。
+- 重训仍从 InstructBLIP 的预训练权重开始，这些权重的形状没有变。
+- 重训不会覆盖或续训旧 checkpoint：`train.py` 把输出目录从 `…_vicuna7b/` 改为 `…_vicuna7b_fixed/`，`run_scripts/lvu/train_optimized.sh` 和 `run_scripts/breakfast/train_optimized.sh` 的自动续训也只在新目录里找。`run_scripts/msvd/train_qa.sh` 里指向旧 checkpoint 的 `run.resume_ckpt_path` 已注释掉。
+
+## 验证
+
+环境是 CloudLab 主机 `c220g2-011309` 的 CPU，Python 3.12，torch 2.5.1。以下结果都由修复者自己运行得到，没有经过独立复核。
 
 ```bash
-PYTHONPATH=/data/gaoy31/faq_repro_test/deps \
-  python3 repro/tests/test_sparse_attention.py -v
+pip install -r repro/requirements-cpu-test.txt
+python3 repro/tests/test_sparse_attention.py -v
+python3 repro/triton_kernel_check.py    # 另需 requirements 文件末尾注释里的包，约 7 分钟
+OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方式、随机种子、步数
 ```
 
-结果：`6 tests, OK`。覆盖：
+- **单元测试**：20 项全部通过，环境里只装了 `repro/requirements-cpu-test.txt` 中的包。
+- **测试能否发现错误**：把 21 个错误逐个放回代码（例如允许选未来的块、不清空 memory bank），每次都有测试失败。
+- **Triton**：`triton_kernel_check.py` 用 Triton 自带的解释器在 CPU 上运行 0.2.2 版 kernel 的源码。6 种输入下与 PyTorch 路径的相对误差最大为 4.4e-04。kernel 没有在 GPU 上编译运行过。
+- **完整尺寸的 Q-Former**（12 层，768 维，32 个查询，20 帧，memory bank 10，真实 BERT 权重，随机视觉输入）：修复前，两个打分 MLP 的 120 个参数张量梯度全部为 0；现在全部不为 0。
+- **多进程训练**：小模型用 2 个进程和 runner 的 DDP 设置训练 3 步，能正常运行，之后两个进程的参数完全相同。
+- **输出目录**：用假的 `torchrun` 运行 11 个训练脚本（不含经调试器启动的 `breakfast/train_debug.sh`），执行真实的 `train.py`，到读取数据前为止。它们全部写入新目录，没有改动旧 checkpoint；两个自动续训脚本再次运行时能找到自己的 checkpoint。
+- **能否学会选块**：见下表。
 
-- `gumbel_softmax_sample` 前向形状、行和、hard/soft 模式与梯度有限性；
-- `SparseAttention` 的 PyTorch fallback 在 train/eval 下前向输出形状、有限性及 `gate_mlps` 梯度非零；
-- `use_diff_topk=False/True` 在 eval 下输出完全一致；
-- `FrameAwareEmbedding` 对 1408→hidden 情况返回原输入且不触发内部计算；
-- 小配置 `BertModel` 前向输出有限且不等长对齐被跳过；
-- `MBBertSelfAttention` 跨注意力 mask 生效。
+仓库里只有单元测试、Triton 对照和选块小任务的脚本。其余各项和上面的“修复前后”表用的是临时脚本，没有放进仓库。
 
-另做了一次原版与修复版小配置 `BertModel` 数值对比（保存原版 state_dict，修复版严格加载同一权重和输入）：`max_abs_diff_vs_orig = 0.0`。该对比只覆盖 CPU fallback 的小模型，不等价于完整 7B 模型或论文实验复现。
+小任务是：最后一个 token 指定前面 8 个块中的一个，模型要答出那个块的标签。模型只能通过选块看到它们，4 个头各选一块。随机选块时正确率约为 0.47，选对块的头约占 0.125。训练 2000 步后：
 
-## 仍不能通过“修代码”解决的问题
-
-| 问题 | 证据 | 影响 |
+| 打分 MLP 的梯度 | 正确率，2 线程，种子 0–4 | 正确率，1 线程，种子 0–4 |
 |---|---|---|
-| 重要性打分 MLP 实际收不到梯度 | `my_nsa.py:834-866` 默认 `use_diff_topk=False`，Gumbel 权重不进入注意力；即使设 `True`，`:815-817` 用 `masked_fill(-finfo.max)` 后做 softmax 饱和，梯度为 0，且 `native_sparse_attention_pytorch==0.2.2` 的 Triton kernel 要求 `sel_scale == 1.`（非 1 会触发断言） | 现有 checkpoint 训练时 `block_representation_mlp` / `importance_score_function` 未获有效梯度；若要真正学习需要改训练算法并重新训练，无法靠事后改代码修复已有权重 |
-| `FrameAwareEmbedding` 在真实维度配置下仍是无效模块 | 视觉编码器输出 1408，Q-Former hidden 768，交叉注意力层权重按 `encoder_width=1408` 构造；原实现最终丢弃 768 维帧感知结果，直接返回 1408 维输入 | 本次只去掉被丢弃的计算，保持输出完全一致；若论文声称帧感知模块生效，需要修改交叉注意力输入维度或增加反投影并重新训练 |
-| Q-Former 自注意力 memory bank 被绕过 | `blip2.py:521-529` 的 `apply_memory_bank` 只替换 `BertSelfAttention`；自注意力已改为 `SparseAttention`，于是带 `query_memory_bank` 逻辑的 `MBBertSelfAttention` 仅用于 cross-attention，其 non-cross 分支不会执行 | 原 MA-LMM 的 Q-Former 跨帧 query memory 机制在 FA-QFormer 代码中实际未运行；是否设计如此需作者确认，改动会改变模型语义 |
-| 缓存推理路径与常规 forward 不一致 | `my_nsa.py:406-622` 的 `forward_inference` 仍用旧版 `csim` 选块和 `to_strategy_combine` 门控，与 `forward` 的 `importance_score_function` + `gate_mlps` 不同 | 主训练/评测（`past_key_values=None`）走常规 forward，不受影响；若使用 KV cache 解码会得到不同模型语义，本次未改以免引入更大偏差 |
-| 其他死代码/未使用模块 | `InstructBLIPPretrainedIntegration` 需要 `instruction_embeds`，仓库内未传入；`FrameAwareQueryEmbedding` 未被调用；`MemoryProfiler` 未调用 | checkpoint 保存了这些参数，但它们不影响当前主前向；不能据此声称对应机制已生效 |
-| 缺失的核心复现材料 | HourVideo 数据/脚本/模型、Table 2–5 基线实现、profiling 原始输出、Table 8 统计、原环境 `test1`/pip freeze、原始视频与抽帧、除 LVU genre/Breakfast 外的 checkpoint | 无法复现论文核心表格或解释六个数据矛盾；需要作者提供 |
+| 没有梯度（原训练脚本的设置） | 0.540、0.499、0.470、0.544、0.451 | 与 2 线程相同 |
+| 乘在 q·k 上（Triton 唯一支持的方式） | 0.553、0.498、0.512、0.512、0.672 | 0.804、0.493、0.491、0.473、0.601 |
+| 缩放注意力权重（现在的做法） | 0.779、0.993、0.991、0.959、0.990 | 0.721、0.952、0.990、0.959、0.995 |
 
-## 结论
+选对块的头，没有梯度时占 0.12–0.14，与随机相同；现在占 0.27–0.74。线程数相同时结果可以重复，换线程数后舍入误差不同，训练结果也会变。10 组对比里有 1 组（1 线程、种子 0）是乘在 q·k 上更好。
 
-本次修复后，代码在 CPU fallback 下可进行核心稀疏注意力与 Q-Former 前向的确定性检查，并修正了几处明确的 mask/无效计算问题；但**距离复现论文 Table 2–8 仍然很远**，因为关键训练机制（可微块选择、帧感知、query memory bank）要么实际未生效、要么需要重新训练，且 HourVideo、基线、profiling 和原始环境均缺失。现有报告中的数值仍应视为 `未验证`。
+这个任务只说明打分 MLP 现在能学会选块，不能说明真实视频上的精度。
+
+## 没有解决的问题
+
+| 问题 | 说明 | 怎样解决 |
+|---|---|---|
+| 查询看不到当前帧的问题文本 | 自注意力是因果的，而文本排在 32 个查询之后。原代码里，查询只能通过误选未来的块看到文本。现在从第 2 帧起，查询能通过 memory bank 看到前面各帧的文本，但处理文本的那部分 Q-Former 权重梯度恒为 0。LVU 和 Breakfast 的每个任务只有一句固定的问题，所以主要影响问答任务 | 由作者决定：把文本移到查询之前，或在 `BertAttention` 中设 `causal=False`（只能用 PyTorch 路径，不能带缓存解码）。两种都要重训 |
+| 训练时选块仍有很大的随机性 | 打分经过 sigmoid 落在 0 到 1 之间，再加 Gumbel 噪声，所以两个候选块被选中的几率最多相差约 2.7 倍。这是原来的设计，没有改 | 由作者决定是否放大打分，之后需重训 |
+| 不开 memory bank 时选块不起作用 | 32 个查询、块大小 16，每个查询最多有一个候选块 | 现有训练脚本都开了 memory bank，不受影响 |
+| 开 memory bank 时，结果会随同一批次中最长的文本略有变化 | 短文本后面的 padding 不会被看到，但仍占位置编号。LVU 和 Breakfast 的问题固定，没有这个影响 | 问答任务评测时把批次大小设为 1，就没有 padding |
+| 没有 GPU 和真实视频上的结果 | 显存、速度和精度都没有测 | 重训并评测 |
+| 缺少 HourVideo、基线、profiling 输出、Table 8 统计、原环境和原始视频 | 无法复现 Table 2–8，也无法解释 `docs/findings.md` 中的六个争议点 | 由作者提供 |
+
+原快照中还有几个不影响视频训练和评测的小问题，没有改：
+
+- `run_scripts/train_optimized.sh` 引用的配置文件不存在，请用 `run_scripts/lvu/train_optimized.sh`。
+- `predict_class` 不使用 `FrameAwareEmbedding` 和视觉 memory bank。仓库里没有任务调用它。
+- `forward` 和 `generate` 只支持视频输入，单张图片会因变量未定义而报错。
+- `Qformer.generate` 每生成一个 token 都会重新计算整个序列，结果正确但较慢。视频模型不用它。
+- `train.py` 的 `--compile`、`--use-fsdp`、`--gradient-checkpointing`、`--quantize`、`--sdp-attention` 和 `--find-unused-parameters` 不起作用：训练代码不读取这些设置，DDP 的 `find_unused_parameters` 固定为 `True`。
+- `train.py` 的 `--profile` 不会写出任何结果，因为没有代码调用 `prof.step()`。因此争议点 1 的显存和速度数字不可能来自这份代码的这个开关。

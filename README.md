@@ -19,16 +19,20 @@
 | `provenance/` | gpu-67 相对上游 HEAD 的已跟踪代码修改补丁、来源与哈希说明 |
 | `inventory/` | 远端主机、checkpoint 与关键代码文件的 CSV 清单及 SHA256 |
 | `docs/findings.md` | 六个争议点与本地代码/文件证据的对应关系 |
-| `docs/fixes.md` | 已应用的代码修复、验证结果与仍不可修复的核心问题 |
-| `repro/` | CPU fallback 依赖与核心模块 smoke tests |
+| `docs/fixes.md` | 已修复的代码问题、验证结果、旧 checkpoint 的处理，以及仍未解决的问题 |
+| `repro/` | CPU 单元测试、Triton kernel 对照检查和选块小任务，以及它们的依赖列表 |
 | `docs/environment.md` | 远端 conda 环境、依赖与缺失项 |
 | `docs/provenance.md` | 远端路径、git 信息、快照方法及哈希 |
 
 ## 修复状态
 
-2026-12-29 对 `code/gpu-67/` 应用了少量行为保持不变或确定性的修复（跳过被丢弃的 FrameAware/对齐计算、修复 cross-attention mask 与 generate 内存库 mask、暴露 `use_triton_kernel` 开关、补充 CPU 测试），详见 `docs/fixes.md`。核心差距仍在：重要性打分 MLP 在现有训练路径中收不到梯度、FrameAware 在 1408→768 配置下实际不生效、Q-Former query memory bank 被绕过，且 HourVideo/基线/profiling/原始环境缺失；因此仍无法复现论文 Table 2–8，所有未重新验证的数值继续标记为 `未验证`。原始远端快照保留在首次提交 `6b60b38` 的历史中。
+2026-12-29 分两次修复了 `code/gpu-67/`。现在给块打分的 MLP 能收到梯度，选块不会选中未来的 token，FrameAware 和 Q-Former 的 query memory bank 真正参与计算，带缓存的解码与完整前向一致，未接线的模块已删除。这些改动都有 CPU 测试，但还没有在 GPU 或真实视频上训练过。
+
+前向计算已经改变，旧 checkpoint 不能沿用，需要重训。HourVideo、基线、profiling 输出和原始环境仍然缺失，所以论文 Table 2–8 仍无法复现，所有未重新验证的数值继续标为 `未验证`。详情见 `docs/fixes.md`；原始远端快照保留在首个提交 `6b60b38` 中。
 
 ## 关键证据速查
+
+表中的行号指原始快照 `6b60b38`；修复后的位置见 `docs/fixes.md`。
 
 | 主题 | 证据路径 |
 |---|---|
@@ -44,4 +48,4 @@
 
 ## 使用提示
 
-本仓库是证据归档，不是可直接开箱运行的完整环境。若要重跑，需要从远端取回原始 checkpoint，准备原始视频/帧数据，并按 `code/gpu-67/requirements.txt` 与历史环境另行安装依赖（原 `test1` 环境无 `pip freeze` 存档，且已删除）。所有重新运行结果在独立复核前均应继续标记为 `未验证`。
+本仓库是证据归档，不是可直接开箱运行的完整环境。评测旧 checkpoint 要用 `6b60b38` 的代码，并从远端取回 checkpoint；使用修复后的代码则要重训。两种情况都需要准备原始视频/帧数据，并按 `code/gpu-67/requirements.txt` 与历史环境另行安装依赖（原 `test1` 环境无 `pip freeze` 存档，且已删除）。所有重新运行结果在独立复核前均应继续标记为 `未验证`。

@@ -1,4 +1,4 @@
-"""CPU smoke tests for the patched FA-QFormer core modules.
+"""CPU tests for the patched FA-QFormer modules.
 
 Run from the repository root with:
     python3 repro/tests/test_sparse_attention.py -v
@@ -7,202 +7,548 @@ Dependencies are listed in repro/requirements-cpu-test.txt.
 
 from __future__ import annotations
 
-import importlib.util
-import math
+import copy
+import importlib
+import itertools
+import os
+import re
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import torch
+import transformers
+from rotary_embedding_torch import RotaryEmbedding
 from torch import nn
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CODE_DIR = REPO_ROOT / "code" / "gpu-67"
-MODEL_DIR = CODE_DIR / "lavis" / "models" / "blip2_models"
+KERNEL_PACKAGE = "native_sparse_attention_pytorch"
 
 
-def _load_model_modules():
-    # Avoid executing lavis/__init__.py (it imports the full LAVIS stack).
-    for name in ("lavis", "lavis.models", "lavis.models.blip2_models"):
-        mod = types.ModuleType(name)
-        mod.__path__ = [str(CODE_DIR / name.replace(".", "/"))]
-        sys.modules.setdefault(name, mod)
-
-    spec = importlib.util.spec_from_file_location(
-        "lavis.models.blip2_models.my_nsa", MODEL_DIR / "my_nsa.py"
-    )
-    my_nsa = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = my_nsa
-    spec.loader.exec_module(my_nsa)
-
-    spec = importlib.util.spec_from_file_location(
-        "lavis.models.blip2_models.Qformer", MODEL_DIR / "Qformer.py"
-    )
-    qformer = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = qformer
-    spec.loader.exec_module(qformer)
-    return my_nsa, qformer
+class _BaseModel(nn.Module):
+    device = property(lambda self: next(self.parameters()).device)
 
 
-def _load_mb_self_attention(qformer):
-    """Extract MBBertSelfAttention from blip2.py without importing LAVIS."""
-    source = (MODEL_DIR / "blip2.py").read_text(encoding="utf-8")
-    start = source.index("class MBBertSelfAttention(BertSelfAttention):")
-    end = source.index("#新的MBSelfAttention", start)
-    class_source = source[start:end]
-    namespace = {
-        "torch": torch,
-        "nn": nn,
-        "math": math,
-        "BertSelfAttention": qformer.BertSelfAttention,
-        "memory_bank_compress": lambda *a, **k: None,
-    }
-    exec(compile(class_source, str(MODEL_DIR / "blip2.py"), "exec"), namespace)
-    return namespace["MBBertSelfAttention"]
+class _FakeViT(nn.Module):
+    """Three patches of the real width (1408) for every 4x4 frame."""
+
+    num_features = 1408
+
+    def __init__(self):
+        super().__init__()
+        self.proj = nn.Linear(3 * 4 * 4, 3 * 1408)
+
+    def forward(self, image):
+        return self.proj(image.flatten(1)).view(len(image), 3, 1408)
 
 
-class SparseAttentionTests(unittest.TestCase):
+class _FakeLLM(nn.Module):
+    """Records what the Q-Former hands to the language model and turns it into a loss."""
+
     @classmethod
-    def setUpClass(cls):
-        cls.my_nsa, cls.qformer = _load_model_modules()
+    def from_pretrained(cls, *args, **kwargs):
+        return cls()
 
+    def __init__(self):
+        super().__init__()
+        self.config = types.SimpleNamespace(hidden_size=16)
+        self.resize_token_embeddings(1)
+
+    def resize_token_embeddings(self, size):
+        self.embedding = nn.Embedding(size, 16)
+
+    def get_input_embeddings(self):
+        return self.embedding
+
+    def forward(self, inputs_embeds, reduction="mean", **kwargs):
+        self.inputs = inputs_embeds
+        loss = inputs_embeds.square().mean(dim=(1, 2))
+        return types.SimpleNamespace(loss=loss if reduction == "none" else loss.mean())
+
+    def generate(self, inputs_embeds, **kwargs):
+        self.inputs = inputs_embeds
+        return torch.zeros(len(inputs_embeds), 1, dtype=torch.long)
+
+
+def _import_models():
+    """Import the model files without lavis/__init__.py, which needs the full LAVIS stack."""
+    for name in ("lavis", "lavis.common", "lavis.models", "lavis.models.blip2_models"):
+        package = types.ModuleType(name)
+        package.__path__ = [str(CODE_DIR / name.replace(".", "/"))]
+        sys.modules[name] = package
+    registry = types.SimpleNamespace(register_model=lambda name: lambda cls: cls)
+    stubs = {
+        "lavis.common.dist_utils": {"download_cached_file": None},
+        "lavis.common.utils": {"is_url": None},
+        "lavis.common.logger": {"MetricLogger": None},
+        "lavis.common.registry": {"registry": registry},
+        "lavis.models.base_model": {"BaseModel": _BaseModel},
+        "lavis.models.eva_vit": {"create_eva_vit_g": None},
+        "lavis.models.clip_vit": {"create_clip_vit_L": None},
+        "lavis.models.blip2_models.modeling_llama": {"LlamaForCausalLM": _FakeLLM},
+    }
+    for name, attributes in stubs.items():
+        sys.modules[name] = types.ModuleType(name)
+        vars(sys.modules[name]).update(attributes)
+    return [
+        importlib.import_module("lavis.models.blip2_models." + name)
+        for name in ("my_nsa", "Qformer", "blip2", "blip2_vicuna_instruct")
+    ]
+
+
+my_nsa, qformer, blip2, vicuna = _import_models()
+
+
+def _randomize_zeros(module):
+    """Zero-initialised parameters would hide whatever they multiply."""
+    for p in module.parameters():
+        if p.requires_grad and not p.any():
+            nn.init.normal_(p, std=0.1)
+    return module
+
+
+def _untrained(module):
+    """Names of the trainable parameters whose gradient is missing or all zero."""
+    return {
+        name
+        for name, p in module.named_parameters()
+        if p.requires_grad and (p.grad is None or not p.grad.any())
+    }
+
+
+def _sparse_attention(**overrides):
+    torch.manual_seed(0)
+    args = {
+        "dim": 32,
+        "dim_head": 8,
+        "heads": 4,
+        "sliding_window_size": 4,
+        "compress_block_size": 4,
+        "compress_block_sliding_stride": 4,
+        "selection_block_size": 8,
+        "num_selected_blocks": 2,
+        "causal": True,
+    }
+    return _randomize_zeros(my_nsa.SparseAttention(**{**args, **overrides})).double()
+
+
+def _tokens(length):
+    return torch.randn(2, length, 32, dtype=torch.double)
+
+
+def _padding(length):
+    mask = torch.rand(2, length) > 0.3
+    mask[:, 0] = True
+    return mask
+
+
+def _seeded(module, *args, **kwargs):
+    """Same Gumbel noise in every call."""
+    torch.manual_seed(1)
+    return module(*args, **kwargs)
+
+
+def _bert_config(**overrides):
+    args = {
+        "hidden_size": 32,
+        "num_attention_heads": 2,
+        "num_hidden_layers": 2,
+        "intermediate_size": 64,
+        "max_position_embeddings": 64,
+        "vocab_size": 100,
+        "hidden_dropout_prob": 0.0,
+        "attention_probs_dropout_prob": 0.0,
+        "encoder_width": 48,
+        "add_cross_attention": True,
+        "cross_attention_freq": 2,
+        "query_length": 20,
+        "use_triton_kernel": False,
+    }
+    return transformers.BertConfig(**{**args, **overrides})
+
+
+class TestCase(unittest.TestCase):
+    def assertSame(self, actual, expected):
+        torch.testing.assert_close(actual, expected, rtol=0.0, atol=1e-10)
+
+    def assertDiffer(self, actual, expected):
+        self.assertGreater((actual - expected).abs().max().item(), 1e-6)
+
+
+class SparseAttentionTests(TestCase):
     def test_gumbel_softmax_forward_and_grad(self):
         logits = torch.randn(2, 5, requires_grad=True)
-        soft = self.my_nsa.gumbel_softmax_sample(logits, 0.7, hard=False)
+        soft = my_nsa.gumbel_softmax_sample(logits, 0.7, hard=False)
         self.assertEqual(tuple(soft.shape), (2, 5))
         torch.testing.assert_close(soft.sum(-1), torch.ones(2))
         soft.square().mean().backward()
         self.assertGreater(logits.grad.abs().sum().item(), 0.0)
 
         logits_hard = torch.randn(2, 5, requires_grad=True)
-        hard = self.my_nsa.gumbel_softmax_sample(logits_hard, 0.7, hard=True)
+        hard = my_nsa.gumbel_softmax_sample(logits_hard, 0.7, hard=True)
         torch.testing.assert_close(hard.sum(-1), torch.ones(2))
         self.assertTrue(torch.all((hard == 0) | (hard == 1)))
         hard.square().mean().backward()
         self.assertTrue(torch.isfinite(logits_hard.grad).all())
 
-    def _sparse_attention(self, use_diff_topk=False):
-        torch.manual_seed(0)
-        return self.my_nsa.SparseAttention(
-            dim=32,
-            dim_head=8,
-            heads=4,
-            sliding_window_size=4,
-            compress_block_size=4,
-            compress_block_sliding_stride=4,
-            selection_block_size=8,
-            num_selected_blocks=2,
-            causal=True,
-            use_triton_kernel=False,
-            use_diff_topk=use_diff_topk,
-        )
-
     def test_sparse_attention_cpu_fallback_train_eval(self):
-        x = torch.randn(2, 16, 32)
         for train in (False, True):
-            sa = self._sparse_attention()
-            sa.train(train)
-            x_in = x.clone().requires_grad_(True)
-            out = sa(x_in)
-            self.assertEqual(tuple(out.shape), (2, 16, 32))
-            self.assertTrue(torch.isfinite(out).all())
-            out.square().mean().backward()
-            gate_grad = sum(
-                p.grad.abs().sum().item()
-                for p in sa.gate_mlps.parameters()
-                if p.grad is not None
-            )
-            self.assertGreater(gate_grad, 0.0)
+            sa = _sparse_attention().float().train(train)
+            output = sa(torch.randn(2, 16, 32))
+            self.assertEqual(tuple(output.shape), (2, 16, 32))
+            self.assertTrue(output.isfinite().all())
+            output.square().mean().backward()
+            self.assertTrue(any(p.grad.any() for p in sa.gate_mlps.parameters()))
 
-    def test_eval_diff_topk_parity(self):
-        sa_legacy = self._sparse_attention(use_diff_topk=False).eval()
-        sa_diff = self._sparse_attention(use_diff_topk=True).eval()
-        sa_diff.load_state_dict(sa_legacy.state_dict())
-        x = torch.randn(2, 16, 32)
-        with torch.no_grad():
-            out_legacy = sa_legacy(x)
-            out_diff = sa_diff(x)
-        torch.testing.assert_close(out_diff, out_legacy)
+    def test_every_parameter_is_trained(self):
+        # 9 tokens leave one finished block, for which a softmax over the blocks alone would have no gradient
+        for length in (9, 47):
+            sa = _sparse_attention().train()
+            sa(_tokens(length)).square().mean().backward()
+            self.assertEqual(_untrained(sa), set())
+            self.assertTrue(all(p.grad.isfinite().all() for p in sa.parameters() if p.requires_grad))
 
-    def test_frame_aware_embedding_returns_original_without_compute(self):
-        cfg = types.SimpleNamespace(
-            hidden_size=32,
-            max_frame_position=8,
-            num_attention_heads=2,
-            attention_probs_dropout_prob=0.0,
-        )
-        module = self.qformer.FrameAwareEmbedding(cfg).eval()
-        called = []
-        module.visual_projection.register_forward_hook(lambda *a: called.append("proj"))
-        module.inter_frame_attention.register_forward_hook(lambda *a: called.append("ifa"))
-        visual = torch.randn(1, 3, 4, 1408)
-        with torch.no_grad():
-            out = module(visual)
-        self.assertTrue(torch.equal(out, visual))
-        self.assertEqual(out.data_ptr(), visual.data_ptr())
-        self.assertEqual(called, [])
+    def test_gates_are_soft_attention_weights(self):
+        q, k, v = torch.randn(3, 2, 4, 6, 8, dtype=torch.double)
+        gates, mask = torch.rand(2, 4, 6, 6, dtype=torch.double) + 0.5, torch.ones(6, 6, dtype=torch.bool).tril()
+        weights = gates * mask * (q @ k.mT / 8**0.5).exp()
+        self.assertSame(my_nsa.attend(q, k, v, mask, gates), weights @ v / weights.sum(dim=-1, keepdim=True))
 
-    def test_bertmodel_skips_discarded_alignment(self):
-        from transformers import BertConfig
+    def test_diff_topk_changes_the_gradient_only(self):
+        sa_hard, sa_diff = (_sparse_attention(use_diff_topk=diff) for diff in (False, True))
+        x = _tokens(47)
+        for train in (False, True):
+            self.assertTrue(torch.equal(_seeded(sa_hard.train(train), x), _seeded(sa_diff.train(train), x)))
 
-        cfg = BertConfig(
-            hidden_size=32,
-            num_attention_heads=2,
-            num_hidden_layers=1,
-            intermediate_size=64,
-            max_position_embeddings=64,
-            vocab_size=100,
-        )
-        cfg.encoder_width = 1408
-        cfg.add_cross_attention = True
-        cfg.cross_attention_freq = 1
-        cfg.query_length = 4
-        cfg.use_triton_kernel = False
-        model = self.qformer.BertModel(cfg, add_pooling_layer=False).eval()
+    def test_no_token_sees_the_future(self):
+        x = _tokens(47)
+        for stride, train in itertools.product((4, 2), (False, True)):
+            sa = _sparse_attention(compress_block_sliding_stride=stride).train(train)
+            for cut in (1, 7, 8, 9, 24, 46):
+                changed = torch.cat((x[:, :cut], 3 * _tokens(47 - cut)), dim=1)
+                self.assertSame(_seeded(sa, changed)[:, :cut], _seeded(sa, x)[:, :cut])
+
+    def test_cached_and_context_calls_match_the_full_forward(self):
+        for stride, mem_kv, selected in ((4, 1, 2), (2, 3, 2), (4, 1, 0)):
+            sa = _sparse_attention(
+                compress_block_sliding_stride=stride, num_compressed_mem_kv=mem_kv, num_selected_blocks=selected
+            ).eval()
+            for length, padded in itertools.product((1, 3, 8, 47), (False, True)):
+                x = _tokens(length)
+                mask = _padding(length) if padded else torch.ones(2, length, dtype=torch.bool)
+                full = sa(x, mask=mask if padded else None)
+
+                for chunk in (1, 5):
+                    cache, outputs = None, []
+                    for part in torch.arange(length).split(chunk):
+                        part_mask = mask[:, : part[-1] + 1] if padded else None
+                        output, cache = sa(x[:, part], cache=cache, mask=part_mask, return_cache=True)
+                        outputs.append(output)
+                    self.assertSame(torch.cat(outputs, dim=1)[mask], full[mask])
+
+                old = length // 2
+                output = sa(x[:, old:], context=x[:, :old], mask=mask if padded else None)
+                self.assertSame(output[mask[:, old:]], full[:, old:][mask[:, old:]])
+
+    def test_padding_is_never_attended_to(self):
+        x, mask = _tokens(47), _padding(47)
+        changed = torch.where(mask[..., None], x, 3 * _tokens(47))
+        for causal, train in itertools.product((True, False), (False, True)):
+            sa = _sparse_attention(causal=causal).train(train)
+            self.assertSame(_seeded(sa, changed, mask=mask)[mask], _seeded(sa, x, mask=mask)[mask])
+
+    def test_non_causal_mode(self):
+        sa = _sparse_attention(causal=False).eval()
+        x = _tokens(48)
+        output, cache = sa(x, return_cache=True)
+        self.assertDiffer(sa(torch.cat((x[:, :-1], _tokens(1)), dim=1))[:, 0], output[:, 0])
+        with self.assertRaises(ValueError):
+            sa(x, cache=cache)
+
+    def test_triton_branch_matches_the_pytorch_path(self):
         calls = []
-        model.visual_text_alignment.register_forward_hook(lambda *a: calls.append(1))
-        b, query_len, text_len, num_frames, tokens_per_frame = 1, 4, 5, 3, 4
-        encoder = torch.randn(b, num_frames * tokens_per_frame, 1408)
-        inputs = {
-            "input_ids": torch.randint(0, 100, (b, text_len)),
-            "query_embeds": torch.randn(b, query_len, 32),
-            "encoder_hidden_states": encoder,
-            "encoder_attention_mask": torch.ones(b, num_frames * tokens_per_frame, dtype=torch.long),
-            "frame_ids": torch.arange(num_frames).unsqueeze(0),
-            "num_frames": num_frames,
-            "visual_embeds": encoder.view(b, num_frames, tokens_per_frame, 1408),
-            "enable_frame_aware": True,
-            "enable_alignment": True,
-        }
-        with torch.no_grad():
-            out = model(**inputs)
-        self.assertEqual(tuple(out.last_hidden_state.shape), (b, query_len + text_len, 32))
-        self.assertTrue(torch.isfinite(out.last_hidden_state).all())
-        self.assertEqual(calls, [])
-        self.assertIn("frame_aware_visual", out.frame_aware_outputs)
 
-    def test_mb_cross_attention_applies_encoder_mask(self):
-        MB = _load_mb_self_attention(self.qformer)
-        cfg = types.SimpleNamespace(
-            hidden_size=32,
-            num_attention_heads=2,
-            attention_probs_dropout_prob=0.0,
-            encoder_width=32,
-            position_embedding_type="absolute",
-        )
+        def native_sparse_attend(q, k, v, block_size, indices, fmask, sel_scale=None, include_block_causal=True):
+            """Argument checks of native-sparse-attention-pytorch 0.2.2, then its attention one query at a time."""
+            calls.append(q.shape[2])
+            self.assertTrue(q.shape == k.shape == v.shape and indices.shape == fmask.shape)
+            self.assertTrue(block_size >= 16 and include_block_causal and sel_scale is None)
+            out = torch.zeros_like(q)
+            for b, h, i in itertools.product(*map(range, q.shape[:3])):
+                tokens = list(range(i - i % block_size, i + 1))
+                for block in indices[b, h, i][fmask[b, h, i]].tolist():
+                    tokens += range(block * block_size, (block + 1) * block_size)
+                sim = k[b, h, tokens] @ q[b, h, i] * q.shape[-1] ** -0.5
+                out[b, h, i] = sim.softmax(dim=-1) @ v[b, h, tokens]
+            return out
+
+        kernel = types.ModuleType(KERNEL_PACKAGE + ".triton_native_sparse_attention")
+        kernel.native_sparse_attend = native_sparse_attend
+        modules = {KERNEL_PACKAGE: types.ModuleType(KERNEL_PACKAGE), kernel.__name__: kernel}
+        blocks = {"compress_block_size": 8, "compress_block_sliding_stride": 8, "selection_block_size": 16}
+
+        length = 70
+        x = _tokens(length)
+        right_padded = torch.arange(length) < torch.tensor([[length], [41]])
+        with mock.patch.dict(sys.modules, modules):
+            plain, triton = (_sparse_attention(use_triton_kernel=flag, **blocks) for flag in (False, True))
+            with torch.no_grad():
+                for train, mask in itertools.product((False, True), (torch.ones_like(right_padded), right_padded)):
+                    expected = _seeded(plain.train(train), x, mask=mask)
+                    self.assertSame(_seeded(triton.train(train), x, mask=mask)[mask], expected[mask])
+                self.assertEqual(calls, [length] * 4)
+
+                # the kernel has neither a query offset nor a token mask, so these calls must not reach it ...
+                _, cache = triton(x, mask=right_padded.flip(1), return_cache=True)
+                triton(x[:, :1], cache=cache)
+                triton(x[:, 40:], context=x[:, :40])
+            triton(x)  # ... nor may one that has to train the block selection
+            self.assertEqual(calls, [length] * 4)
+
+        with mock.patch.dict(sys.modules, {KERNEL_PACKAGE: None}):
+            with self.assertRaisesRegex(ImportError, "use_triton_kernel=False"):
+                _sparse_attention(use_triton_kernel=True)
+
+
+class QformerTests(TestCase):
+    def setUp(self):
         torch.manual_seed(0)
-        attn = MB(cfg, is_cross_attention=True).eval()
+
+    def _run_on_frames(self, model, frames, bank_layout, **kwargs):
+        """bank_layout: one row holds all frames of a video; otherwise every frame has its own row."""
+        rows = len(frames) if bank_layout else len(frames) * frames.shape[1]
+        return model(
+            query_embeds=torch.linspace(-1.0, 1.0, 32, dtype=frames.dtype).expand(rows, 20, 32),
+            encoder_hidden_states=frames.reshape(rows, -1, frames.shape[-1]),
+            visual_embeds=frames,
+            num_frames=frames.shape[1],
+            **kwargs,
+        ).last_hidden_state
+
+    def test_frame_aware_embedding_reaches_the_queries(self):
+        model = qformer.BertModel(_bert_config()).double().eval()
+        frames = torch.randn(2, 3, 4, 48, dtype=torch.double)
+
+        # starts as the identity (zero-initialised residual), and trains completely from the second step on
+        for bank_layout in (True, False):
+            plain = self._run_on_frames(model, frames, bank_layout, enable_frame_aware=False)
+            self.assertSame(self._run_on_frames(model, frames, bank_layout), plain)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=0.01)
+        self._run_on_frames(model, frames, True).square().mean().backward()
+        optimizer.step()
+        self._run_on_frames(model, frames, True).square().mean().backward()
+        self.assertEqual(_untrained(model.frame_aware_embedding), set())
+
+        for p in model.parameters():
+            nn.init.normal_(p, std=0.2)
+        for bank_layout in (True, False):
+            plain = self._run_on_frames(model, frames, bank_layout, enable_frame_aware=False)
+            self.assertDiffer(self._run_on_frames(model, frames, bank_layout), plain)
+
+        # with a row per frame, only the inter-frame attention can carry frame 0 to the queries of frame 2 ...
+        changed = frames.clone()
+        changed[:, 0] += 1.0
+        before, after = (self._run_on_frames(model, f, False).unflatten(0, (2, 3)) for f in (frames, changed))
+        self.assertDiffer(after[:, 2], before[:, 2])
+
+        # ... and it must not when frame 0 is padding
+        mask = torch.tensor([[0.0], [1.0], [1.0]]).expand(3, 4).repeat(2, 1)
+        before, after = (
+            self._run_on_frames(model, f, False, encoder_attention_mask=mask).unflatten(0, (2, 3))
+            for f in (frames, changed)
+        )
+        self.assertSame(after[:, 2], before[:, 2])
+
+    def test_pre_fix_checkpoint_gives_a_warning(self):
+        model = qformer.BertModel(_bert_config())
+        state = model.state_dict()
+        pre_fix = {name: value for name, value in state.items() if "output_projection" not in name}
+        instruct_blip = {name: value for name, value in state.items() if "frame_aware" not in name}
+        for checkpoint, warnings in ((pre_fix, 1), (state, 0), (instruct_blip, 0)):
+            with mock.patch.object(qformer.logger, "warning") as warning:
+                model.load_state_dict(checkpoint, strict=False)
+            self.assertEqual(warning.call_count, warnings)
+
+    def test_language_model_head_decodes_with_a_cache(self):
+        # stage 1 of BLIP-2 (blip2_qformer.py): the image queries fill the cache, then the text goes on from it
+        model = _randomize_zeros(qformer.BertLMHeadModel(_bert_config())).double().eval()
+        queries = torch.randn(2, 20, 32, dtype=torch.double)
+        image = {"encoder_hidden_states": torch.randn(2, 5, 48, dtype=torch.double)}
+        text = torch.randint(1, 100, (2, 11))
+        mask = torch.arange(31) < torch.tensor([[31], [27]])
+        full = model(text, query_embeds=queries, attention_mask=mask.long(), **image).logits
+        query_cache = model.bert(query_embeds=queries, use_cache=True, **image).past_key_values
+
+        swap = torch.tensor([1, 0])
+        for chunk in (1, 4, 11):
+            cache, logits = model._reorder_cache(query_cache, swap), []
+            for part in torch.arange(11).split(chunk):
+                output = model(
+                    text[swap][:, part],
+                    attention_mask=mask[swap, : 20 + part[-1] + 1].long(),
+                    past_key_values=cache,
+                )
+                cache = output.past_key_values
+                logits.append(output.logits)
+            self.assertSame(torch.cat(logits, dim=1)[mask[swap, 20:]], full[swap][mask[swap, 20:]])
+
+        tokens, cache = text[:, :1], query_cache
+        for _ in range(7):
+            output = model(tokens[:, -1:], past_key_values=cache)
+            cache = output.past_key_values
+            tokens = torch.cat((tokens, output.logits[..., 1:].argmax(dim=-1) + 1), dim=1)
+        generate = {"max_length": 8, "min_length": 8, "do_sample": False, "eos_token_id": 0, "pad_token_id": 0}
+        generated = model.generate(input_ids=text[:, :1], query_embeds=queries, **image, **generate)
+        self.assertEqual(generated.tolist(), tokens.tolist())
+
+
+class MemoryBankTests(TestCase):
+    def test_frames_form_one_causal_sequence(self):
+        plain = _sparse_attention().eval()
+        banked = blip2.apply_memory_bank(copy.deepcopy(plain), 3)
+        frames, mask = [_tokens(20) for _ in range(6)], _padding(20)
+        for t, frame in enumerate(frames):
+            output = banked(frame, mask=mask)
+            if t <= 3:  # up to three earlier frames fit into the bank unmerged
+                full = plain(torch.cat(frames[: t + 1], dim=1), mask=mask.repeat(1, t + 1))
+                self.assertSame(output[mask], full[:, -20:][mask])
+
+            # merged frames are weighted by their number, so the average over the video never changes
+            bank, size = banked.query_memory_bank, banked.compression_size
+            self.assertEqual(tuple(bank.shape), (2, min(t + 1, 3), 20, 32))
+            self.assertSame(size.sum(dim=1), torch.full((2, 20), t + 1.0))
+            average = (bank * size[..., None]).sum(dim=1) / (t + 1)
+            self.assertSame(average, torch.stack(frames[: t + 1]).mean(dim=0))
+
+    def test_text_padding_of_earlier_frames_stays_hidden(self):
+        torch.manual_seed(0)
+        model = blip2.apply_memory_bank(qformer.BertModel(_bert_config()), 3).double().eval()
+        text = torch.randint(1, 50, (2, 6))
+        mask = torch.arange(26) < torch.tensor([[26], [22]])
+        frames = torch.randn(3, 2, 4, 48, dtype=torch.double)
+        outputs = []
+        for input_ids in (text, torch.where(mask[:, 20:], text, text + 50)):
+            blip2.Blip2Base.reset_query_memory_bank(types.SimpleNamespace(Qformer=model))
+            for frame in frames:
+                output = model(
+                    input_ids,
+                    attention_mask=mask.long(),
+                    query_embeds=torch.ones(2, 20, 32, dtype=torch.double),
+                    encoder_hidden_states=frame,
+                )
+            outputs.append(output.last_hidden_state[mask])
+        self.assertSame(*outputs)
+
+    def test_cross_attention_keeps_the_encoder_mask(self):
+        torch.manual_seed(0)
+        attn = blip2.apply_memory_bank(qformer.BertSelfAttention(_bert_config(), is_cross_attention=True), 3).eval()
         hidden = torch.randn(1, 4, 32)
-        enc_a = torch.randn(1, 6, 32)
+        enc_a = torch.randn(1, 6, 48)
         enc_b = enc_a.clone()
         enc_b[:, 0] += 100.0
         mask = torch.zeros(1, 1, 1, 6)
         mask[..., 0] = -10000.0
-        with torch.no_grad():
-            out_a = attn(hidden, encoder_hidden_states=enc_a, encoder_attention_mask=mask)[0]
-            out_b = attn(hidden, encoder_hidden_states=enc_b, encoder_attention_mask=mask)[0]
+        out_a = attn(hidden, encoder_hidden_states=enc_a, encoder_attention_mask=mask)[0]
+        out_b = attn(hidden, encoder_hidden_states=enc_b, encoder_attention_mask=mask)[0]
         torch.testing.assert_close(out_a, out_b)
+
+
+class VideoModelTests(TestCase):
+    """The real Blip2VicunaInstruct_MALMM and init_Qformer, with a tiny BERT, ViT and language model."""
+
+    def _model(self, memory_bank_length):
+        torch.manual_seed(0)
+        words = "[PAD] [UNK] [CLS] [SEP] [MASK] what is this a cat dog runs".split()
+        tokenizer = transformers.BertTokenizer
+        self.addCleanup(os.chdir, os.getcwd())
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)  # transformers prefers the local folder bert-base-uncased to the model hub
+            Path("vocab.txt").write_text("\n".join(words))
+            self.bert = transformers.BertForMaskedLM(_bert_config(vocab_size=len(words), add_cross_attention=False))
+            self.bert.save_pretrained("bert-base-uncased")
+            tokenizer("vocab.txt").save_pretrained("bert-base-uncased")
+            with (
+                mock.patch.object(transformers, "LlamaTokenizer", tokenizer),
+                mock.patch.object(
+                    blip2.Blip2Base, "init_vision_encoder", lambda *args: (_FakeViT(), blip2.LayerNorm(1408))
+                ),
+            ):
+                model = vicuna.Blip2VicunaInstruct_MALMM(
+                    num_query_token=20,
+                    llm_model="bert-base-uncased",
+                    memory_bank_length=memory_bank_length,
+                    use_triton_kernel=False,
+                )
+            os.chdir(REPO_ROOT)
+        return model
+
+    def _video(self, num_frames):
+        return {
+            "image": torch.randn(2, 3, num_frames, 4, 4),
+            "text_input": ["what is this", "what runs"],
+            "prompt": ["what is this", "what runs"],
+            "text_output": ["a cat", "a dog runs"],
+        }
+
+    def test_qformer_weights_after_loading_bert(self):
+        model = self._model(memory_bank_length=2)
+        self.assertTrue(all(p.isfinite().all() and p.abs().max() < 10 for p in model.Qformer.parameters()))
+        frame_aware = model.Qformer.bert.frame_aware_embedding
+        self.assertFalse(frame_aware.output_projection.weight.any())
+        self.assertGreater(frame_aware.inter_frame_attention.in_proj_weight.std().item(), 0.05)
+        for layer, bert_layer in zip(model.Qformer.bert.encoder.layer, self.bert.bert.encoder.layer):
+            attention = layer.attention.self
+            self.assertIsInstance(attention, blip2.MBSparseAttention)
+            self.assertSame(attention.query.weight, bert_layer.attention.self.query.weight)
+            self.assertSame(attention.rotary_emb.freqs, RotaryEmbedding(16).freqs)
+
+    def test_only_the_text_branch_is_untrained(self):
+        for memory_bank_length in (2, 0):
+            model = self._model(memory_bank_length).train()
+            optimizer = torch.optim.SGD([p for p in model.parameters() if p.requires_grad], lr=0.1)
+            video = self._video(5)
+            model(video)["loss"].backward()
+            optimizer.step()
+            optimizer.zero_grad()
+            model(video)["loss"].backward()
+
+            # the text comes after the queries, so causal attention hides it from them; the banks are detached
+            text_branch = r"\.bert\.embeddings\.(word|position)_|\.layer\.\d+\.(intermediate|output)\."
+            untrained = {name for name, _ in model.named_parameters() if re.search(text_branch, name)}
+            if memory_bank_length == 0:
+                untrained.add("image_pe.weight")  # only the memory-bank branch of MA-LMM uses it
+            self.assertEqual(_untrained(model), untrained)
+
+    def test_every_call_starts_a_new_video(self):
+        for memory_bank_length in (2, 0):
+            model = _randomize_zeros(self._model(memory_bank_length)).eval()
+            long, short = self._video(5), self._video(3)
+            features = []
+            for call in (model, model.generate, lambda video: model.predict_class(video, ["a cat", "a dog"])):
+                call(long)
+                expected = model.llm_model.inputs
+                call(short)
+                call(long)
+                self.assertSame(model.llm_model.inputs, expected)
+                features.append(expected[:, :20])
+            torch.testing.assert_close(features[0], features[1])  # training and generation see the same video
+
+            if memory_bank_length:
+                for layer in model.Qformer.bert.encoder.layer:
+                    attention = layer.attention.self
+                    self.assertEqual(attention.query_memory_bank.shape[1], memory_bank_length)
+                    self.assertTrue((attention.compression_size.sum(dim=1) == 5).all())
+
+    def test_mixed_precision(self):
+        model = self._model(memory_bank_length=2).train()
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            loss = model(self._video(5))["loss"]
+        loss.backward()
+        self.assertTrue(all(p.grad.isfinite().all() for p in model.parameters() if p.grad is not None))
 
 
 if __name__ == "__main__":

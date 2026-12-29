@@ -1,5 +1,9 @@
 path,patched_sha256,note
-code/gpu-67/lavis/models/blip2_models/my_nsa.py,783877549526e532dce9b8c666ae54e046eeed291b3790f83f478dcb8af4bc84,clear ImportError message for missing native_sparse_attention_pytorch
-code/gpu-67/lavis/models/blip2_models/Qformer.py,c92c32c0210b6b2ccdf82f7b56fe65cc5f3eab1c8eb94634cdcca6a4cbc2de87,skip discarded FrameAware/alignment compute; configurable use_triton_kernel
-code/gpu-67/lavis/models/blip2_models/blip2.py,b72540a809447a2b6e7e8cccff2ed0a2cc8af0c676ad9ba79eb802caaa5bd235,apply encoder mask in MBBertSelfAttention cross-attention; propagate use_triton_kernel
-code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py,1175d2ba9eff759a558acf15a9e1e166d953b8f6f4ebe7f6d56fc1e0e04ec68c,fix generate memory-bank mask length; expose use_triton_kernel config
+code/gpu-67/lavis/models/blip2_models/my_nsa.py,35ae19e510cfda48bdb37227a4f4732bd78243cfa5bb649951d05c0497bb88a9,one forward for full/cached/memory-bank calls; trainable block selection without future blocks; padding mask; removed forward_inference and flex/GQA code; clear ImportError for missing native_sparse_attention_pytorch
+code/gpu-67/lavis/models/blip2_models/Qformer.py,3854e1a665075711527c562f740437722d4e90cb6a0590da6224d512775c28b1,frame-aware residual reaches cross-attention; padding mask passed to SparseAttention; RoPE frequencies kept; removed unwired modules; warning for pre-fix checkpoints; configurable use_triton_kernel
+code/gpu-67/lavis/models/blip2_models/blip2.py,2e9e01188843477bf3dabbc5549f9cf7c84c916003fe286e1e878bb29e18e368,query memory bank for SparseAttention (MBSparseAttention) with reset; encoder mask in cross-attention; upstream tokenizer name restored; propagate use_triton_kernel
+code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py,8af38311803180c1635fb3fc473a8414371236435569da1fa2946323e13a19ae,reset the query memory bank before every video; fix generate memory-bank mask length; expose use_triton_kernel config
+code/gpu-67/train.py,5230ac14e8b02291fad1ddd03e8119e5b0a2fc71d32a44dcd0a6cd750f70c9da,new output folder (*_fixed) so that retraining cannot overwrite or resume pre-fix checkpoints
+code/gpu-67/run_scripts/lvu/train_optimized.sh,bb41b589f9b8d2306ce75cee5f4c6a0215437193ea4f0bd70f5b44b7383c5d97,auto-resume looks in the new output folder of train.py
+code/gpu-67/run_scripts/breakfast/train_optimized.sh,112a3bfebd1901dd9666ed4ed1e766389d97f04335eab28b50dd53dbf66f8ffb,auto-resume looks in the new output folder of train.py
+code/gpu-67/run_scripts/msvd/train_qa.sh,d21ed559005f9f52a6db3234f7d85d429d217fed0ea1a84b0d251ee58be1980a,no resume from a pre-fix checkpoint

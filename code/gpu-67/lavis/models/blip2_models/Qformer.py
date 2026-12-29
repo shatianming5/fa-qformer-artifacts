@@ -19,7 +19,6 @@ from torch import Tensor, device, dtype, nn
 import torch.utils.checkpoint
 from torch import nn
 from torch.nn import CrossEntropyLoss
-import torch.nn.functional as F
 
 from transformers.activations import ACT2FN
 from transformers.file_utils import (
@@ -44,13 +43,12 @@ from transformers.modeling_utils import (
 )
 from transformers.utils import logging
 from transformers.models.bert.configuration_bert import BertConfig
-from rotary_embedding_torch import RotaryEmbedding
 logger = logging.get_logger(__name__)
 
 
 
 #from native_sparse_attention_pytorch import SparseAttention
-from lavis.models.blip2_models.my_nsa import SparseAttention,create_fine_mask,create_sliding_mask
+from lavis.models.blip2_models.my_nsa import SparseAttention
 
 
 # Frame-Aware Q-Former核心组件
@@ -63,7 +61,8 @@ class FrameAwareEmbedding(nn.Module):
         self.hidden_size = config.hidden_size
         
         # 视觉特征投影层 - 将视觉编码器输出(1408)投影到Q-Former hidden_size(768)
-        self.visual_projection = nn.Linear(1408, self.hidden_size)
+        visual_dim = getattr(config, 'encoder_width', 1408)
+        self.visual_projection = nn.Linear(visual_dim, self.hidden_size)
         
         # 帧位置编码
         self.frame_position_embeddings = nn.Embedding(
@@ -92,77 +91,47 @@ class FrameAwareEmbedding(nn.Module):
             nn.Sigmoid()
         )
         
+        # 投影回视觉维度，因为cross-attention的key/value按encoder_width接收输入（零初始化，见_init_weights）
+        self.output_projection = nn.Linear(self.hidden_size, visual_dim)
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        # checkpoint加载都用strict=False，不提示的话修复前的权重会被静默套用到不同的前向上
+        if prefix + 'visual_projection.weight' in state_dict and prefix + 'output_projection.weight' not in state_dict:
+            logger.warning(
+                "This checkpoint was trained before the FA-QFormer fixes (see docs/fixes.md): frame-aware features, "
+                "block selection, RoPE and the query memory bank now behave differently. "
+                "Evaluate it with the original code (commit 6b60b38), or retrain."
+            )
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
+
     def forward(self, visual_embeds, frame_ids=None, attention_mask=None):
         """
         Args:
-            visual_embeds: (batch_size, num_frames, seq_len, visual_dim) 或 (batch_size, seq_len, visual_dim)
+            visual_embeds: (batch_size, num_frames, seq_len, visual_dim)
             frame_ids: (batch_size, num_frames) 帧位置ID
-            attention_mask: (batch_size, num_frames, seq_len) 注意力掩码
+            attention_mask: 每个视觉token一个值，可reshape为 (batch_size, num_frames, seq_len)
+        Returns:
+            与visual_embeds同形状：原特征 + 帧感知残差
         """
-        if visual_embeds.dim() == 3:
-            # 单帧情况，保持原始维度，只进行简单的处理
-            return visual_embeds
-            
-        # 多帧情况，不改变原始维度，只添加帧感知信息
-        batch_size, num_frames, seq_len, visual_dim = visual_embeds.shape
-
-        # The Q-Former cross-attention expects the original visual width (1408).
-        # The previous implementation computed the full frame-aware branch and
-        # then discarded it below when visual_dim != hidden_size. Return early
-        # to preserve the exact output while avoiding unused compute/memory.
-        if visual_dim != self.hidden_size:
-            return visual_embeds
-
-        working_embeds = visual_embeds
+        batch_size, num_frames, seq_len, _ = visual_embeds.shape
         
         # 添加帧位置编码 - 使用投影后的特征进行帧感知处理
         if frame_ids is None:
             frame_ids = torch.arange(num_frames, device=visual_embeds.device).unsqueeze(0).expand(batch_size, -1)
         
-        frame_pos_embeds = self.frame_position_embeddings(frame_ids)  # (batch_size, num_frames, hidden_size)
-        frame_pos_embeds = frame_pos_embeds.unsqueeze(2).expand(-1, -1, seq_len, -1)  # (batch_size, num_frames, seq_len, hidden_size)
-        
-        # 融合帧位置信息
-        enhanced_embeds = working_embeds + frame_pos_embeds
+        frame_pos_embeds = self.frame_position_embeddings(frame_ids).unsqueeze(2)  # (batch_size, num_frames, 1, hidden_size)
+        enhanced_embeds = self.visual_projection(visual_embeds) + frame_pos_embeds
         
         # 时序上下文建模
-        enhanced_embeds = enhanced_embeds.view(batch_size * num_frames, seq_len, self.hidden_size)
         temporal_features = self.temporal_context_mlp(enhanced_embeds)
-        temporal_features = temporal_features.view(batch_size, num_frames, seq_len, self.hidden_size)
         
         # 帧间注意力建模
         frame_representations = temporal_features.mean(dim=2)  # (batch_size, num_frames, hidden_size)
         
-        # 构建帧级别的注意力掩码
+        # 没有任何有效token的帧不参与帧间注意力 (True表示需要mask的位置)
+        key_padding_mask = None
         if attention_mask is not None:
-            if attention_mask.dim() == 3:
-                # 如果是3维 (batch_size, num_frames, seq_len)，取第一个token的掩码作为帧掩码
-                frame_mask = attention_mask[:, :, 0]  # (batch_size, num_frames)
-            elif attention_mask.dim() == 2:
-                # 如果是2维 (batch_size, total_seq_len)，reshape为帧掩码
-                # 假设每帧有相同的序列长度，但要处理不整除的情况
-                total_seq_len = attention_mask.shape[1]
-                if total_seq_len % num_frames == 0:
-                    seq_per_frame = total_seq_len // num_frames
-                    reshaped_mask = attention_mask.view(batch_size, num_frames, seq_per_frame)
-                    frame_mask = reshaped_mask[:, :, 0]  # 取每帧的第一个token掩码
-                else:
-                    # 如果不能整除，采用平均池化的方式生成帧掩码
-                    seq_per_frame = total_seq_len // num_frames
-                    frame_mask = []
-                    for i in range(num_frames):
-                        start_idx = i * seq_per_frame
-                        end_idx = min((i + 1) * seq_per_frame, total_seq_len) if i < num_frames - 1 else total_seq_len
-                        frame_representation = attention_mask[:, start_idx:end_idx].float().mean(dim=1, keepdim=True)
-                        frame_mask.append(frame_representation)
-                    frame_mask = torch.cat(frame_mask, dim=1)  # (batch_size, num_frames)
-            else:
-                frame_mask = None
-            
-            # 将掩码转换为key_padding_mask格式 (True表示需要mask的位置)
-            key_padding_mask = ~frame_mask.bool() if frame_mask is not None else None
-        else:
-            key_padding_mask = None
+            key_padding_mask = ~attention_mask.reshape(batch_size, num_frames, -1).bool().any(dim=-1)
         
         inter_frame_context, _ = self.inter_frame_attention(
             frame_representations, frame_representations, frame_representations,
@@ -176,203 +145,7 @@ class FrameAwareEmbedding(nn.Module):
         
         frame_aware_embeds = fusion_gates * temporal_features + (1 - fusion_gates) * inter_frame_context
         
-        return frame_aware_embeds
-
-
-class InstructBLIPPretrainedIntegration(nn.Module):
-    """InstructBLIP预训练集成模块"""
-    def __init__(self, config):
-        super().__init__()
-        self.config = config
-        self.hidden_size = config.hidden_size
-        
-        # 预训练权重适配层
-        self.pretrained_adapter = nn.Sequential(
-            nn.Linear(self.hidden_size, self.hidden_size),
-            nn.LayerNorm(self.hidden_size),
-            nn.ReLU(),
-            nn.Linear(self.hidden_size, self.hidden_size)
-        )
-        
-        # 指令理解增强
-        self.instruction_encoder = nn.TransformerEncoder(
-            nn.TransformerEncoderLayer(
-                d_model=self.hidden_size,
-                nhead=config.num_attention_heads,
-                dim_feedforward=config.intermediate_size,
-                dropout=config.hidden_dropout_prob,
-                batch_first=True
-            ),
-            num_layers=2
-        )
-        
-        # 知识蒸馏对齐
-        self.knowledge_distillation_proj = nn.Linear(self.hidden_size, self.hidden_size)
-        
-    def forward(self, hidden_states, instruction_embeds=None):
-        """
-        Args:
-            hidden_states: (batch_size, seq_len, hidden_size)
-            instruction_embeds: (batch_size, instruction_len, hidden_size) 指令嵌入
-        """
-        # 预训练权重适配
-        adapted_states = self.pretrained_adapter(hidden_states)
-        
-        # 指令理解增强
-        if instruction_embeds is not None:
-            # 将指令信息融入
-            combined_states = torch.cat([instruction_embeds, adapted_states], dim=1)
-            enhanced_states = self.instruction_encoder(combined_states)
-            # 提取增强后的隐藏状态（去除指令部分）
-            instruction_len = instruction_embeds.size(1)
-            enhanced_states = enhanced_states[:, instruction_len:, :]
-        else:
-            enhanced_states = self.instruction_encoder(adapted_states)
-        
-        # 知识蒸馏对齐
-        aligned_states = self.knowledge_distillation_proj(enhanced_states)
-        
-        # 残差连接
-        output_states = aligned_states + hidden_states
-        
-        return output_states
-
-
-class VisualTextAlignmentMechanism(nn.Module):
-    """视觉文本对齐机制"""
-    def __init__(self, config):
-        super().__init__()
-        self.config = config
-        self.hidden_size = config.hidden_size
-        self.num_attention_heads = config.num_attention_heads
-        
-        # 视觉特征投影层 - 确保输入维度正确
-        self.visual_projection = nn.Linear(1408, self.hidden_size)
-        
-        # 多模态交叉注意力
-        self.cross_attention = nn.MultiheadAttention(
-            embed_dim=self.hidden_size,
-            num_heads=self.num_attention_heads,
-            dropout=config.attention_probs_dropout_prob,
-            batch_first=True
-        )
-        
-        # 对齐损失计算
-        self.alignment_projector = nn.Sequential(
-            nn.Linear(self.hidden_size, self.hidden_size // 2),
-            nn.ReLU(),
-            nn.Linear(self.hidden_size // 2, self.hidden_size),
-            nn.LayerNorm(self.hidden_size)
-        )
-        
-        # 相似度计算
-        self.similarity_head = nn.Sequential(
-            nn.Linear(self.hidden_size * 2, self.hidden_size),
-            nn.ReLU(),
-            nn.Linear(self.hidden_size, 1),
-            nn.Sigmoid()
-        )
-        
-        # 温度参数用于对比学习
-        self.temperature = nn.Parameter(torch.tensor(0.07))
-        
-    def forward(self, visual_embeds, text_embeds, attention_mask=None):
-        """
-        Args:
-            visual_embeds: (batch_size, visual_seq_len, visual_dim) - 可能是1408或768维
-            text_embeds: (batch_size, text_seq_len, hidden_size)  
-            attention_mask: (batch_size, visual_seq_len + text_seq_len)
-        """
-        batch_size = visual_embeds.size(0)
-        
-        # 确保视觉嵌入维度正确
-        if visual_embeds.shape[-1] == 1408:
-            visual_embeds = self.visual_projection(visual_embeds)
-        elif visual_embeds.shape[-1] != self.hidden_size:
-            raise ValueError(f"Unsupported visual embedding dimension: {visual_embeds.shape[-1]}, expected 1408 or {self.hidden_size}")
-        
-        # 视觉到文本的交叉注意力
-        v2t_attended, v2t_weights = self.cross_attention(
-            query=text_embeds,
-            key=visual_embeds,
-            value=visual_embeds
-        )
-        
-        # 文本到视觉的交叉注意力
-        t2v_attended, t2v_weights = self.cross_attention(
-            query=visual_embeds,
-            key=text_embeds,
-            value=text_embeds
-        )
-        
-        # 对齐特征提取
-        aligned_visual = self.alignment_projector(t2v_attended)
-        aligned_text = self.alignment_projector(v2t_attended)
-        
-        # 全局特征聚合（池化）
-        visual_global = aligned_visual.mean(dim=1)  # (batch_size, hidden_size)
-        text_global = aligned_text.mean(dim=1)     # (batch_size, hidden_size)
-        
-        # 计算相似度矩阵用于对比学习
-        visual_norm = F.normalize(visual_global, p=2, dim=1)
-        text_norm = F.normalize(text_global, p=2, dim=1)
-        
-        # 对比学习相似度矩阵
-        similarity_matrix = torch.matmul(visual_norm, text_norm.t()) / self.temperature
-        
-        # 细粒度相似度计算
-        combined_features = torch.cat([visual_global, text_global], dim=-1)
-        fine_grained_similarity = self.similarity_head(combined_features)
-        
-        return {
-            'aligned_visual': aligned_visual,
-            'aligned_text': aligned_text,
-            'similarity_matrix': similarity_matrix,
-            'fine_grained_similarity': fine_grained_similarity,
-            'v2t_attention_weights': v2t_weights,
-            't2v_attention_weights': t2v_weights
-        }
-
-
-class FrameAwareQueryEmbedding(nn.Module):
-    """Frame-Aware Query嵌入层"""
-    def __init__(self, config, num_query_tokens):
-        super().__init__()
-        self.config = config
-        self.num_query_tokens = num_query_tokens
-        self.hidden_size = config.hidden_size
-        
-        # 可学习的查询token
-        self.query_embeddings = nn.Parameter(
-            torch.randn(1, num_query_tokens, self.hidden_size) * 0.02
-        )
-        
-        # 帧感知查询适配
-        self.frame_query_adapter = nn.Sequential(
-            nn.Linear(self.hidden_size, self.hidden_size),
-            nn.LayerNorm(self.hidden_size),
-            nn.ReLU(),
-            nn.Linear(self.hidden_size, self.hidden_size)
-        )
-        
-    def forward(self, batch_size, num_frames=1):
-        """
-        Args:
-            batch_size: 批次大小
-            num_frames: 帧数量
-        """
-        # 扩展到批次维度
-        query_embeds = self.query_embeddings.expand(batch_size, -1, -1)
-        
-        if num_frames > 1:
-            # 为多帧场景适配查询
-            query_embeds = self.frame_query_adapter(query_embeds)
-            
-            # 为每一帧复制查询token
-            query_embeds = query_embeds.unsqueeze(1).expand(-1, num_frames, -1, -1)
-            query_embeds = query_embeds.contiguous().view(batch_size, num_frames * self.num_query_tokens, self.hidden_size)
-        
-        return query_embeds
+        return visual_embeds + self.output_projection(frame_aware_embeds)
 
 
 class BertEmbeddings(nn.Module):
@@ -784,26 +557,17 @@ class BertAttention(nn.Module):
                 output_attentions,
             )
         else:
-            # batch_size, seq_len, _ = hidden_states.shape
-            # sliding_window_flex_mask_obj = create_sliding_mask(
-            #     seq_len=seq_len,
-            #     window_size=self.self.sliding_window_size, # Get window size from SparseAttention config
-            #     causal=self.self.causal                 # Get causal flag from SparseAttention config
-            # )
-            # fine_selection_flex_mask_generator =create_fine_mask(
-            #     seq_len=seq_len,
-            #     fine_block_size=self.self.selection_block_size, # Get from SparseAttention config
-            #     causal=self.self.causal
-            # )
-            score_outputs,(cache_kv,_) = self.self(
+            output, present_key_value = self.self(
                 hidden_states,
+                cache=past_key_value,
+                # the attention is causal by itself: only the padding, i.e. the last row of the extended mask, is needed
+                mask=None if attention_mask is None else attention_mask[:, 0, -1] == 0,
                 return_cache=True,
-                cache=past_key_value
             )
             if output_attentions:
-                self_outputs= (score_outputs,None,cache_kv)
+                self_outputs = (output, None, present_key_value)
             else:
-                self_outputs= (score_outputs,cache_kv)
+                self_outputs = (output, present_key_value)
         attention_output = self.output(self_outputs[0], hidden_states)
         outputs = (attention_output,) + self_outputs[
             1:
@@ -878,17 +642,13 @@ class BertLayer(nn.Module):
         output_attentions=False,
         query_length=0,
     ):
-        # decoder uni-directional self-attention cached key/values tuple is at positions 1,2
-        self_attn_past_key_value = (
-            past_key_value[:2] if past_key_value is not None else None
-        )
         #原先的注意力
         self_attention_outputs = self.attention(
             hidden_states,
             attention_mask,
             head_mask,
             output_attentions=output_attentions,
-            past_key_value=self_attn_past_key_value,
+            past_key_value=past_key_value,
         )
 
         attention_output = self_attention_outputs[0]
@@ -1146,10 +906,9 @@ class BertPreTrainedModel(PreTrainedModel):
             module.k_intrablock_positions.data.zero_()
             module.v_intrablock_positions.data.zero_()
             module.compress_mem_kv.data.zero_()
-        if isinstance(module,nn.RMSNorm):
-            module.weight.data.fill_(1.0)
-        if isinstance(module,RotaryEmbedding):
-            module.freqs.data.fill_(1.0)
+        if isinstance(module,FrameAwareEmbedding):
+            # start as the identity, so the pretrained cross-attention first sees the inputs it was trained on
+            module.output_projection.weight.data.zero_()
     
             
 
@@ -1178,88 +937,8 @@ class BertModel(BertPreTrainedModel):
 
         # Frame-Aware Q-Former核心组件
         self.frame_aware_embedding = FrameAwareEmbedding(config)
-        self.instructblip_integration = InstructBLIPPretrainedIntegration(config)
-        self.visual_text_alignment = VisualTextAlignmentMechanism(config)
-        
-        # 帧感知查询嵌入
-        num_query_tokens = getattr(config, 'num_query_tokens', 32)
-        self.frame_aware_query = FrameAwareQueryEmbedding(config, num_query_tokens)
-        
-        # 多模态融合层
-        self.multimodal_fusion = nn.Sequential(
-            nn.Linear(config.hidden_size * 2, config.hidden_size),
-            nn.LayerNorm(config.hidden_size),
-            nn.ReLU(),
-            nn.Linear(config.hidden_size, config.hidden_size)
-        )
-        
-        # 预训练权重加载标志
-        self.instructblip_pretrained_loaded = False
 
         self.init_weights()
-    
-    def load_instructblip_pretrained_weights(self, pretrained_path=None, device='cpu'):
-        """
-        加载InstructBLIP预训练权重
-        Args:
-            pretrained_path: 预训练权重路径
-            device: 加载设备
-        """
-        if self.instructblip_pretrained_loaded:
-            return
-            
-        try:
-            if pretrained_path is not None:
-                logger.info(f"Loading InstructBLIP pretrained weights from {pretrained_path}")
-                checkpoint = torch.load(pretrained_path, map_location=device)
-                
-                # 提取与当前模型匹配的权重
-                model_dict = self.state_dict()
-                pretrained_dict = {}
-                
-                for k, v in checkpoint.items():
-                    # 适配权重名称映射
-                    if k.startswith('bert.'):
-                        new_k = k[5:]  # 移除'bert.'前缀
-                    else:
-                        new_k = k
-                        
-                    if new_k in model_dict and model_dict[new_k].shape == v.shape:
-                        pretrained_dict[new_k] = v
-                
-                # 加载匹配的权重
-                model_dict.update(pretrained_dict)
-                self.load_state_dict(model_dict, strict=False)
-                
-                logger.info(f"Successfully loaded {len(pretrained_dict)} InstructBLIP pretrained parameters")
-            else:
-                # 使用默认的权重初始化策略
-                logger.info("Using default InstructBLIP-style initialization")
-                self._init_instructblip_style()
-                
-            self.instructblip_pretrained_loaded = True
-            
-        except Exception as e:
-            logger.warning(f"Failed to load InstructBLIP pretrained weights: {e}")
-            logger.info("Falling back to default initialization")
-            self._init_instructblip_style()
-    
-    def _init_instructblip_style(self):
-        """InstructBLIP风格的权重初始化"""
-        # 对关键组件进行特殊初始化
-        for module in [self.instructblip_integration, self.visual_text_alignment]:
-            for submodule in module.modules():
-                if isinstance(submodule, nn.Linear):
-                    # Xavier uniform初始化
-                    nn.init.xavier_uniform_(submodule.weight)
-                    if submodule.bias is not None:
-                        nn.init.constant_(submodule.bias, 0)
-                elif isinstance(submodule, nn.LayerNorm):
-                    nn.init.constant_(submodule.bias, 0)
-                    nn.init.constant_(submodule.weight, 1.0)
-        
-        # 温度参数初始化
-        nn.init.constant_(self.visual_text_alignment.temperature, 0.07)
 
     def get_input_embeddings(self):
         return self.embeddings.word_embeddings
@@ -1384,10 +1063,8 @@ class BertModel(BertPreTrainedModel):
         # Frame-Aware Q-Former新增参数
         frame_ids=None,
         num_frames=None,
-        instruction_embeds=None,
         visual_embeds=None,
         enable_frame_aware=True,
-        enable_alignment=True,
     ):
         r"""
         encoder_hidden_states  (:obj:`torch.FloatTensor` of shape :obj:`(batch_size, sequence_length, hidden_size)`, `optional`):
@@ -1448,96 +1125,17 @@ class BertModel(BertPreTrainedModel):
         batch_size, seq_length = input_shape
         device = embedding_output.device
         
-        # Frame-Aware Q-Former处理
-        frame_aware_outputs = {}
-        
-        # 1. 帧感知嵌入处理
-        if enable_frame_aware and visual_embeds is not None:
-            # 处理视觉嵌入的帧感知
-            frame_aware_visual = self.frame_aware_embedding(
+        # Frame-Aware Q-Former处理：visual_embeds与encoder_hidden_states内容相同，只是按帧排列
+        if enable_frame_aware and visual_embeds is not None and num_frames is not None and num_frames > 1:
+            encoder_hidden_states = self.frame_aware_embedding(
                 visual_embeds, frame_ids=frame_ids, attention_mask=encoder_attention_mask
-            )
-            
-            # 如果是视频数据，更新encoder_hidden_states
-            if num_frames is not None and num_frames > 1:
-                if isinstance(encoder_hidden_states, torch.Tensor):
-                    # 重新组织为帧序列格式，添加维度检查
-                    b, total_seq, dim = encoder_hidden_states.shape
-                    if total_seq % num_frames == 0:
-                        seq_per_frame = total_seq // num_frames
-                        encoder_hidden_states = encoder_hidden_states.view(b, num_frames, seq_per_frame, dim)
-                        
-                        # 应用帧感知处理
-                        frame_aware_output = self.frame_aware_embedding(
-                            encoder_hidden_states, frame_ids=frame_ids
-                        )
-                        
-                        # 重新flatten为原格式
-                        if frame_aware_output.dim() == 4:
-                            # 如果返回4维张量 (b, num_frames, seq_per_frame, dim)
-                            encoder_hidden_states = frame_aware_output.view(b, -1, frame_aware_output.shape[-1])
-                        else:
-                            # 如果返回3维张量，直接使用
-                            encoder_hidden_states = frame_aware_output
-                    else:
-                        # 如果维度不匹配，跳过帧感知处理以避免错误
-                        pass
-            
-            frame_aware_outputs['frame_aware_visual'] = frame_aware_visual
-        
-        # 2. InstructBLIP预训练集成
-        if instruction_embeds is not None:
-            embedding_output = self.instructblip_integration(
-                embedding_output, instruction_embeds=instruction_embeds
-            )
-            frame_aware_outputs['instructblip_enhanced'] = True
-        
-        # 3. 视觉文本对齐处理
-        if enable_alignment and visual_embeds is not None and query_embeds is not None:
-            # 提取文本嵌入（去除query部分）
-            query_len = query_embeds.shape[1] if query_embeds is not None else 0
-            if query_len > 0:
-                text_embeds = embedding_output[:, query_len:, :]  # 去除query tokens
-            else:
-                text_embeds = embedding_output
-            
-            # 准备视觉嵌入
-            if visual_embeds.dim() == 4:  # (batch, num_frames, seq_len, visual_dim)
-                b, nf, sl, visual_dim = visual_embeds.shape
-                visual_input = visual_embeds.view(b, nf * sl, visual_dim)
-            else:
-                visual_input = visual_embeds
-            
-            # The alignment outputs are only fused back when visual and text
-            # sequence lengths match. Skip the otherwise discarded cross-attention
-            # compute (saves memory/FLOPs without changing model outputs).
-            if visual_input.shape[1] == text_embeds.shape[1]:
-                alignment_outputs = self.visual_text_alignment(
-                    visual_embeds=visual_input,
-                    text_embeds=text_embeds,
-                    attention_mask=attention_mask
-                )
-
-                frame_aware_outputs.update(alignment_outputs)
-
-                # 融合对齐后的特征
-                aligned_visual = alignment_outputs['aligned_visual']
-                aligned_text = alignment_outputs['aligned_text']
-                fused_features = torch.cat([aligned_visual, aligned_text], dim=-1)
-                fused_output = self.multimodal_fusion(fused_features)
-
-                # 更新embedding_output的text部分
-                if query_len > 0:
-                    embedding_output = torch.cat([
-                        embedding_output[:, :query_len, :],  # 保持query tokens
-                        fused_output  # 融合后的文本特征
-                    ], dim=1)
-                else:
-                    embedding_output = fused_output
+            ).reshape(encoder_hidden_states.shape)
 
         if attention_mask is None:
+            # covers the whole cache, while past_key_values_length leaves the query tokens out
+            cached_length = past_key_values[0][0].shape[2] if past_key_values is not None else 0
             attention_mask = torch.ones(
-                ((batch_size, seq_length + past_key_values_length)), device=device
+                ((batch_size, cached_length + seq_length)), device=device
             )
 
         # We can provide a self-attention mask of dimensions [batch_size, from_seq_length, to_seq_length]
@@ -1612,12 +1210,9 @@ class BertModel(BertPreTrainedModel):
         )
 
         if not return_dict:
-            outputs = (sequence_output, pooled_output) + encoder_outputs[1:]
-            if frame_aware_outputs:
-                outputs = outputs + (frame_aware_outputs,)
-            return outputs
+            return (sequence_output, pooled_output) + encoder_outputs[1:]
 
-        model_outputs = BaseModelOutputWithPoolingAndCrossAttentions(
+        return BaseModelOutputWithPoolingAndCrossAttentions(
             last_hidden_state=sequence_output,
             pooler_output=pooled_output,
             past_key_values=encoder_outputs.past_key_values,
@@ -1625,12 +1220,6 @@ class BertModel(BertPreTrainedModel):
             attentions=encoder_outputs.attentions,
             cross_attentions=encoder_outputs.cross_attentions,
         )
-        
-        # 添加Frame-Aware输出
-        if frame_aware_outputs:
-            model_outputs.frame_aware_outputs = frame_aware_outputs
-            
-        return model_outputs
 
 
 class BertLMHeadModel(BertPreTrainedModel):
@@ -1646,15 +1235,6 @@ class BertLMHeadModel(BertPreTrainedModel):
 
         self.init_weights()
     
-    def load_instructblip_pretrained_weights(self, pretrained_path=None, device='cpu'):
-        """
-        加载InstructBLIP预训练权重 - 委托给内部的bert模型
-        Args:
-            pretrained_path: 预训练权重路径
-            device: 加载设备
-        """
-        return self.bert.load_instructblip_pretrained_weights(pretrained_path, device)
-
     def get_output_embeddings(self):
         return self.cls.predictions.decoder
 

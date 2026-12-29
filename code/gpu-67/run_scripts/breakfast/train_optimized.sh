@@ -36,7 +36,7 @@ CHECKPOINT_PATH=""                       # checkpoint文件路径
 PRETRAINED_PATH=""                       # 预训练模型路径
 
 # 检查checkpoint路径
-DEFAULT_CHECKPOINT_DIR="lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train_breakfast_optimized"
+DEFAULT_CHECKPOINT_DIR="lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b_fixed/train_breakfast_optimized"
 
 if [ ! -z "$1" ]; then
     # 用户指定了checkpoint路径

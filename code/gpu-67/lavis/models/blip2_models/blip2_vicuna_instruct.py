@@ -13,7 +13,6 @@ import transformers
 
 from lavis.common.registry import registry
 from lavis.models.blip2_models.blip2 import Blip2Base, disabled_train, memory_bank_compress
-from lavis.models.blip2_models.my_nsa import SparseAttention
 
 @registry.register_model("blip2_vicuna_instruct_malmm")
 class Blip2VicunaInstruct_MALMM(Blip2Base):
@@ -61,12 +60,9 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
             logging.info("freeze vision encoder")
 
         self.Qformer, self.query_tokens = self.init_Qformer(
-            num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length, num_frames=num_frames,
+            num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length,
             use_triton_kernel=use_triton_kernel,
         )
-        
-        # 加载InstructBLIP预训练权重用于Frame-Aware Q-Former
-        # self.Qformer.load_instructblip_pretrained_weights()
 
         if not qformer_text_input:
             self.Qformer.bert.embeddings.word_embeddings = None
@@ -148,6 +144,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         # print(samples["text_output"])
         # print('-----------------')
 
+        self.reset_query_memory_bank()
         image = samples["image"]
         # For video data
         is_video = False
@@ -211,7 +208,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                         num_frames=current_frames,
                         visual_embeds=visual_embeds_for_frame_aware,
                         enable_frame_aware=True,
-                        enable_alignment=True,
                     )
 
                     # If it is the first frame, initialize the visual_memory_bank as the embedding of the first frame
@@ -260,7 +256,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     num_frames=T if is_video else 1,
                     visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
                     enable_frame_aware=is_video,
-                    enable_alignment=True,
                 )
         else:
             if is_video:
@@ -280,7 +275,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                 num_frames=T if is_video else 1,
                 visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
                 enable_frame_aware=is_video,
-                enable_alignment=False,  # 无文本时不进行对齐
             )
         #--------------------------------------后面是llm的输出过程，可以不管
         inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
@@ -366,6 +360,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         else:
             prompt = self.prompt
 
+        self.reset_query_memory_bank()
         image = samples["image"]
         # For video data
         is_video = False
@@ -444,7 +439,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                         num_frames=self.visual_memory_bank.size(1),
                         visual_embeds=self.visual_memory_bank,
                         enable_frame_aware=True,
-                        enable_alignment=True,
                     )
                     last_hidden_state = query_output.last_hidden_state
 
@@ -485,7 +479,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     num_frames=T if is_video else 1,
                     visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
                     enable_frame_aware=is_video,
-                    enable_alignment=True,
                 )
         else:
             if is_video:
@@ -505,7 +498,6 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                 num_frames=T if is_video else 1,
                 visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
                 enable_frame_aware=is_video,
-                enable_alignment=False,  # 无文本时不进行对齐
             )
 
         inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
@@ -643,6 +635,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         candidates,
         n_segments=1,
     ):
+        self.reset_query_memory_bank()
         image = samples["image"]
         prompt = samples["prompt"]
 

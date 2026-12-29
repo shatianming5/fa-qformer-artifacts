@@ -20,7 +20,7 @@
 2. gpu-67 的 `data/` 在远端工作树被删除（上游仓库跟踪的标注文件）。本仓库另外通过 `git archive HEAD data` 从该副本的 git HEAD 恢复 `code/gpu-67/data/`；这些文件不是远端工作树当前文件，恢复来源已在提交说明和本文件中注明。
 3. `provenance/gpu-67-tracked-modifications.patch` 为 gpu-67 工作树相对 git HEAD 的已跟踪修改 diff，排除 `data/`、`demo.ipynb`、`example/video.mp4` 这类被删除的资源文件。
 4. 未修改任何远端文件；所有远端操作均为只读。
-5. 2026-12-29 的后续修复提交修改了 `code/gpu-67/` 中 4 个 Python 文件；`inventory/key_files.csv` 保留的是远端原始哈希，修复后哈希见 `inventory/patched_key_files.csv`，原始版本可从首个提交 `6b60b38` 查看。
+5. 2026-12-29 的两次修复提交修改了 `code/gpu-67/` 中的 5 个 Python 文件和 3 个训练脚本；`inventory/key_files.csv` 保留的是远端原始哈希，修复后哈希见 `inventory/patched_key_files.csv`，原始版本可从首个提交 `6b60b38` 查看。
 
 ## 关键文件哈希
 

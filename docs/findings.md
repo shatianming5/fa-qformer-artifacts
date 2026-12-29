@@ -2,6 +2,8 @@
 
 本文件只记录本次远端检索所见到的文件与代码位置，不替论文结论背书。所有未实际重新运行得到的数值均为 `未验证`。
 
+文中描述的是首个提交 `6b60b38` 中的原始快照，行号也指那个版本。代码此后已经修复，现状见 `docs/fixes.md`。
+
 | 编号 | 争议点 | 当前证据 / 代码位置 | 状态 |
 |---|---|---|---|
 | 1 | Table 6/7 显存与速度“倒挂”；Selected 随 k,l 增大显存下降 | `my_nsa.py:379-387` 有每头三路径门控；`my_nsa.py:1025-1044` 做加权融合；`Qformer.py:451-524` 的 `MemoryProfiler` 未被实例化调用；`train.py:251-338` 仅有可选 `--profile`，未找到 profiling 输出 | 无法从现有文件复现 5.6/8.2 GB、295/185 f/s 或 Table 7 显存序列；`未验证` |
@@ -59,9 +61,12 @@
 
 | 发现 | 代码位置 | 状态 |
 |---|---|---|
-| `block_representation_mlp` / `importance_score_function` 实际零梯度：默认 `use_diff_topk=False` 时 Gumbel 权重被丢弃；开启后对角 mask 用 `-finfo.max` 做 softmax 饱和；Triton 0.2.2 亦要求 `sel_scale == 1.` | `my_nsa.py:834-866`、`:815-817`；外部包 `native_sparse_attention_pytorch==0.2.2` `NSA.forward` | 现有 checkpoint 已受此影响，需改训练算法并重训，不能事后修复 |
-| `FrameAwareEmbedding` 在 1408→768 配置下计算完整分支后丢弃结果，实际为 no-op；本次仅去掉被丢弃的计算，输出不变 | `Qformer.py:107-116` | 语义启用需改架构并重训 |
-| `apply_memory_bank` 只替换 `BertSelfAttention`；自注意力已是 `SparseAttention`，Q-Former 的 `query_memory_bank` 逻辑不再执行 | `blip2.py:521-529`、`:48-188`、`Qformer.py:736-746` | 需作者确认设计并重训 |
-| `generate` 内存库 `encoder_attention_mask` 原长度只有当前帧 `N`，与 `(t+1)*N` 个 token 不匹配；且 `MBBertSelfAttention` 跨注意力原忽略 mask | `blip2_vicuna_instruct.py:429-441`、`blip2.py:134-140` | 已修复，见 `docs/fixes.md` |
-| `forward_inference` 仍用旧版 `csim` 选块和 `to_strategy_combine` 门控，与常规 `forward` 的 MLP 打分 + `gate_mlps` 不一致 | `my_nsa.py:406-622` | 主训练/评测走非 cache forward；未修改缓存路径 |
-
+| `block_representation_mlp` / `importance_score_function` 没有梯度：默认 `use_diff_topk=False` 时 Gumbel 权重被丢弃；开启后，只有一个候选块时梯度仍为 0，有多个时也只有 1e-07 左右，而且 Triton 0.2.2 要求 `sel_scale` 恒为 1 | `my_nsa.py:232`、`:834-866`；外部包 `native-sparse-attention-pytorch==0.2.2` 的 `NSA.forward` | 已修复，需重训 |
+| 选块只屏蔽查询自己所在的块，后面的块仍可被选中，因此会看到未来的 token | `my_nsa.py:808-810` | 已修复，需重训 |
+| `FrameAwareEmbedding` 在 1408→768 配置下算完后丢弃结果，返回原输入 | `Qformer.py:183-189` | 已修复，需重训 |
+| `apply_memory_bank` 只替换 `BertSelfAttention`；自注意力已是 `SparseAttention`，所以 Q-Former 的 `query_memory_bank` 从未运行 | `blip2.py:48-188`、`:521-529`、`Qformer.py:736-746` | 已修复，需重训 |
+| RoPE 的频率全部被设为 1，位置编码每 6.28 个 token 重复一次 | `Qformer.py:1161-1162` | 已修复，需重训 |
+| `forward_inference` 用旧版 `csim` 选块和 `to_strategy_combine` 门控，与常规 `forward` 不一致，多头时直接报错 | `my_nsa.py:406-622` | 已修复：删除这条路径，缓存解码与完整前向共用代码 |
+| `generate` 传给 cross-attention 的 mask 只有当前帧的长度；`MBBertSelfAttention` 的 cross-attention 忽略 mask | `blip2_vicuna_instruct.py:433`、`blip2.py:134-139` | 已修复（`d4e2d35`） |
+| 稀疏自注意力收不到 padding mask | `Qformer.py:808-812` | 已修复 |
+| tokenizer 的路径写死为 `/mnt/SSD_4TB/zechuan/bert-base-uncased`，换机器后模型无法构造 | `blip2.py:304` | 已修复 |

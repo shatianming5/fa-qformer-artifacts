@@ -44,6 +44,6 @@ torchrun --nproc_per_node=9 \
     run.use_webdataset_tar True \
     run.webdataset_num_prepro_workers 64 \
     run.webdataset_batch_size 32 \
-    run.webdataset_shardshuffle True \
-    run.resume_ckpt_path "/mnt/SSD_4TB/zechuan/MA_LLM/MA-LMM/lavis/output/msvd_qa/blip2_vicuna_instruct_vicuna7b/train/b8_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_wds_freezevit/checkpoint_latest.pth"
-    # run.resume_ckpt_path
+    run.webdataset_shardshuffle True
+    # 修复前的权重与现在的前向不兼容（见 docs/fixes.md），需要从头训练
+    # run.resume_ckpt_path "/mnt/SSD_4TB/zechuan/MA_LLM/MA-LMM/lavis/output/msvd_qa/blip2_vicuna_instruct_vicuna7b/train/b8_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_wds_freezevit/checkpoint_latest.pth"

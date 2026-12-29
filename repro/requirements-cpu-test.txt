@@ -3,13 +3,11 @@
 # exercising the PyTorch fallback, not a claim about the original env.
 torch==2.5.1
 einops==0.8.2
-einx==0.4.3
 local-attention==1.11.2
 rotary-embedding-torch==0.9.2
 hyper-connections==0.4.11
 torch-einops-utils==0.2.11
 numpy==1.26.4
-frozendict==2.4.6
 transformers==4.46.3
 huggingface-hub==0.26.2
 tokenizers==0.20.3
@@ -22,3 +20,5 @@ packaging==24.2
 # For the actual Triton path on a GPU, the checkpoint date (2025-06-28)
 # matches native-sparse-attention-pytorch==0.2.2 (released 2025-06-11):
 # native-sparse-attention-pytorch==0.2.2  # requires torch>=2.5, triton>=3.0
+# repro/triton_kernel_check.py runs that kernel on the CPU. It needs these as well (the package does not declare all of them):
+# native-sparse-attention-pytorch==0.2.2 triton==3.1.0 beartype==0.23.1 environs==15.3.1

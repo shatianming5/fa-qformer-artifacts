@@ -20,12 +20,11 @@ from lavis.common.dist_utils import download_cached_file
 from lavis.common.utils import is_url
 from lavis.common.logger import MetricLogger
 from lavis.models.base_model import BaseModel
-from lavis.models.blip2_models.Qformer import BertConfig, BertLMHeadModel, BertSelfAttention, BertAttention, BertLayer, BertModel, BertEncoder
+from lavis.models.blip2_models.Qformer import BertConfig, BertLMHeadModel, BertAttention, BertLayer, BertModel, BertEncoder
 from lavis.models.eva_vit import create_eva_vit_g
 from lavis.models.clip_vit import create_clip_vit_L
 from lavis.models.blip2_models.my_nsa import SparseAttention
 from transformers import BertTokenizer
-import math
 from transformers.modeling_utils import (
     PreTrainedModel,
     apply_chunking_to_forward,
@@ -44,264 +43,38 @@ from transformers.modeling_outputs import (
     TokenClassifierOutput,
 )
 from safetensors.torch import load_file
-#原MBSelfAttention
-class MBBertSelfAttention(BertSelfAttention):
-    def forward(
-        self,
-        hidden_states,
-        attention_mask=None,
-        head_mask=None,
-        encoder_hidden_states=None,
-        encoder_attention_mask=None,
-        past_key_value=None,
-        output_attentions=False,
-    ):
 
-        # If this is instantiated as a cross-attention module, the keys
-        # and values come from an encoder; the attention mask needs to be
-        # such that the encoder's padding tokens are not attended to.
-        is_cross_attention = encoder_hidden_states is not None
+class MBSparseAttention(SparseAttention):
+    """
+    SparseAttention with the query memory bank of MA-LMM: every call is the next frame of the video, and the inputs of
+    the earlier frames are attended to as earlier tokens. `Blip2Base.reset_query_memory_bank` starts a new video.
+    """
+    def forward(self, inp, cache=None, mask=None, return_cache=False):
+        if cache is not None:
+            # decoding goes on inside a frame, whose cache already holds the bank
+            return super().forward(inp, cache=cache, mask=mask, return_cache=return_cache)
 
-        if is_cross_attention:
-            key_layer = self.transpose_for_scores(self.key(encoder_hidden_states))
-            value_layer = self.transpose_for_scores(self.value(encoder_hidden_states))
-            attention_mask = encoder_attention_mask
-        elif past_key_value is not None:
-            key_layer = self.transpose_for_scores(self.key(hidden_states))
-            value_layer = self.transpose_for_scores(self.value(hidden_states))
-            key_layer = torch.cat([past_key_value[0], key_layer], dim=2)
-            value_layer = torch.cat([past_key_value[1], value_layer], dim=2)
+        frame = inp[:, None].detach() # [B, 1, N, C]
+        size = torch.ones(frame.shape[:3], device=inp.device) # [B, 1, N]
+        bank = self.query_memory_bank
+        if bank is None:
+            output = super().forward(inp, mask=mask, return_cache=return_cache)
         else:
-            k = self.key(hidden_states)
-            v = self.value(hidden_states)
-            if hasattr(self, 'query_memory_bank'):
-                B, T, N, C = self.query_memory_bank.shape # N为32
-                query_memory_bank = self.query_memory_bank.view(B, -1, C) #[B, T*32, C]
-                query_memory_bank_k = torch.cat([self.key(query_memory_bank), k], dim=1) #[B, (T+1)*32, C]
-                query_memory_bank_v = torch.cat([self.value(query_memory_bank), v], dim=1) #[B, (T+1)*32, C]
-                key_layer = self.transpose_for_scores(query_memory_bank_k)
-                value_layer = self.transpose_for_scores(query_memory_bank_v)
-            else:
-                key_layer = self.transpose_for_scores(k)
-                value_layer = self.transpose_for_scores(v)
-        mixed_query_layer = self.query(hidden_states)
+            if mask is not None:
+                mask = mask.repeat(1, bank.size(1) + 1) # all frames share the same text
+            output = super().forward(inp, context=bank.flatten(1, 2), mask=mask, return_cache=return_cache)
+            frame = torch.cat([bank, frame], dim=1) # [B, t+1, N, C]
+            size = torch.cat([self.compression_size, size], dim=1) # [B, t+1, N]
+            if frame.size(1) > self.memory_bank_length:
+                frame, size = memory_bank_compress(frame, size)
 
-        query_layer = self.transpose_for_scores(mixed_query_layer)
-
-        past_key_value = (key_layer, value_layer)
-
-        # Take the dot product between "query" and "key" to get the raw attention scores.
-        attention_scores = torch.matmul(query_layer, key_layer.transpose(-1, -2))
-
-        if (
-            self.position_embedding_type == "relative_key"
-            or self.position_embedding_type == "relative_key_query"
-        ):
-            seq_length = hidden_states.size()[1]
-            position_ids_l = torch.arange(
-                seq_length, dtype=torch.long, device=hidden_states.device
-            ).view(-1, 1)
-            position_ids_r = torch.arange(
-                seq_length, dtype=torch.long, device=hidden_states.device
-            ).view(1, -1)
-            distance = position_ids_l - position_ids_r
-            positional_embedding = self.distance_embedding(
-                distance + self.max_position_embeddings - 1
-            )
-            positional_embedding = positional_embedding.to(
-                dtype=query_layer.dtype
-            )  # fp16 compatibility
-
-            if self.position_embedding_type == "relative_key":
-                relative_position_scores = torch.einsum(
-                    "bhld,lrd->bhlr", query_layer, positional_embedding
-                )
-                attention_scores = attention_scores + relative_position_scores
-            elif self.position_embedding_type == "relative_key_query":
-                relative_position_scores_query = torch.einsum(
-                    "bhld,lrd->bhlr", query_layer, positional_embedding
-                )
-                relative_position_scores_key = torch.einsum(
-                    "bhrd,lrd->bhlr", key_layer, positional_embedding
-                )
-                attention_scores = (
-                    attention_scores
-                    + relative_position_scores_query
-                    + relative_position_scores_key
-                )
-
-        attention_scores = attention_scores / math.sqrt(self.attention_head_size)
-        if attention_mask is not None:
-            # Apply the attention mask is (precomputed for all layers in BertModel forward() function)
-            if not is_cross_attention and hasattr(self, 'query_memory_bank'):
-                attention_scores = attention_scores + torch.cat([attention_mask] * (self.query_memory_bank.size(1) + 1), dim=-1)
-            else:
-                attention_scores = attention_scores + attention_mask
-
-        # Normalize the attention scores to probabilities.
-        attention_probs = nn.Softmax(dim=-1)(attention_scores)
-
-        if is_cross_attention and self.save_attention:
-            self.save_attention_map(attention_probs)
-            attention_probs.register_hook(self.save_attn_gradients)
-
-        # This is actually dropping out entire tokens to attend to, which might
-        # seem a bit unusual, but is taken from the original Transformer paper.
-        attention_probs_dropped = self.dropout(attention_probs)
-
-        # Mask heads if we want to
-        if head_mask is not None:
-            attention_probs_dropped = attention_probs_dropped * head_mask
-
-        context_layer = torch.matmul(attention_probs_dropped, value_layer)
-
-        context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
-        new_context_layer_shape = context_layer.size()[:-2] + (self.all_head_size,)
-        context_layer = context_layer.view(*new_context_layer_shape)
-        #print(f"Context_layer输出：{context_layer.shape}------------------------------------------------")
-        outputs = (
-            (context_layer, attention_probs) if output_attentions else (context_layer,)
-        )
-
-        outputs = outputs + (past_key_value,)
-
-        if not is_cross_attention:
-            B, N, C = k.shape
-            # if it is the first frame, initialize the query_memory_bank as the first frame's query embedding
-            # if not, concatenate the query_memory_bank with the current frame embedding and update the compression_size
-            if not hasattr(self, 'query_memory_bank'):
-                self.query_memory_bank = hidden_states[:, None, :, :].detach() # [B, 1, 32, C]
-                self.size_constant = torch.ones(B, 1, N).to(hidden_states.device) # [B, 1, N]
-                self.compression_size = self.size_constant
-            else:
-                self.query_memory_bank = torch.cat([self.query_memory_bank, hidden_states[:, None, :, :].detach()], dim=1) # [B, t+1, 32, C]
-                self.compression_size = torch.cat([self.compression_size, self.size_constant], dim=1) # [B, t+1, 32]
-
-            # if it is the last frame, delete the query_memory_bank and compression_size
-            # else if the current length of the query_memory_bank exceeds the threshold, compress the query_memory_bank
-            if self.compression_size.sum(1).mean().round() == self.num_frames:
-                del self.query_memory_bank
-                del self.compression_size
-            elif self.query_memory_bank.size(1) > self.memory_bank_length:
-                self.query_memory_bank, self.compression_size = memory_bank_compress(self.query_memory_bank, self.compression_size)
-
-        return outputs
-
-#新的MBSelfAttention
-'''
-class MBBertSelfAttention(BertSelfAttention):
-    def forward(
-        self,
-        hidden_states,
-        attention_mask=None,
-        head_mask=None,
-        encoder_hidden_states=None,
-        encoder_attention_mask=None,
-        past_key_value=None,
-        output_attentions=False,
-    ):
-
-        # If this is instantiated as a cross-attention module, the keys
-        # and values come from an encoder; the attention mask needs to be
-        # such that the encoder's padding tokens are not attended to.
-        is_cross_attention = encoder_hidden_states is not None
-        attention_probs=None
-        past_key_value=None
-        if is_cross_attention:
-            key_layer = self.transpose_for_scores(self.key(encoder_hidden_states))
-            value_layer = self.transpose_for_scores(self.value(encoder_hidden_states))
-            attention_mask = encoder_attention_mask
-            mixed_query_layer = self.query(hidden_states)
-
-            query_layer = self.transpose_for_scores(mixed_query_layer)
-
-            past_key_value = (key_layer, value_layer)
-
-            # Take the dot product between "query" and "key" to get the raw attention scores.
-            attention_scores = torch.matmul(query_layer, key_layer.transpose(-1, -2))
-            #位置编码
-            if (
-                self.position_embedding_type == "relative_key"
-                or self.position_embedding_type == "relative_key_query"
-            ):
-                seq_length = hidden_states.size()[1]
-                position_ids_l = torch.arange(
-                    seq_length, dtype=torch.long, device=hidden_states.device
-                ).view(-1, 1)
-                position_ids_r = torch.arange(
-                    seq_length, dtype=torch.long, device=hidden_states.device
-                ).view(1, -1)
-                distance = position_ids_l - position_ids_r
-                positional_embedding = self.distance_embedding(
-                    distance + self.max_position_embeddings - 1
-                )
-                positional_embedding = positional_embedding.to(
-                    dtype=query_layer.dtype
-                )  # fp16 compatibility
-
-                if self.position_embedding_type == "relative_key":
-                    relative_position_scores = torch.einsum(
-                        "bhld,lrd->bhlr", query_layer, positional_embedding
-                    )
-                    attention_scores = attention_scores + relative_position_scores
-                elif self.position_embedding_type == "relative_key_query":
-                    relative_position_scores_query = torch.einsum(
-                        "bhld,lrd->bhlr", query_layer, positional_embedding
-                    )
-                    relative_position_scores_key = torch.einsum(
-                        "bhrd,lrd->bhlr", key_layer, positional_embedding
-                    )
-                    attention_scores = (
-                        attention_scores
-                        + relative_position_scores_query
-                        + relative_position_scores_key
-                    )
-
-            attention_scores = attention_scores / math.sqrt(self.attention_head_size)
-            attention_probs = nn.Softmax(dim=-1)(attention_scores)
-
-            if is_cross_attention and self.save_attention:
-                self.save_attention_map(attention_probs)
-                attention_probs.register_hook(self.save_attn_gradients)
-            
-            # This is actually dropping out entire tokens to attend to, which might
-            # seem a bit unusual, but is taken from the original Transformer paper.
-            attention_probs_dropped = self.dropout(attention_probs)
-            # Mask heads if we want to
-            if head_mask is not None:
-                attention_probs_dropped = attention_probs_dropped * head_mask
-
-            context_layer = torch.matmul(attention_probs_dropped, value_layer)
-            context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
-            new_context_layer_shape = context_layer.size()[:-2] + (self.all_head_size,)
-            context_layer = context_layer.view(*new_context_layer_shape)
-        else:
-            # if not is_cross_attention:
-            #     print("SparseAttention 输入检查:")
-            #     print("hidden_states - shape:", hidden_states.shape)
-            #     print("hidden_states - min/max:", hidden_states.min().item(), hidden_states.max().item())
-            #     print("hidden_states - NaN/Inf:", torch.isnan(hidden_states).any(), torch.isinf(hidden_states).any())
-            context_layer,(past_key_value,_)=self.sparse_self_attn(hidden_states,return_cache=True)
-            print("SparseAttention 输出检查:")
-            print("context_layer - shape:", context_layer.shape)
-            print("context_layer - min/max:", context_layer.min().item(), context_layer.max().item())
-            print("context_layer - NaN/Inf:", torch.isnan(context_layer).any(), torch.isinf(context_layer).any())
-
-        #print(f"Context_layer输出：{context_layer.shape}------------------------------------------------")
-        #print(f"是否output_attentions:{output_attentions}------------------------------------------------")
-        outputs = (
-            (context_layer, attention_probs) if output_attentions else (context_layer,)
-        )
-
-        outputs = outputs + (past_key_value,)
-
-        return outputs
-'''
+        self.query_memory_bank, self.compression_size = frame, size
+        return output
 
 class Blip2Base(BaseModel):
     @classmethod
     def init_tokenizer(cls, truncation_side="right"):
-        tokenizer = BertTokenizer.from_pretrained("/mnt/SSD_4TB/zechuan/bert-base-uncased", truncation_side=truncation_side)
+        tokenizer = BertTokenizer.from_pretrained("bert-base-uncased", truncation_side=truncation_side)
         tokenizer.add_special_tokens({"bos_token": "[DEC]"})
         return tokenizer
 
@@ -316,7 +89,7 @@ class Blip2Base(BaseModel):
             return contextlib.nullcontext()
 
     @classmethod
-    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, num_frames=0, use_triton_kernel=True):
+    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, use_triton_kernel=True):
         encoder_config = BertConfig.from_pretrained("bert-base-uncased")
         encoder_config.encoder_width = vision_width
         # insert cross-attention layer every other block
@@ -341,13 +114,19 @@ class Blip2Base(BaseModel):
         #         print(f"找到参数名称：{name}")
         #         print(f"最大值：{param.max().item()}")
         # raise Exception("检查参数")
-        Qformer.bert = apply_memory_bank(Qformer.bert, memory_bank_length, num_frames)
+        Qformer.bert = apply_memory_bank(Qformer.bert, memory_bank_length)
         #Qformer.bert.init_weights()
         query_tokens = nn.Parameter(
             torch.zeros(1, num_query_token, encoder_config.hidden_size)
         )
         query_tokens.data.normal_(mean=0.0, std=encoder_config.initializer_range)
         return Qformer, query_tokens
+
+    def reset_query_memory_bank(self):
+        """Call before the first frame of a video, or its queries attend to the frames of the previous video."""
+        for module in self.Qformer.modules():
+            if isinstance(module, MBSparseAttention):
+                module.query_memory_bank = None
 
     def init_vision_encoder(
         self, model_name, img_size, drop_path_rate, use_grad_checkpoint, precision
@@ -519,23 +298,14 @@ def memory_bank_compress(memory_bank: torch.Tensor, compression_size: torch.Tens
     compressed_memory_bank = dst_memory_bank / dst_size.unsqueeze(-1)
     return compressed_memory_bank, dst_size
 
-def apply_memory_bank(model, memory_bank_length, num_frames):
+def apply_memory_bank(model, memory_bank_length):
     for module in model.modules():
-        if isinstance(module, BertSelfAttention):
+        if isinstance(module, SparseAttention):
             if memory_bank_length > 0:
-                module.__class__ = MBBertSelfAttention
+                module.__class__ = MBSparseAttention
                 module.memory_bank_length = memory_bank_length
-                module.num_frames = num_frames
+                module.query_memory_bank = None
     #logging.info(str(model))
-    return model
-def apply_sparse_attentionOld(model):
-    for module in model.modules():
-        if isinstance(module,SparseAttention):
-            for name, param in module.named_parameters():
-                if ("k_intrablock_positions" in name) or ("v_intrablock_positions" in name) or ("compress_mem_kv" in name):
-                    with open("log_param.txt", 'a',encoding="utf-8") as f:
-                        f.write(f"找到参数名称：{name}\n")
-                    param.data.zero_()
     return model
 
 def disabled_train(self, mode=True):
