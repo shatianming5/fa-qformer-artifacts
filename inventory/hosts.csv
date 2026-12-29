@@ -1,0 +1,10 @@
+host,status,path,size_bytes,sha256_note
+gpu-67,checked,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/output/lvu_cls/blip2_vicuna_instruct_vicuna7b/train_optimized/genre/b1_e50_lr0.0001_wd0.05_q32_h100_f100_fb20_amp_wds_freezevit/checkpoint_best.pth,2564248372,
+gpu-67,checked,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/output/lvu_cls/blip2_vicuna_instruct_vicuna7b/train_optimized/genre/b1_e50_lr0.0001_wd0.05_q32_h100_f100_fb20_amp_wds_freezevit/checkpoint_latest.pth,2564257416,
+gpu-67,checked,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train_breakfast_optimized/b1_e50_lr0.0001_wd0.05_q32_f100_fb20_amp_wds_freezevit/checkpoint_best.pth,2564248372,
+gpu-67,checked,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train_breakfast_optimized/b1_e50_lr0.0001_wd0.05_q32_f100_fb20_amp_wds_freezevit/checkpoint_latest.pth,2564257416,
+gpu-138,checked,/mnt/HDD_14TB/zechuan/MA_LLM/MA-LMM/lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b1_e20_lr0.0001_wd0.05_q32_f20_fb20_freezevit/checkpoint_best.pth,3611408810,
+gpu-138,checked,/mnt/HDD_14TB/zechuan/MA_LLM/MA-LMM/lavis/output/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b1_e20_lr0.0001_wd0.05_q32_f20_fb20_freezevit/checkpoint_latest.pth,3611412928,
+gpu-67,absent,LVU other-task checkpoints not present (only genre checkpoint),,
+gpu-67,absent,HourVideo checkpoint,,
+gpu-138,absent,/mnt/SSD_4TB/zechuan/MA_LLM/MA-LMM,,

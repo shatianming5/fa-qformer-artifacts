@@ -1,0 +1,3165 @@
+diff --git a/lavis/common/dist_utils.py b/lavis/common/dist_utils.py
+index 296a3c8..4e6d02f 100755
+--- a/lavis/common/dist_utils.py
++++ b/lavis/common/dist_utils.py
+@@ -66,7 +66,7 @@ def init_distributed_mode(args):
+         print("Not using distributed mode")
+         args.distributed = False
+         return
+-
++    print(args.gpu)
+     args.distributed = True
+ 
+     torch.cuda.set_device(args.gpu)
+diff --git a/lavis/configs/datasets/lvu/defaults_cls.yaml b/lavis/configs/datasets/lvu/defaults_cls.yaml
+index 71c51a9..b952e67 100755
+--- a/lavis/configs/datasets/lvu/defaults_cls.yaml
++++ b/lavis/configs/datasets/lvu/defaults_cls.yaml
+@@ -1,7 +1,7 @@
+- # Copyright (c) 2022, salesforce.com, inc.
+- # All rights reserved.
+- # SPDX-License-Identifier: BSD-3-Clause
+- # For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
++# Copyright (c) 2022, salesforce.com, inc.
++# All rights reserved.
++# SPDX-License-Identifier: BSD-3-Clause
++# For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
+ 
+ datasets:
+   lvu_cls: # name of the dataset builder
+@@ -22,3 +22,6 @@ datasets:
+           storage:  lvu/annotation/test.json
+       videos:
+         storage: lvu/frames
++
++# 添加缓存目录配置，用于加速数据加载
++cache_dir: ${env.cache_root}/lvu_cache
+diff --git a/lavis/datasets/builders/base_dataset_builder.py b/lavis/datasets/builders/base_dataset_builder.py
+index e233a4c..17ca7fa 100755
+--- a/lavis/datasets/builders/base_dataset_builder.py
++++ b/lavis/datasets/builders/base_dataset_builder.py
+@@ -9,12 +9,15 @@ import logging
+ import os
+ import shutil
+ import warnings
++import io
++import webdataset as wds
+ 
+ import lavis.common.utils as utils
+ import torch.distributed as dist
+ from lavis.common.dist_utils import is_dist_avail_and_initialized, is_main_process
+ from lavis.common.registry import registry
+ from lavis.datasets.data_utils import extract_archive
++from lavis.datasets.webdataset_utils import create_webdataset, convert_base_dataset_to_webdataset
+ from lavis.processors.base_processor import BaseProcessor
+ from omegaconf import OmegaConf
+ from torchvision.datasets.utils import download_url
+@@ -215,14 +218,64 @@ class BaseDatasetBuilder:
+             if not os.path.exists(vis_path):
+                 warnings.warn("storage path {} does not exist.".format(vis_path))
+ 
+-            # create datasets
+-            dataset_cls = self.train_dataset_cls if is_train else self.eval_dataset_cls
+-            datasets[split] = dataset_cls(
+-                vis_processor=vis_processor,
+-                text_processor=text_processor,
+-                ann_paths=ann_paths,
+-                vis_root=vis_path,
+-            )
++            # 检查是否使用WebDataset
++            use_webdataset = self.config.get("use_webdataset", False)
++            
++            if use_webdataset:
++                # 检查WebDataset路径
++                webdataset_path = self.config.get("webdataset_path", None)
++                cache_path = self.config.get("cache_path", None)
++                
++                if webdataset_path is None:
++                    # 如果未指定WebDataset路径，我们需要创建一个
++                    logging.info(f"WebDataset path not specified for {split}, creating standard dataset first...")
++                    
++                    # 创建常规数据集
++                    dataset_cls = self.train_dataset_cls if is_train else self.eval_dataset_cls
++                    standard_dataset = dataset_cls(
++                        vis_processor=vis_processor,
++                        text_processor=text_processor,
++                        ann_paths=ann_paths,
++                        vis_root=vis_path,
++                    )
++                    
++                    # 将标准数据集转换为WebDataset
++                    webdataset_dir = os.path.join(cache_path or "webdataset_cache", f"{self.__class__.__name__}_{split}")
++                    os.makedirs(webdataset_dir, exist_ok=True)
++                    
++                    logging.info(f"Converting {split} dataset to WebDataset format at {webdataset_dir}...")
++                    webdataset_path = convert_base_dataset_to_webdataset(
++                        standard_dataset,
++                        output_dir=webdataset_dir,
++                        prefix=f"{split}_dataset",
++                        shard_size=1000,  # 每个分片的样本数量
++                    )
++                    logging.info(f"WebDataset conversion complete: {webdataset_path}")
++                
++                # 创建WebDataset
++                batch_size = registry.get_runner_config().get("batch_size_train" if is_train else "batch_size_eval", 32)
++                
++                datasets[split] = create_webdataset(
++                    urls=webdataset_path,
++                    vis_processor=vis_processor,
++                    text_processor=text_processor,
++                    cache_path=cache_path,
++                    batch_size=batch_size,
++                    shuffle_buffer=5000 if is_train else 0,
++                    shardshuffle=is_train,
++                )
++                
++                # 添加特殊属性以便DataLoader正确处理
++                datasets[split].is_webdataset = True
++            else:
++                # create datasets
++                dataset_cls = self.train_dataset_cls if is_train else self.eval_dataset_cls
++                datasets[split] = dataset_cls(
++                    vis_processor=vis_processor,
++                    text_processor=text_processor,
++                    ann_paths=ann_paths,
++                    vis_root=vis_path,
++                )
+ 
+         return datasets
+ 
+diff --git a/lavis/datasets/builders/classification_builder.py b/lavis/datasets/builders/classification_builder.py
+index 999b1e0..d001a7c 100755
+--- a/lavis/datasets/builders/classification_builder.py
++++ b/lavis/datasets/builders/classification_builder.py
+@@ -11,7 +11,7 @@ from lavis.common.registry import registry
+ from lavis.datasets.builders.base_dataset_builder import BaseDatasetBuilder
+ from lavis.datasets.datasets.nlvr_datasets import NLVRDataset, NLVREvalDataset
+ from lavis.datasets.datasets.snli_ve_datasets import SNLIVisualEntialmentDataset
+-
++import warnings
+ 
+ @registry.register_builder("nlvr")
+ class NLVRBuilder(BaseDatasetBuilder):
+@@ -53,7 +53,10 @@ class LVUCLSBuilder(BaseDatasetBuilder):
+ 
+         ann_info = build_info.annotations
+         vis_info = build_info.get(self.data_type)
+-
++        
++        # 获取缓存目录配置
++        cache_dir = self.config.get("cache_dir", None)
++        
+         datasets = dict()
+         for split in ann_info.keys():
+             if split not in ["train", "val", "test"]:
+@@ -106,6 +109,8 @@ class LVUCLSBuilder(BaseDatasetBuilder):
+                 num_frames=self.config.num_frames,
+                 task=self.config.task,
+                 stride=self.config.stride,
++                cache_dir=cache_dir,  # 将缓存目录传递给数据集
++                split=split,
+             )
+ 
+         return datasets
+@@ -131,6 +136,9 @@ class COINCLSBuilder(BaseDatasetBuilder):
+ 
+         ann_info = build_info.annotations
+         vis_info = build_info.get(self.data_type)
++        
++        # 获取缓存目录配置
++        cache_dir = self.config.get("cache_dir", None)
+ 
+         datasets = dict()
+         for split in ann_info.keys():
+@@ -186,6 +194,8 @@ class COINCLSBuilder(BaseDatasetBuilder):
+                 vis_root=vis_path,
+                 num_frames=self.config.num_frames,
+                 prompt=prompt,
++                cache_dir=cache_dir,  # 将缓存目录传递给数据集
++                split=split,
+             )
+ 
+         return datasets
+@@ -211,6 +221,9 @@ class BreakfastCLSBuilder(BaseDatasetBuilder):
+ 
+         ann_info = build_info.annotations
+         vis_info = build_info.get(self.data_type)
++        
++        # 获取缓存目录配置
++        cache_dir = self.config.get("cache_dir", None)
+ 
+         datasets = dict()
+         for split in ann_info.keys():
+@@ -266,6 +279,8 @@ class BreakfastCLSBuilder(BaseDatasetBuilder):
+                 vis_root=vis_path,
+                 num_frames=self.config.num_frames,
+                 prompt=prompt,
++                cache_dir=cache_dir,  # 将缓存目录传递给数据集
++                split=split,
+             )
+ 
+         return datasets
+diff --git a/lavis/datasets/builders/video_qa_builder.py b/lavis/datasets/builders/video_qa_builder.py
+index 2fad0fd..c065931 100755
+--- a/lavis/datasets/builders/video_qa_builder.py
++++ b/lavis/datasets/builders/video_qa_builder.py
+@@ -6,6 +6,7 @@
+ """
+ import lavis.common.utils as utils
+ import os
++import warnings
+ 
+ from lavis.common.registry import registry
+ from lavis.common.utils import get_cache_path
+diff --git a/lavis/datasets/data_utils.py b/lavis/datasets/data_utils.py
+index 0ea4f44..efe9e10 100755
+--- a/lavis/datasets/data_utils.py
++++ b/lavis/datasets/data_utils.py
+@@ -11,6 +11,9 @@ import os
+ import random as rnd
+ import tarfile
+ import zipfile
++import io
++import pickle
++import hashlib
+ 
+ import decord
+ import webdataset as wds
+@@ -21,10 +24,14 @@ from decord import VideoReader
+ from lavis.common.registry import registry
+ from lavis.datasets.datasets.base_dataset import ConcatDataset
+ from tqdm import tqdm
++from PIL import Image, ImageFile
++from functools import lru_cache
+ 
+ decord.bridge.set_bridge("torch")
+ MAX_INT = registry.get("MAX_INT")
+ 
++ImageFile.LOAD_TRUNCATED_IMAGES = True
++
+ 
+ def load_video(video_path, n_frms=MAX_INT, height=-1, width=-1, sampling="uniform"):
+     vr = VideoReader(uri=video_path, height=height, width=width)
+@@ -259,7 +266,6 @@ def extract_archive(from_path, to_path=None, overwrite=False):
+ 
+ def save_frames_grid(img_array, out_path):
+     import torch
+-    from PIL import Image
+     from torchvision.utils import make_grid
+ 
+     if len(img_array.shape) == 3:
+@@ -279,6 +285,142 @@ def save_frames_grid(img_array, out_path):
+     grid = make_grid(img_array)
+     ndarr = grid.permute(1, 2, 0).to("cpu", torch.uint8).numpy()
+ 
++    from PIL import Image
+     img = Image.fromarray(ndarr)
+ 
+     img.save(out_path)
++
++
++def load_image(image_path, image_size=None):
++    if image_path.startswith("http"):
++        # 略，处理网络图片
++        pass
++    else:
++        with open(image_path, "rb") as f:
++            img = Image.open(f).convert("RGB")
++
++    if image_size is not None:
++        img = img.resize((image_size, image_size))
++    
++    return img
++
++
++def get_cache_path(path, cache_dir, processor_name="default"):
++    """获取缓存文件路径"""
++    if cache_dir is None:
++        return None
++    
++    # 计算原文件的哈希值作为缓存文件名
++    file_hash = hashlib.md5(path.encode('utf-8')).hexdigest()
++    cache_path = os.path.join(cache_dir, processor_name, file_hash[:2], f"{file_hash}.pkl")
++    return cache_path
++
++
++def save_to_cache(data, cache_path):
++    """保存处理后的数据到缓存"""
++    if cache_path is None:
++        return
++    
++    try:
++        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
++        with open(cache_path, "wb") as f:
++            pickle.dump(data, f)
++    except Exception as e:
++        logging.warning(f"无法保存缓存: {e}")
++
++
++def load_from_cache(cache_path):
++    """从缓存加载数据"""
++    if cache_path is None or not os.path.exists(cache_path):
++        return None
++    
++    try:
++        with open(cache_path, "rb") as f:
++            return pickle.load(f)
++    except Exception as e:
++        logging.warning(f"无法加载缓存: {e}")
++        # 如果加载缓存失败，删除可能损坏的缓存文件
++        try:
++            os.remove(cache_path)
++        except:
++            pass
++        return None
++
++
++def load_and_transform_image(image_path, transform_func, cache_dir=None, processor_name="default"):
++    """加载图像并应用变换，支持缓存"""
++    # 检查缓存
++    cache_path = get_cache_path(image_path, cache_dir, processor_name)
++    cached_data = load_from_cache(cache_path)
++    if cached_data is not None:
++        return cached_data
++    
++    # 加载并处理图像
++    img = load_image(image_path)
++    transformed_img = transform_func(img)
++    
++    # 保存到缓存
++    save_to_cache(transformed_img, cache_path)
++    
++    return transformed_img
++
++
++def load_and_transform_video(video_path, transform_func, n_frms=8, cache_dir=None, processor_name="default"):
++    """加载视频并应用变换，支持缓存"""
++    # 为视频生成特定的缓存路径，包含帧数
++    if cache_dir is not None:
++        file_hash = hashlib.md5(f"{video_path}_{n_frms}".encode('utf-8')).hexdigest()
++        cache_path = os.path.join(cache_dir, processor_name, file_hash[:2], f"{file_hash}.pkl")
++        cached_data = load_from_cache(cache_path)
++        if cached_data is not None:
++            return cached_data
++    else:
++        cache_path = None
++    
++    # 加载并处理视频
++    video = load_video(video_path, n_frms=n_frms)
++    transformed_video = transform_func(video)
++    
++    # 保存到缓存
++    save_to_cache(transformed_video, cache_path)
++    
++    return transformed_video
++
++
++def preprocess_for_gpu(sample, device, dtype=torch.float32):
++    """将样本预处理到GPU上，减少CPU-GPU数据传输时间"""
++    if isinstance(sample, torch.Tensor):
++        return sample.to(device, dtype=dtype, non_blocking=True)
++    elif isinstance(sample, dict):
++        return {k: preprocess_for_gpu(v, device, dtype) for k, v in sample.items()}
++    elif isinstance(sample, list):
++        return [preprocess_for_gpu(x, device, dtype) for x in sample]
++    elif isinstance(sample, np.ndarray):
++        return torch.from_numpy(sample).to(device, dtype=dtype, non_blocking=True)
++    else:
++        return sample
++
++
++def prepare_sample(samples, cuda_enabled=False, preprocess_on_gpu=False):
++    """
++    将样本移动到GPU设备上
++    
++    Args:
++        samples: 输入样本
++        cuda_enabled: 是否启用CUDA
++        preprocess_on_gpu: 是否将预处理放在GPU上执行
++    """
++    if cuda_enabled:
++        device = torch.device("cuda")
++        
++        if preprocess_on_gpu:
++            samples = preprocess_for_gpu(samples, device)
++        else:
++            if isinstance(samples, torch.Tensor):
++                samples = samples.to(device, non_blocking=True)
++            elif isinstance(samples, dict):
++                for key in samples:
++                    if isinstance(samples[key], torch.Tensor):
++                        samples[key] = samples[key].to(device, non_blocking=True)
++    
++    return samples
+diff --git a/lavis/datasets/datasets/breakfast_cls_datasets.py b/lavis/datasets/datasets/breakfast_cls_datasets.py
+index 18a0d7e..3a6309c 100755
+--- a/lavis/datasets/datasets/breakfast_cls_datasets.py
++++ b/lavis/datasets/datasets/breakfast_cls_datasets.py
+@@ -18,7 +18,7 @@ from torchvision.transforms.functional import pil_to_tensor
+ from lavis.datasets.datasets.video_vqa_datasets import VideoQADataset
+ 
+ class BreakfastCLSDataset(VideoQADataset):
+-    def __init__(self, vis_processor, text_processor, vis_root, ann_paths, num_frames, prompt='', split='train'):
++    def __init__(self, vis_processor, text_processor, vis_root, ann_paths, num_frames, prompt='', split='train', cache_dir=None):
+         self.vis_root = vis_root
+ 
+         self.gt_dict = {}
+@@ -51,7 +51,7 @@ class BreakfastCLSDataset(VideoQADataset):
+         ann = self.annotation[video_id]
+ 
+         # Divide the range into num_frames segments and select a random index from each segment
+-        segment_list = np.linspace(0, ann['frame_length'], self.num_frames + 1, dtype=int)
++        segment_list = np.linspace(0, ann['frame_length']-2, self.num_frames + 1, dtype=int)
+         segment_start_list = segment_list[:-1]
+         segment_end_list = segment_list[1:]
+         selected_frame_index = []
+@@ -83,16 +83,16 @@ class BreakfastCLSDataset(VideoQADataset):
+ 
+ class BreakfastCLSEvalDataset(BreakfastCLSDataset):
+     def __init__(self, vis_processor, text_processor, vis_root, ann_paths, 
+-                 num_frames, prompt, split='val'):
++                 num_frames, prompt, split='val', cache_dir=None):
+         
+-        super().__init__(vis_processor, text_processor, vis_root, ann_paths, num_frames, prompt, split='val')
++        super().__init__(vis_processor, text_processor, vis_root, ann_paths, num_frames, prompt, split='val', cache_dir=cache_dir)
+ 
+     def __getitem__(self, index):
+         video_id = self.video_id_list[index]
+         ann = self.annotation[video_id]
+ 
+         # Divide the range into num_frames segments and select a random index from each segment
+-        selected_frame_index = np.rint(np.linspace(0, ann['frame_length']-1, self.num_frames)).astype(int).tolist()
++        selected_frame_index = np.rint(np.linspace(0, ann['frame_length']-3, self.num_frames)).astype(int).tolist()
+         frame_list = []
+         for frame_index in selected_frame_index:
+             frame = Image.open(os.path.join(self.vis_root, video_id, "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+diff --git a/lavis/datasets/datasets/coin_cls_datasets.py b/lavis/datasets/datasets/coin_cls_datasets.py
+index 7900c4f..417280f 100755
+--- a/lavis/datasets/datasets/coin_cls_datasets.py
++++ b/lavis/datasets/datasets/coin_cls_datasets.py
+@@ -30,6 +30,9 @@ class COINCLSDataset(VideoQADataset):
+         for video_id in self.gt_dict:
+             if video_id in ['AfiVmAjfTNs', 'cjwtcDKTQM8']:
+                 continue
++            video_path = os.path.join('.', 'data', 'coin', 'videos', f'{video_id}.mp4')
++            if not os.path.isfile(video_path):
++                continue
+             if split == self.gt_dict[video_id]['subset']:
+                 duration = self.gt_dict[video_id]['duration']
+                 label = self.gt_dict[video_id]['target']
+@@ -54,7 +57,7 @@ class COINCLSDataset(VideoQADataset):
+         ann = self.annotation[video_id]
+ 
+         # Divide the range into num_frames segments and select a random index from each segment
+-        segment_list = np.linspace(0, ann['frame_length'], self.num_frames + 1, dtype=int)
++        segment_list = np.linspace(0, ann['frame_length']-1, self.num_frames + 1, dtype=int)
+         segment_start_list = segment_list[:-1]
+         segment_end_list = segment_list[1:]
+         selected_frame_index = []
+@@ -95,7 +98,7 @@ class COINCLSEvalDataset(COINCLSDataset):
+         ann = self.annotation[video_id]
+ 
+         # Divide the range into num_frames segments and select a random index from each segment
+-        selected_frame_index = np.rint(np.linspace(0, ann['frame_length']-1, self.num_frames)).astype(int).tolist()
++        selected_frame_index = np.rint(np.linspace(0, ann['frame_length']-2, self.num_frames)).astype(int).tolist()
+         frame_list = []
+         for frame_index in selected_frame_index:
+             frame = Image.open(os.path.join(self.vis_root, video_id, "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+diff --git a/lavis/datasets/datasets/lvu_cls_datasets.py b/lavis/datasets/datasets/lvu_cls_datasets.py
+index bde336e..514e5ae 100755
+--- a/lavis/datasets/datasets/lvu_cls_datasets.py
++++ b/lavis/datasets/datasets/lvu_cls_datasets.py
+@@ -16,15 +16,18 @@ import torch
+ from torchvision.transforms.functional import pil_to_tensor
+ 
+ from lavis.datasets.datasets.video_vqa_datasets import VideoQADataset
++from lavis.datasets.data_utils import load_from_cache, save_to_cache, get_cache_path
+ 
+ class LVUCLSDataset(VideoQADataset):
+     def __init__(self, vis_processor, text_processor, vis_root, ann_paths, 
+-                 history, num_frames, task, stride=10, split='train'):
++                 history, num_frames, task, stride=10, split='train', cache_dir=None):
+         """
+         vis_root (string): Root directory of videos (e.g. LVU/videos/)
+         ann_root (string): directory to store the gt_dict file
++        cache_dir (string): directory to cache preprocessed frames
+         """
+         self.vis_root = vis_root
++        self.cache_dir = cache_dir
+         
+         task_list = ['director', 'genre', 'relationship', 'scene', 'way_speaking', 'writer', 'year']
+         assert task in task_list, f'Invalid task {task}, must be one of {task_list}'
+@@ -48,6 +51,9 @@ class LVUCLSDataset(VideoQADataset):
+                 for start in range(self.stride, duration - history + 1, self.stride):
+                     video_start_id = f'{video_id}_{start}'
+                     self.annotation[video_start_id] = {'video_id': video_id, 'start': start, 'label': label_after_process, 'duration': duration, 'video_length': video_length, 'answer': self.gt_dict[video_id][f'{task}_answer']}
++            video_path = os.path.join('.', 'data', 'lvu', 'videos', f'{video_id}.mp4')
++            if not os.path.isfile(video_path):
++                continue
+         
+         self.data_list = list(self.annotation.keys())
+         self.data_list.sort()
+@@ -56,27 +62,65 @@ class LVUCLSDataset(VideoQADataset):
+         self.num_frames = num_frames
+         self.vis_processor = vis_processor
+         self.text_processor = text_processor
++        
++        # 预计算并缓存所有文本输入
++        self.text_cache = {}
++        for video_start_id in self.data_list:
++            self.text_cache[video_start_id] = {
++                "text_input": self.text_processor(f'what is the {self.task} of the movie?'),
++                "caption": self.text_processor(self.annotation[video_start_id]['label'])
++            }
++
++    def _get_video_frames(self, video_id, selected_frame_index):
++        """获取视频帧，支持缓存"""
++        if self.cache_dir is not None:
++            # 计算帧列表的缓存键
++            cache_key = f"{video_id}_frames_{'-'.join(map(str, selected_frame_index))}"
++            cache_path = get_cache_path(cache_key, self.cache_dir, "lvu_frames")
++            
++            # 尝试从缓存加载
++            cached_frames = load_from_cache(cache_path)
++            if cached_frames is not None:
++                return cached_frames
++        
++        # 如果没有缓存或缓存不可用，加载帧
++        frame_list = []
++        for frame_index in selected_frame_index:
++            frame_path = os.path.join(self.vis_root, video_id, f"frame{frame_index + 1:06d}.jpg")
++            frame = Image.open(frame_path).convert("RGB")
++            frame = pil_to_tensor(frame).to(torch.float32)
++            frame_list.append(frame)
++        
++        video = torch.stack(frame_list, dim=1)
++        
++        # 保存到缓存
++        if self.cache_dir is not None:
++            save_to_cache(video, cache_path)
++        
++        return video
+ 
+     def __getitem__(self, index):
+         video_start_id = self.data_list[index]
++        anno = self.annotation[video_start_id]
++        video_id = anno['video_id']
+ 
+-        start_time = self.annotation[video_start_id]['start']
+-        end_time = min(self.annotation[video_start_id]['start'] + self.history - 1, self.annotation[video_start_id]['duration'])
++        start_time = anno['start']
++        end_time = min(start_time + self.history - 1, anno['duration'])
+ 
+         start_frame_index = int(start_time * self.fps)
+-        end_frame_index = min(int(end_time * self.fps), self.annotation[video_start_id]['video_length'] - 1)
++        end_frame_index = min(int(end_time * self.fps), anno['video_length'] - 1)
+         selected_frame_index = np.rint(np.linspace(start_frame_index, end_frame_index, self.num_frames)).astype(int).tolist()
+-        # print(start_frame_index, end_frame_index, selected_frame_index, start_time, end_time)
+-        frame_list = []
+-        for frame_index in selected_frame_index:
+-            frame = Image.open(os.path.join(self.vis_root, self.annotation[video_start_id]['video_id'], "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+-            frame = pil_to_tensor(frame).to(torch.float32)
+-            frame_list.append(frame)
+-        video = torch.stack(frame_list, dim=1)
++        
++        # 加载视频帧（带缓存）
++        video = self._get_video_frames(video_id, selected_frame_index)
++        
++        # 应用视觉处理器（这一步通常比较快且不占用太多CPU，可以不缓存）
+         video = self.vis_processor(video)
+ 
+-        text_input = self.text_processor(f'what is the {self.task} of the movie?')
+-        caption = self.text_processor(self.annotation[video_start_id]['label'])
++        # 使用预计算的文本输入
++        text_input = self.text_cache[video_start_id]["text_input"]
++        caption = self.text_cache[video_start_id]["caption"]
++        
+         return {
+             "image": video,
+             "text_input": text_input,
+@@ -90,31 +134,33 @@ class LVUCLSDataset(VideoQADataset):
+ 
+ class LVUCLSEvalDataset(LVUCLSDataset):
+     def __init__(self, vis_processor, text_processor, vis_root, ann_paths, 
+-                 history, num_frames, task, stride=10, split='val'):
++                 history, num_frames, task, stride=10, split='val', cache_dir=None):
+         
+         super().__init__(vis_processor, text_processor, vis_root, ann_paths, 
+-                 history, num_frames, task, stride=stride, split=split)
++                 history, num_frames, task, stride=stride, split=split, cache_dir=cache_dir)
+ 
+     def __getitem__(self, index):
+         video_start_id = self.data_list[index]
++        anno = self.annotation[video_start_id]
++        video_id = anno['video_id']
+ 
+-        start_time = self.annotation[video_start_id]['start']
+-        end_time = min(self.annotation[video_start_id]['start'] + self.history - 1, self.annotation[video_start_id]['duration'])
++        start_time = anno['start']
++        end_time = min(start_time + self.history - 1, anno['duration'])
+ 
+         start_frame_index = int(start_time * self.fps)
+-        end_frame_index = min(int(end_time * self.fps), self.annotation[video_start_id]['video_length'] - 1)
++        end_frame_index = min(int(end_time * self.fps), anno['video_length'] - 1)
+         selected_frame_index = np.rint(np.linspace(start_frame_index, end_frame_index, self.num_frames)).astype(int).tolist()
+-        # print(start_frame_index, end_frame_index, selected_frame_index, start_time, end_time)
+-        frame_list = []
+-        for frame_index in selected_frame_index:
+-            frame = Image.open(os.path.join(self.vis_root, self.annotation[video_start_id]['video_id'], "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+-            frame = pil_to_tensor(frame).to(torch.float32)
+-            frame_list.append(frame)
+-        video = torch.stack(frame_list, dim=1)
++        
++        # 加载视频帧（带缓存）
++        video = self._get_video_frames(video_id, selected_frame_index)
++        
++        # 应用视觉处理器
+         video = self.vis_processor(video)
+ 
+-        text_input = self.text_processor(f'what is the {self.task} of the movie?')
+-        caption = self.text_processor(self.annotation[video_start_id]['label'])
++        # 使用预计算的文本输入
++        text_input = self.text_cache[video_start_id]["text_input"]
++        caption = self.text_cache[video_start_id]["caption"]
++        
+         return {
+             "image": video,
+             "text_input": text_input,
+diff --git a/lavis/datasets/datasets/msvd_vqa_datasets.py b/lavis/datasets/datasets/msvd_vqa_datasets.py
+index 6fd9880..250b4a8 100755
+--- a/lavis/datasets/datasets/msvd_vqa_datasets.py
++++ b/lavis/datasets/datasets/msvd_vqa_datasets.py
+@@ -9,6 +9,7 @@ import os
+ import json
+ import re
+ from PIL import Image
++import logging
+ 
+ import pandas as pd
+ import numpy as np
+@@ -19,6 +20,10 @@ from lavis.datasets.datasets.video_vqa_datasets import VideoQADataset
+ from lavis.datasets.data_utils import load_video
+ import pdb
+ 
++# 简单初始化日志
++logging.basicConfig(level=logging.INFO)
++logger = logging.getLogger(__name__)
++
+ class MSVDVQADataset(VideoQADataset):
+     def __init__(self, vis_processor, text_processor, vis_root, ann_paths, num_frames, prompt='', split='train'):
+         self.vis_root = vis_root
+@@ -26,21 +31,38 @@ class MSVDVQADataset(VideoQADataset):
+         self.annotation = {}
+         for ann_path in ann_paths:
+             self.annotation.update(json.load(open(ann_path)))
+-        self.question_id_list = list(self.annotation.keys())
++        
++        # 过滤不存在视频文件夹的条目
++        filtered_question_ids = []
++        skipped_videos = set()
++        
++        for question_id, ann in self.annotation.items():
++            video_path = os.path.join(self.vis_root, ann['video'])
++            if os.path.exists(video_path):
++                filtered_question_ids.append(question_id)
++            else:
++                skipped_videos.add(ann['video'])
++        
++        # 输出过滤结果
++        self.question_id_list = filtered_question_ids
+         self.question_id_list.sort()
++        
++        if skipped_videos:
++            logger.warning(f"跳过了{len(skipped_videos)}个不存在的视频文件夹")
++            logger.warning(f"保留了{len(self.question_id_list)}个问题，跳过了{len(self.annotation) - len(self.question_id_list)}个问题")
++        
+         self.fps = 10
+-
+         self.num_frames = num_frames
+         self.vis_processor = vis_processor
+         self.text_processor = text_processor
+         self.prompt = prompt
+         # self._add_instance_ids()
+-        # pdb.set_trace()
+ 
+     def __getitem__(self, index):
+         assert (
+             self.class_labels
+         ), f"class_labels of {__class__.__name__} is not built yet."
++        
+         question_id = self.question_id_list[index]
+         ann = self.annotation[question_id]
+ 
+@@ -57,12 +79,27 @@ class MSVDVQADataset(VideoQADataset):
+ 
+         frame_list = []
+         for frame_index in selected_frame_index:
+-            frame = Image.open(os.path.join(self.vis_root, ann['video'], "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+-            frame = pil_to_tensor(frame).to(torch.float32)
+-            frame_list.append(frame)
++            try:
++                frame_path = os.path.join(self.vis_root, ann['video'], f"frame{frame_index+1:06d}.jpg")
++                frame = Image.open(frame_path).convert("RGB")
++                frame = pil_to_tensor(frame).to(torch.float32)
++                frame_list.append(frame)
++            except (FileNotFoundError, IOError):
++                # 如果个别帧丢失，尝试使用下一帧
++                try:
++                    frame_path = os.path.join(self.vis_root, ann['video'], f"frame{frame_index+2:06d}.jpg")
++                    frame = Image.open(frame_path).convert("RGB")
++                    frame = pil_to_tensor(frame).to(torch.float32)
++                    frame_list.append(frame)
++                except:
++                    # 如果还是失败，使用第一帧(假设第一帧总是存在)
++                    frame_path = os.path.join(self.vis_root, ann['video'], f"frame000001.jpg")
++                    frame = Image.open(frame_path).convert("RGB")
++                    frame = pil_to_tensor(frame).to(torch.float32)
++                    frame_list.append(frame)
++        
+         video = torch.stack(frame_list, dim=1)
+         video = self.vis_processor(video)
+-        # print(selected_frame_index, video.shape)
+ 
+         question = self.text_processor(ann["question"])
+         if len(self.prompt) > 0:
+@@ -88,15 +125,32 @@ class MSVDVQAEvalDataset(MSVDVQADataset):
+         assert (
+             self.class_labels
+         ), f"class_labels of {__class__.__name__} is not built yet."
++        
+         question_id = self.question_id_list[index]
+         ann = self.annotation[question_id]
+ 
+         selected_frame_index = np.rint(np.linspace(0, ann['frame_length']-1, self.num_frames)).astype(int).tolist()
+         frame_list = []
+         for frame_index in selected_frame_index:
+-            frame = Image.open(os.path.join(self.vis_root, ann['video'], "frame{:06d}.jpg".format(frame_index + 1))).convert("RGB")
+-            frame = pil_to_tensor(frame).to(torch.float32)
+-            frame_list.append(frame)
++            try:
++                frame_path = os.path.join(self.vis_root, ann['video'], f"frame{frame_index+1:06d}.jpg")
++                frame = Image.open(frame_path).convert("RGB")
++                frame = pil_to_tensor(frame).to(torch.float32)
++                frame_list.append(frame)
++            except (FileNotFoundError, IOError):
++                # 如果个别帧丢失，尝试使用下一帧
++                try:
++                    frame_path = os.path.join(self.vis_root, ann['video'], f"frame{frame_index+2:06d}.jpg")
++                    frame = Image.open(frame_path).convert("RGB")
++                    frame = pil_to_tensor(frame).to(torch.float32)
++                    frame_list.append(frame)
++                except:
++                    # 如果还是失败，使用第一帧(假设第一帧总是存在)
++                    frame_path = os.path.join(self.vis_root, ann['video'], f"frame000001.jpg")
++                    frame = Image.open(frame_path).convert("RGB")
++                    frame = pil_to_tensor(frame).to(torch.float32)
++                    frame_list.append(frame)
++        
+         video = torch.stack(frame_list, dim=1)
+         video = self.vis_processor(video)
+ 
+diff --git a/lavis/models/blip2_models/Qformer.py b/lavis/models/blip2_models/Qformer.py
+old mode 100755
+new mode 100644
+index e71b123..ef3ee7e
+--- a/lavis/models/blip2_models/Qformer.py
++++ b/lavis/models/blip2_models/Qformer.py
+@@ -44,10 +44,347 @@ from transformers.modeling_utils import (
+ )
+ from transformers.utils import logging
+ from transformers.models.bert.configuration_bert import BertConfig
+-
++from rotary_embedding_torch import RotaryEmbedding
+ logger = logging.get_logger(__name__)
+ 
+ 
++
++#from native_sparse_attention_pytorch import SparseAttention
++from lavis.models.blip2_models.my_nsa import SparseAttention,create_fine_mask,create_sliding_mask
++
++
++# Frame-Aware Q-Former核心组件
++class FrameAwareEmbedding(nn.Module):
++    """帧感知嵌入层 - 对视频帧序列进行时序建模"""
++    def __init__(self, config):
++        super().__init__()
++        self.config = config
++        self.max_frame_position = getattr(config, 'max_frame_position', 120)
++        self.hidden_size = config.hidden_size
++        
++        # 视觉特征投影层 - 将视觉编码器输出(1408)投影到Q-Former hidden_size(768)
++        self.visual_projection = nn.Linear(1408, self.hidden_size)
++        
++        # 帧位置编码
++        self.frame_position_embeddings = nn.Embedding(
++            self.max_frame_position, self.hidden_size
++        )
++        
++        # 时序上下文建模
++        self.temporal_context_mlp = nn.Sequential(
++            nn.Linear(self.hidden_size, self.hidden_size // 2),
++            nn.ReLU(),
++            nn.Linear(self.hidden_size // 2, self.hidden_size),
++            nn.LayerNorm(self.hidden_size)
++        )
++        
++        # 帧间注意力权重
++        self.inter_frame_attention = nn.MultiheadAttention(
++            embed_dim=self.hidden_size,
++            num_heads=config.num_attention_heads,
++            dropout=config.attention_probs_dropout_prob,
++            batch_first=True
++        )
++        
++        # 自适应帧融合权重
++        self.frame_fusion_gate = nn.Sequential(
++            nn.Linear(self.hidden_size * 2, self.hidden_size),
++            nn.Sigmoid()
++        )
++        
++    def forward(self, visual_embeds, frame_ids=None, attention_mask=None):
++        """
++        Args:
++            visual_embeds: (batch_size, num_frames, seq_len, visual_dim) 或 (batch_size, seq_len, visual_dim)
++            frame_ids: (batch_size, num_frames) 帧位置ID
++            attention_mask: (batch_size, num_frames, seq_len) 注意力掩码
++        """
++        if visual_embeds.dim() == 3:
++            # 单帧情况，保持原始维度，只进行简单的处理
++            return visual_embeds
++            
++        # 多帧情况，不改变原始维度，只添加帧感知信息
++        batch_size, num_frames, seq_len, visual_dim = visual_embeds.shape
++        
++        # 如果需要投影到hidden_size（例如用于后续处理）
++        # 暂时保持原始维度，让交叉注意力处理维度变换
++        if visual_dim != self.hidden_size:
++            # 投影到hidden_size用于帧感知处理
++            visual_embeds_proj = visual_embeds.view(batch_size * num_frames, seq_len, visual_dim)
++            visual_embeds_proj = self.visual_projection(visual_embeds_proj)
++            visual_embeds_proj = visual_embeds_proj.view(batch_size, num_frames, seq_len, self.hidden_size)
++            
++            # 使用投影后的特征进行帧感知处理
++            working_embeds = visual_embeds_proj
++        else:
++            working_embeds = visual_embeds
++        
++        # 添加帧位置编码 - 使用投影后的特征进行帧感知处理
++        if frame_ids is None:
++            frame_ids = torch.arange(num_frames, device=visual_embeds.device).unsqueeze(0).expand(batch_size, -1)
++        
++        frame_pos_embeds = self.frame_position_embeddings(frame_ids)  # (batch_size, num_frames, hidden_size)
++        frame_pos_embeds = frame_pos_embeds.unsqueeze(2).expand(-1, -1, seq_len, -1)  # (batch_size, num_frames, seq_len, hidden_size)
++        
++        # 融合帧位置信息
++        enhanced_embeds = working_embeds + frame_pos_embeds
++        
++        # 时序上下文建模
++        enhanced_embeds = enhanced_embeds.view(batch_size * num_frames, seq_len, self.hidden_size)
++        temporal_features = self.temporal_context_mlp(enhanced_embeds)
++        temporal_features = temporal_features.view(batch_size, num_frames, seq_len, self.hidden_size)
++        
++        # 帧间注意力建模
++        frame_representations = temporal_features.mean(dim=2)  # (batch_size, num_frames, hidden_size)
++        
++        # 构建帧级别的注意力掩码
++        if attention_mask is not None:
++            if attention_mask.dim() == 3:
++                # 如果是3维 (batch_size, num_frames, seq_len)，取第一个token的掩码作为帧掩码
++                frame_mask = attention_mask[:, :, 0]  # (batch_size, num_frames)
++            elif attention_mask.dim() == 2:
++                # 如果是2维 (batch_size, total_seq_len)，reshape为帧掩码
++                # 假设每帧有相同的序列长度，但要处理不整除的情况
++                total_seq_len = attention_mask.shape[1]
++                if total_seq_len % num_frames == 0:
++                    seq_per_frame = total_seq_len // num_frames
++                    reshaped_mask = attention_mask.view(batch_size, num_frames, seq_per_frame)
++                    frame_mask = reshaped_mask[:, :, 0]  # 取每帧的第一个token掩码
++                else:
++                    # 如果不能整除，采用平均池化的方式生成帧掩码
++                    seq_per_frame = total_seq_len // num_frames
++                    frame_mask = []
++                    for i in range(num_frames):
++                        start_idx = i * seq_per_frame
++                        end_idx = min((i + 1) * seq_per_frame, total_seq_len) if i < num_frames - 1 else total_seq_len
++                        frame_representation = attention_mask[:, start_idx:end_idx].float().mean(dim=1, keepdim=True)
++                        frame_mask.append(frame_representation)
++                    frame_mask = torch.cat(frame_mask, dim=1)  # (batch_size, num_frames)
++            else:
++                frame_mask = None
++            
++            # 将掩码转换为key_padding_mask格式 (True表示需要mask的位置)
++            key_padding_mask = ~frame_mask.bool() if frame_mask is not None else None
++        else:
++            key_padding_mask = None
++        
++        inter_frame_context, _ = self.inter_frame_attention(
++            frame_representations, frame_representations, frame_representations,
++            key_padding_mask=key_padding_mask
++        )
++        
++        # 自适应融合
++        inter_frame_context = inter_frame_context.unsqueeze(2).expand(-1, -1, seq_len, -1)
++        fusion_input = torch.cat([temporal_features, inter_frame_context], dim=-1)
++        fusion_gates = self.frame_fusion_gate(fusion_input)
++        
++        frame_aware_embeds = fusion_gates * temporal_features + (1 - fusion_gates) * inter_frame_context
++        
++        # 返回原始维度的特征 - 保持与输入相同的维度格式
++        if visual_dim != self.hidden_size:
++            # 如果原始特征维度不同，需要将帧感知信息融合回原始特征
++            # 这里我们简化处理，直接返回原始特征（因为交叉注意力会处理维度）
++            return visual_embeds
++        else:
++            return frame_aware_embeds
++
++
++class InstructBLIPPretrainedIntegration(nn.Module):
++    """InstructBLIP预训练集成模块"""
++    def __init__(self, config):
++        super().__init__()
++        self.config = config
++        self.hidden_size = config.hidden_size
++        
++        # 预训练权重适配层
++        self.pretrained_adapter = nn.Sequential(
++            nn.Linear(self.hidden_size, self.hidden_size),
++            nn.LayerNorm(self.hidden_size),
++            nn.ReLU(),
++            nn.Linear(self.hidden_size, self.hidden_size)
++        )
++        
++        # 指令理解增强
++        self.instruction_encoder = nn.TransformerEncoder(
++            nn.TransformerEncoderLayer(
++                d_model=self.hidden_size,
++                nhead=config.num_attention_heads,
++                dim_feedforward=config.intermediate_size,
++                dropout=config.hidden_dropout_prob,
++                batch_first=True
++            ),
++            num_layers=2
++        )
++        
++        # 知识蒸馏对齐
++        self.knowledge_distillation_proj = nn.Linear(self.hidden_size, self.hidden_size)
++        
++    def forward(self, hidden_states, instruction_embeds=None):
++        """
++        Args:
++            hidden_states: (batch_size, seq_len, hidden_size)
++            instruction_embeds: (batch_size, instruction_len, hidden_size) 指令嵌入
++        """
++        # 预训练权重适配
++        adapted_states = self.pretrained_adapter(hidden_states)
++        
++        # 指令理解增强
++        if instruction_embeds is not None:
++            # 将指令信息融入
++            combined_states = torch.cat([instruction_embeds, adapted_states], dim=1)
++            enhanced_states = self.instruction_encoder(combined_states)
++            # 提取增强后的隐藏状态（去除指令部分）
++            instruction_len = instruction_embeds.size(1)
++            enhanced_states = enhanced_states[:, instruction_len:, :]
++        else:
++            enhanced_states = self.instruction_encoder(adapted_states)
++        
++        # 知识蒸馏对齐
++        aligned_states = self.knowledge_distillation_proj(enhanced_states)
++        
++        # 残差连接
++        output_states = aligned_states + hidden_states
++        
++        return output_states
++
++
++class VisualTextAlignmentMechanism(nn.Module):
++    """视觉文本对齐机制"""
++    def __init__(self, config):
++        super().__init__()
++        self.config = config
++        self.hidden_size = config.hidden_size
++        self.num_attention_heads = config.num_attention_heads
++        
++        # 视觉特征投影层 - 确保输入维度正确
++        self.visual_projection = nn.Linear(1408, self.hidden_size)
++        
++        # 多模态交叉注意力
++        self.cross_attention = nn.MultiheadAttention(
++            embed_dim=self.hidden_size,
++            num_heads=self.num_attention_heads,
++            dropout=config.attention_probs_dropout_prob,
++            batch_first=True
++        )
++        
++        # 对齐损失计算
++        self.alignment_projector = nn.Sequential(
++            nn.Linear(self.hidden_size, self.hidden_size // 2),
++            nn.ReLU(),
++            nn.Linear(self.hidden_size // 2, self.hidden_size),
++            nn.LayerNorm(self.hidden_size)
++        )
++        
++        # 相似度计算
++        self.similarity_head = nn.Sequential(
++            nn.Linear(self.hidden_size * 2, self.hidden_size),
++            nn.ReLU(),
++            nn.Linear(self.hidden_size, 1),
++            nn.Sigmoid()
++        )
++        
++        # 温度参数用于对比学习
++        self.temperature = nn.Parameter(torch.tensor(0.07))
++        
++    def forward(self, visual_embeds, text_embeds, attention_mask=None):
++        """
++        Args:
++            visual_embeds: (batch_size, visual_seq_len, visual_dim) - 可能是1408或768维
++            text_embeds: (batch_size, text_seq_len, hidden_size)  
++            attention_mask: (batch_size, visual_seq_len + text_seq_len)
++        """
++        batch_size = visual_embeds.size(0)
++        
++        # 确保视觉嵌入维度正确
++        if visual_embeds.shape[-1] == 1408:
++            visual_embeds = self.visual_projection(visual_embeds)
++        elif visual_embeds.shape[-1] != self.hidden_size:
++            raise ValueError(f"Unsupported visual embedding dimension: {visual_embeds.shape[-1]}, expected 1408 or {self.hidden_size}")
++        
++        # 视觉到文本的交叉注意力
++        v2t_attended, v2t_weights = self.cross_attention(
++            query=text_embeds,
++            key=visual_embeds,
++            value=visual_embeds
++        )
++        
++        # 文本到视觉的交叉注意力
++        t2v_attended, t2v_weights = self.cross_attention(
++            query=visual_embeds,
++            key=text_embeds,
++            value=text_embeds
++        )
++        
++        # 对齐特征提取
++        aligned_visual = self.alignment_projector(t2v_attended)
++        aligned_text = self.alignment_projector(v2t_attended)
++        
++        # 全局特征聚合（池化）
++        visual_global = aligned_visual.mean(dim=1)  # (batch_size, hidden_size)
++        text_global = aligned_text.mean(dim=1)     # (batch_size, hidden_size)
++        
++        # 计算相似度矩阵用于对比学习
++        visual_norm = F.normalize(visual_global, p=2, dim=1)
++        text_norm = F.normalize(text_global, p=2, dim=1)
++        
++        # 对比学习相似度矩阵
++        similarity_matrix = torch.matmul(visual_norm, text_norm.t()) / self.temperature
++        
++        # 细粒度相似度计算
++        combined_features = torch.cat([visual_global, text_global], dim=-1)
++        fine_grained_similarity = self.similarity_head(combined_features)
++        
++        return {
++            'aligned_visual': aligned_visual,
++            'aligned_text': aligned_text,
++            'similarity_matrix': similarity_matrix,
++            'fine_grained_similarity': fine_grained_similarity,
++            'v2t_attention_weights': v2t_weights,
++            't2v_attention_weights': t2v_weights
++        }
++
++
++class FrameAwareQueryEmbedding(nn.Module):
++    """Frame-Aware Query嵌入层"""
++    def __init__(self, config, num_query_tokens):
++        super().__init__()
++        self.config = config
++        self.num_query_tokens = num_query_tokens
++        self.hidden_size = config.hidden_size
++        
++        # 可学习的查询token
++        self.query_embeddings = nn.Parameter(
++            torch.randn(1, num_query_tokens, self.hidden_size) * 0.02
++        )
++        
++        # 帧感知查询适配
++        self.frame_query_adapter = nn.Sequential(
++            nn.Linear(self.hidden_size, self.hidden_size),
++            nn.LayerNorm(self.hidden_size),
++            nn.ReLU(),
++            nn.Linear(self.hidden_size, self.hidden_size)
++        )
++        
++    def forward(self, batch_size, num_frames=1):
++        """
++        Args:
++            batch_size: 批次大小
++            num_frames: 帧数量
++        """
++        # 扩展到批次维度
++        query_embeds = self.query_embeddings.expand(batch_size, -1, -1)
++        
++        if num_frames > 1:
++            # 为多帧场景适配查询
++            query_embeds = self.frame_query_adapter(query_embeds)
++            
++            # 为每一帧复制查询token
++            query_embeds = query_embeds.unsqueeze(1).expand(-1, num_frames, -1, -1)
++            query_embeds = query_embeds.contiguous().view(batch_size, num_frames * self.num_query_tokens, self.hidden_size)
++        
++        return query_embeds
++
++
+ class BertEmbeddings(nn.Module):
+     """Construct the embeddings from word and position embeddings."""
+ 
+@@ -108,7 +445,101 @@ class BertEmbeddings(nn.Module):
+         return embeddings
+ 
+ 
+-class BertSelfAttention(nn.Module):
++
++from collections import defaultdict
++
++class MemoryProfiler:
++    def __init__(self, model):
++        self.model = model
++        self.memory_stats = defaultdict(dict)
++        self.hooks = []
++        
++    def _forward_pre_hook(self, module, inp):
++        torch.cuda.synchronize()
++        self.memory_stats[module]['pre_forward'] = torch.cuda.memory_allocated()
++        
++    def _forward_hook(self, module, inp, out):
++        torch.cuda.synchronize()
++        self.memory_stats[module]['post_forward'] = torch.cuda.memory_allocated()
++        
++    def _backward_hook(self, module, grad_in, grad_out):
++        torch.cuda.synchronize()
++        self.memory_stats[module]['post_backward'] = torch.cuda.memory_allocated()
++        
++    def register_hooks(self):
++        for name, module in self.model.named_modules():
++            if isinstance(module, (nn.Linear, nn.Embedding, SparseAttention)):
++                self.hooks.append(module.register_forward_pre_hook(self._forward_pre_hook))
++                self.hooks.append(module.register_forward_hook(self._forward_hook))
++                self.hooks.append(module.register_backward_hook(self._backward_hook))
++    
++    def remove_hooks(self):
++        for hook in self.hooks:
++            hook.remove()
++    
++    def profile(self, input_tensor):
++        torch.cuda.empty_cache()
++        self.register_hooks()
++        
++        # 初始内存
++        initial_mem = torch.cuda.memory_allocated()
++        
++        # 前向传播
++        output = self.model(input_tensor)
++        
++        # 反向传播
++        if isinstance(output, tuple):
++            loss = output[0].sum()
++        else:
++            loss = output.sum()
++        loss.backward()
++        
++        # 计算各层内存使用
++        results = {}
++        for module, stats in self.memory_stats.items():
++            module_name = dict(self.model.named_modules())[next(k for k,v in dict(self.model.named_modules()).items() if v == module)]
++            
++            # 参数内存
++            param_mem = sum(p.numel() * p.element_size() for p in module.parameters())
++            
++            # 前向内存峰值
++            if 'post_forward' in stats and 'pre_forward' in stats:
++                forward_mem = stats['post_forward'] - stats['pre_forward']
++            else:
++                forward_mem = 0
++                
++            # 反向内存峰值
++            if 'post_backward' in stats:
++                backward_mem = stats['post_backward'] - stats.get('post_forward', 0)
++            else:
++                backward_mem = 0
++                
++            results[module_name] = {
++                'parameters': param_mem,
++                'forward_peak': forward_mem,
++                'backward_peak': backward_mem
++            }
++        
++        self.remove_hooks()
++        return results
++
++# def print_memory_stats(stats):
++#     print("{:<30} {:<15} {:<15} {:<15}".format(
++#         "Layer", "Params (MB)", "Forward (MB)", "Backward (MB)"))
++#     print("-"*75)
++    
++#     for name, mem in stats.items():
++#         # 确保 name 是字符串，mem 的值是数字
++#         print("{:<30} {:<15.2f} {:<15.2f} {:<15.2f}".format(
++#             str(name),  # 强制转换为字符串
++#             float(mem['parameters'] / (1024**2)),
++#             float(mem['forward_peak'] / (1024**2)),
++#             float(mem['backward_peak'] / (1024**2))
++#         ))
++
++
++
++class BertSelfAttention(nn.Module):  #原SA
+     def __init__(self, config, is_cross_attention):
+         super().__init__()
+         self.config = config
+@@ -145,6 +576,8 @@ class BertSelfAttention(nn.Module):
+                 2 * config.max_position_embeddings - 1, self.attention_head_size
+             )
+         self.save_attention = False
++        # with open("log.txt", "a") as f:
++        #     f.write("_init_: "+str(torch.cuda.memory_allocated())+"\n")
+ 
+     def save_attn_gradients(self, attn_gradients):
+         self.attn_gradients = attn_gradients
+@@ -266,7 +699,6 @@ class BertSelfAttention(nn.Module):
+         context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
+         new_context_layer_shape = context_layer.size()[:-2] + (self.all_head_size,)
+         context_layer = context_layer.view(*new_context_layer_shape)
+-
+         outputs = (
+             (context_layer, attention_probs) if output_attentions else (context_layer,)
+         )
+@@ -289,13 +721,34 @@ class BertSelfOutput(nn.Module):
+         return hidden_states
+ 
+ 
++#修改了Attention层，如果是crossattention就用原来的，如果是selfattention就用nsa
+ class BertAttention(nn.Module):
+     def __init__(self, config, is_cross_attention=False):
+         super().__init__()
+-        self.self = BertSelfAttention(config, is_cross_attention)
++        self.num_attention_heads = config.num_attention_heads
++        self.attention_head_size = int(config.hidden_size / config.num_attention_heads)
++        self.all_head_size = self.num_attention_heads * self.attention_head_size
++        self.is_cross_attention = is_cross_attention
++        if (is_cross_attention):
++            self.self = BertSelfAttention(config, is_cross_attention)
++        else:
++            # (1) 512 32 16 64 16 (2)
++            self.self = SparseAttention(
++                dim = config.hidden_size,
++                dim_head = self.attention_head_size,
++                heads = self.num_attention_heads,
++                sliding_window_size = getattr(config, 'sliding_window_size', 32),
++                compress_block_size = getattr(config, 'compress_block_size',8 ),
++                compress_block_sliding_stride = getattr(config, 'compress_block_sliding_stride', 8),
++                selection_block_size = getattr(config, 'selection_block_size', 16),
++                num_selected_blocks = getattr(config, 'num_selected_blocks', 4),
++                causal = True,
++                use_triton_kernel = True
++        )
+         self.output = BertSelfOutput(config)
+         self.pruned_heads = set()
+ 
++
+     def prune_heads(self, heads):
+         if len(heads) == 0:
+             return
+@@ -329,20 +782,44 @@ class BertAttention(nn.Module):
+         past_key_value=None,
+         output_attentions=False,
+     ):
+-        self_outputs = self.self(
+-            hidden_states,
+-            attention_mask,
+-            head_mask,
+-            encoder_hidden_states,
+-            encoder_attention_mask,
+-            past_key_value,
+-            output_attentions,
+-        )
+-        attention_output = self.output(self_outputs[0], hidden_states)
+ 
++        if self.is_cross_attention:
++            self_outputs = self.self(
++                hidden_states,
++                attention_mask,
++                head_mask,
++                encoder_hidden_states,
++                encoder_attention_mask,
++                past_key_value,
++                output_attentions,
++            )
++        else:
++            # batch_size, seq_len, _ = hidden_states.shape
++            # sliding_window_flex_mask_obj = create_sliding_mask(
++            #     seq_len=seq_len,
++            #     window_size=self.self.sliding_window_size, # Get window size from SparseAttention config
++            #     causal=self.self.causal                 # Get causal flag from SparseAttention config
++            # )
++            # fine_selection_flex_mask_generator =create_fine_mask(
++            #     seq_len=seq_len,
++            #     fine_block_size=self.self.selection_block_size, # Get from SparseAttention config
++            #     causal=self.self.causal
++            # )
++            score_outputs,(cache_kv,_) = self.self(
++                hidden_states,
++                return_cache=True,
++                cache=past_key_value
++            )
++            if output_attentions:
++                self_outputs= (score_outputs,None,cache_kv)
++            else:
++                self_outputs= (score_outputs,cache_kv)
++        attention_output = self.output(self_outputs[0], hidden_states)
+         outputs = (attention_output,) + self_outputs[
+             1:
+         ]  # add attentions if we output them
++        # with open("log.txt", "a") as f:
++        #     f.write("forward: "+str(torch.cuda.memory_allocated())+"\n")
+         return outputs
+ 
+ 
+@@ -381,6 +858,7 @@ class BertLayer(nn.Module):
+         self.config = config
+         self.chunk_size_feed_forward = config.chunk_size_feed_forward
+         self.seq_len_dim = 1
++        self.attention_head_size = int(config.hidden_size / config.num_attention_heads)
+         self.attention = BertAttention(config)
+         self.layer_num = layer_num
+         if (
+@@ -414,6 +892,7 @@ class BertLayer(nn.Module):
+         self_attn_past_key_value = (
+             past_key_value[:2] if past_key_value is not None else None
+         )
++        #原先的注意力
+         self_attention_outputs = self.attention(
+             hidden_states,
+             attention_mask,
+@@ -421,6 +900,7 @@ class BertLayer(nn.Module):
+             output_attentions=output_attentions,
+             past_key_value=self_attn_past_key_value,
+         )
++
+         attention_output = self_attention_outputs[0]
+         outputs = self_attention_outputs[1:-1]
+ 
+@@ -672,6 +1152,18 @@ class BertPreTrainedModel(PreTrainedModel):
+             module.weight.data.fill_(1.0)
+         if isinstance(module, nn.Linear) and module.bias is not None:
+             module.bias.data.zero_()
++        if isinstance(module,SparseAttention):
++            module.k_intrablock_positions.data.zero_()
++            module.v_intrablock_positions.data.zero_()
++            module.compress_mem_kv.data.zero_()
++        if isinstance(module,nn.RMSNorm):
++            module.weight.data.fill_(1.0)
++        if isinstance(module,RotaryEmbedding):
++            module.freqs.data.fill_(1.0)
++    
++            
++
++
+ 
+ 
+ class BertModel(BertPreTrainedModel):
+@@ -694,7 +1186,90 @@ class BertModel(BertPreTrainedModel):
+ 
+         self.pooler = BertPooler(config) if add_pooling_layer else None
+ 
++        # Frame-Aware Q-Former核心组件
++        self.frame_aware_embedding = FrameAwareEmbedding(config)
++        self.instructblip_integration = InstructBLIPPretrainedIntegration(config)
++        self.visual_text_alignment = VisualTextAlignmentMechanism(config)
++        
++        # 帧感知查询嵌入
++        num_query_tokens = getattr(config, 'num_query_tokens', 32)
++        self.frame_aware_query = FrameAwareQueryEmbedding(config, num_query_tokens)
++        
++        # 多模态融合层
++        self.multimodal_fusion = nn.Sequential(
++            nn.Linear(config.hidden_size * 2, config.hidden_size),
++            nn.LayerNorm(config.hidden_size),
++            nn.ReLU(),
++            nn.Linear(config.hidden_size, config.hidden_size)
++        )
++        
++        # 预训练权重加载标志
++        self.instructblip_pretrained_loaded = False
++
+         self.init_weights()
++    
++    def load_instructblip_pretrained_weights(self, pretrained_path=None, device='cpu'):
++        """
++        加载InstructBLIP预训练权重
++        Args:
++            pretrained_path: 预训练权重路径
++            device: 加载设备
++        """
++        if self.instructblip_pretrained_loaded:
++            return
++            
++        try:
++            if pretrained_path is not None:
++                logger.info(f"Loading InstructBLIP pretrained weights from {pretrained_path}")
++                checkpoint = torch.load(pretrained_path, map_location=device)
++                
++                # 提取与当前模型匹配的权重
++                model_dict = self.state_dict()
++                pretrained_dict = {}
++                
++                for k, v in checkpoint.items():
++                    # 适配权重名称映射
++                    if k.startswith('bert.'):
++                        new_k = k[5:]  # 移除'bert.'前缀
++                    else:
++                        new_k = k
++                        
++                    if new_k in model_dict and model_dict[new_k].shape == v.shape:
++                        pretrained_dict[new_k] = v
++                
++                # 加载匹配的权重
++                model_dict.update(pretrained_dict)
++                self.load_state_dict(model_dict, strict=False)
++                
++                logger.info(f"Successfully loaded {len(pretrained_dict)} InstructBLIP pretrained parameters")
++            else:
++                # 使用默认的权重初始化策略
++                logger.info("Using default InstructBLIP-style initialization")
++                self._init_instructblip_style()
++                
++            self.instructblip_pretrained_loaded = True
++            
++        except Exception as e:
++            logger.warning(f"Failed to load InstructBLIP pretrained weights: {e}")
++            logger.info("Falling back to default initialization")
++            self._init_instructblip_style()
++    
++    def _init_instructblip_style(self):
++        """InstructBLIP风格的权重初始化"""
++        # 对关键组件进行特殊初始化
++        for module in [self.instructblip_integration, self.visual_text_alignment]:
++            for submodule in module.modules():
++                if isinstance(submodule, nn.Linear):
++                    # Xavier uniform初始化
++                    nn.init.xavier_uniform_(submodule.weight)
++                    if submodule.bias is not None:
++                        nn.init.constant_(submodule.bias, 0)
++                elif isinstance(submodule, nn.LayerNorm):
++                    nn.init.constant_(submodule.bias, 0)
++                    nn.init.constant_(submodule.weight, 1.0)
++        
++        # 温度参数初始化
++        nn.init.constant_(self.visual_text_alignment.temperature, 0.07)
+ 
+     def get_input_embeddings(self):
+         return self.embeddings.word_embeddings
+@@ -816,6 +1391,13 @@ class BertModel(BertPreTrainedModel):
+         output_hidden_states=None,
+         return_dict=None,
+         is_decoder=False,
++        # Frame-Aware Q-Former新增参数
++        frame_ids=None,
++        num_frames=None,
++        instruction_embeds=None,
++        visual_embeds=None,
++        enable_frame_aware=True,
++        enable_alignment=True,
+     ):
+         r"""
+         encoder_hidden_states  (:obj:`torch.FloatTensor` of shape :obj:`(batch_size, sequence_length, hidden_size)`, `optional`):
+@@ -875,6 +1457,93 @@ class BertModel(BertPreTrainedModel):
+         input_shape = embedding_output.size()[:-1]
+         batch_size, seq_length = input_shape
+         device = embedding_output.device
++        
++        # Frame-Aware Q-Former处理
++        frame_aware_outputs = {}
++        
++        # 1. 帧感知嵌入处理
++        if enable_frame_aware and visual_embeds is not None:
++            # 处理视觉嵌入的帧感知
++            frame_aware_visual = self.frame_aware_embedding(
++                visual_embeds, frame_ids=frame_ids, attention_mask=encoder_attention_mask
++            )
++            
++            # 如果是视频数据，更新encoder_hidden_states
++            if num_frames is not None and num_frames > 1:
++                if isinstance(encoder_hidden_states, torch.Tensor):
++                    # 重新组织为帧序列格式，添加维度检查
++                    b, total_seq, dim = encoder_hidden_states.shape
++                    if total_seq % num_frames == 0:
++                        seq_per_frame = total_seq // num_frames
++                        encoder_hidden_states = encoder_hidden_states.view(b, num_frames, seq_per_frame, dim)
++                        
++                        # 应用帧感知处理
++                        frame_aware_output = self.frame_aware_embedding(
++                            encoder_hidden_states, frame_ids=frame_ids
++                        )
++                        
++                        # 重新flatten为原格式
++                        if frame_aware_output.dim() == 4:
++                            # 如果返回4维张量 (b, num_frames, seq_per_frame, dim)
++                            encoder_hidden_states = frame_aware_output.view(b, -1, frame_aware_output.shape[-1])
++                        else:
++                            # 如果返回3维张量，直接使用
++                            encoder_hidden_states = frame_aware_output
++                    else:
++                        # 如果维度不匹配，跳过帧感知处理以避免错误
++                        pass
++            
++            frame_aware_outputs['frame_aware_visual'] = frame_aware_visual
++        
++        # 2. InstructBLIP预训练集成
++        if instruction_embeds is not None:
++            embedding_output = self.instructblip_integration(
++                embedding_output, instruction_embeds=instruction_embeds
++            )
++            frame_aware_outputs['instructblip_enhanced'] = True
++        
++        # 3. 视觉文本对齐处理
++        if enable_alignment and visual_embeds is not None and query_embeds is not None:
++            # 提取文本嵌入（去除query部分）
++            query_len = query_embeds.shape[1] if query_embeds is not None else 0
++            if query_len > 0:
++                text_embeds = embedding_output[:, query_len:, :]  # 去除query tokens
++            else:
++                text_embeds = embedding_output
++            
++            # 准备视觉嵌入
++            if visual_embeds.dim() == 4:  # (batch, num_frames, seq_len, visual_dim)
++                b, nf, sl, visual_dim = visual_embeds.shape
++                visual_input = visual_embeds.view(b, nf * sl, visual_dim)
++            else:
++                visual_input = visual_embeds
++            
++            # 执行视觉文本对齐
++            alignment_outputs = self.visual_text_alignment(
++                visual_embeds=visual_input,
++                text_embeds=text_embeds,
++                attention_mask=attention_mask
++            )
++            
++            frame_aware_outputs.update(alignment_outputs)
++            
++            # 融合对齐后的特征
++            aligned_visual = alignment_outputs['aligned_visual']
++            aligned_text = alignment_outputs['aligned_text']
++            
++            # 多模态融合
++            if aligned_visual.shape[1] == aligned_text.shape[1]:
++                fused_features = torch.cat([aligned_visual, aligned_text], dim=-1)
++                fused_output = self.multimodal_fusion(fused_features)
++                
++                # 更新embedding_output的text部分
++                if query_len > 0:
++                    embedding_output = torch.cat([
++                        embedding_output[:, :query_len, :],  # 保持query tokens
++                        fused_output  # 融合后的文本特征
++                    ], dim=1)
++                else:
++                    embedding_output = fused_output
+ 
+         if attention_mask is None:
+             attention_mask = torch.ones(
+@@ -953,9 +1622,12 @@ class BertModel(BertPreTrainedModel):
+         )
+ 
+         if not return_dict:
+-            return (sequence_output, pooled_output) + encoder_outputs[1:]
++            outputs = (sequence_output, pooled_output) + encoder_outputs[1:]
++            if frame_aware_outputs:
++                outputs = outputs + (frame_aware_outputs,)
++            return outputs
+ 
+-        return BaseModelOutputWithPoolingAndCrossAttentions(
++        model_outputs = BaseModelOutputWithPoolingAndCrossAttentions(
+             last_hidden_state=sequence_output,
+             pooler_output=pooled_output,
+             past_key_values=encoder_outputs.past_key_values,
+@@ -963,6 +1635,12 @@ class BertModel(BertPreTrainedModel):
+             attentions=encoder_outputs.attentions,
+             cross_attentions=encoder_outputs.cross_attentions,
+         )
++        
++        # 添加Frame-Aware输出
++        if frame_aware_outputs:
++            model_outputs.frame_aware_outputs = frame_aware_outputs
++            
++        return model_outputs
+ 
+ 
+ class BertLMHeadModel(BertPreTrainedModel):
+@@ -977,6 +1655,15 @@ class BertLMHeadModel(BertPreTrainedModel):
+         self.cls = BertOnlyMLMHead(config)
+ 
+         self.init_weights()
++    
++    def load_instructblip_pretrained_weights(self, pretrained_path=None, device='cpu'):
++        """
++        加载InstructBLIP预训练权重 - 委托给内部的bert模型
++        Args:
++            pretrained_path: 预训练权重路径
++            device: 加载设备
++        """
++        return self.bert.load_instructblip_pretrained_weights(pretrained_path, device)
+ 
+     def get_output_embeddings(self):
+         return self.cls.predictions.decoder
+@@ -1035,6 +1722,7 @@ class BertLMHeadModel(BertPreTrainedModel):
+             >>> outputs = model(**inputs)
+             >>> prediction_logits = outputs.logits
+         """
++        #print(f"bert的参数{self.bert.named_parameters()}-------------------")
+         return_dict = (
+             return_dict if return_dict is not None else self.config.use_return_dict
+         )
+diff --git a/lavis/models/blip2_models/blip2.py b/lavis/models/blip2_models/blip2.py
+index b235089..777892f 100755
+--- a/lavis/models/blip2_models/blip2.py
++++ b/lavis/models/blip2_models/blip2.py
+@@ -23,6 +23,7 @@ from lavis.models.base_model import BaseModel
+ from lavis.models.blip2_models.Qformer import BertConfig, BertLMHeadModel, BertSelfAttention, BertAttention, BertLayer, BertModel, BertEncoder
+ from lavis.models.eva_vit import create_eva_vit_g
+ from lavis.models.clip_vit import create_clip_vit_L
++from lavis.models.blip2_models.my_nsa import SparseAttention
+ from transformers import BertTokenizer
+ import math
+ from transformers.modeling_utils import (
+@@ -42,7 +43,8 @@ from transformers.modeling_outputs import (
+     SequenceClassifierOutput,
+     TokenClassifierOutput,
+ )
+-
++from safetensors.torch import load_file
++#原MBSelfAttention
+ class MBBertSelfAttention(BertSelfAttention):
+     def forward(
+         self,
+@@ -73,7 +75,7 @@ class MBBertSelfAttention(BertSelfAttention):
+             k = self.key(hidden_states)
+             v = self.value(hidden_states)
+             if hasattr(self, 'query_memory_bank'):
+-                B, T, N, C = self.query_memory_bank.shape
++                B, T, N, C = self.query_memory_bank.shape # N为32
+                 query_memory_bank = self.query_memory_bank.view(B, -1, C) #[B, T*32, C]
+                 query_memory_bank_k = torch.cat([self.key(query_memory_bank), k], dim=1) #[B, (T+1)*32, C]
+                 query_memory_bank_v = torch.cat([self.value(query_memory_bank), v], dim=1) #[B, (T+1)*32, C]
+@@ -156,7 +158,7 @@ class MBBertSelfAttention(BertSelfAttention):
+         context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
+         new_context_layer_shape = context_layer.size()[:-2] + (self.all_head_size,)
+         context_layer = context_layer.view(*new_context_layer_shape)
+-
++        #print(f"Context_layer输出：{context_layer.shape}------------------------------------------------")
+         outputs = (
+             (context_layer, attention_probs) if output_attentions else (context_layer,)
+         )
+@@ -185,10 +187,121 @@ class MBBertSelfAttention(BertSelfAttention):
+ 
+         return outputs
+ 
++#新的MBSelfAttention
++'''
++class MBBertSelfAttention(BertSelfAttention):
++    def forward(
++        self,
++        hidden_states,
++        attention_mask=None,
++        head_mask=None,
++        encoder_hidden_states=None,
++        encoder_attention_mask=None,
++        past_key_value=None,
++        output_attentions=False,
++    ):
++
++        # If this is instantiated as a cross-attention module, the keys
++        # and values come from an encoder; the attention mask needs to be
++        # such that the encoder's padding tokens are not attended to.
++        is_cross_attention = encoder_hidden_states is not None
++        attention_probs=None
++        past_key_value=None
++        if is_cross_attention:
++            key_layer = self.transpose_for_scores(self.key(encoder_hidden_states))
++            value_layer = self.transpose_for_scores(self.value(encoder_hidden_states))
++            attention_mask = encoder_attention_mask
++            mixed_query_layer = self.query(hidden_states)
++
++            query_layer = self.transpose_for_scores(mixed_query_layer)
++
++            past_key_value = (key_layer, value_layer)
++
++            # Take the dot product between "query" and "key" to get the raw attention scores.
++            attention_scores = torch.matmul(query_layer, key_layer.transpose(-1, -2))
++            #位置编码
++            if (
++                self.position_embedding_type == "relative_key"
++                or self.position_embedding_type == "relative_key_query"
++            ):
++                seq_length = hidden_states.size()[1]
++                position_ids_l = torch.arange(
++                    seq_length, dtype=torch.long, device=hidden_states.device
++                ).view(-1, 1)
++                position_ids_r = torch.arange(
++                    seq_length, dtype=torch.long, device=hidden_states.device
++                ).view(1, -1)
++                distance = position_ids_l - position_ids_r
++                positional_embedding = self.distance_embedding(
++                    distance + self.max_position_embeddings - 1
++                )
++                positional_embedding = positional_embedding.to(
++                    dtype=query_layer.dtype
++                )  # fp16 compatibility
++
++                if self.position_embedding_type == "relative_key":
++                    relative_position_scores = torch.einsum(
++                        "bhld,lrd->bhlr", query_layer, positional_embedding
++                    )
++                    attention_scores = attention_scores + relative_position_scores
++                elif self.position_embedding_type == "relative_key_query":
++                    relative_position_scores_query = torch.einsum(
++                        "bhld,lrd->bhlr", query_layer, positional_embedding
++                    )
++                    relative_position_scores_key = torch.einsum(
++                        "bhrd,lrd->bhlr", key_layer, positional_embedding
++                    )
++                    attention_scores = (
++                        attention_scores
++                        + relative_position_scores_query
++                        + relative_position_scores_key
++                    )
++
++            attention_scores = attention_scores / math.sqrt(self.attention_head_size)
++            attention_probs = nn.Softmax(dim=-1)(attention_scores)
++
++            if is_cross_attention and self.save_attention:
++                self.save_attention_map(attention_probs)
++                attention_probs.register_hook(self.save_attn_gradients)
++            
++            # This is actually dropping out entire tokens to attend to, which might
++            # seem a bit unusual, but is taken from the original Transformer paper.
++            attention_probs_dropped = self.dropout(attention_probs)
++            # Mask heads if we want to
++            if head_mask is not None:
++                attention_probs_dropped = attention_probs_dropped * head_mask
++
++            context_layer = torch.matmul(attention_probs_dropped, value_layer)
++            context_layer = context_layer.permute(0, 2, 1, 3).contiguous()
++            new_context_layer_shape = context_layer.size()[:-2] + (self.all_head_size,)
++            context_layer = context_layer.view(*new_context_layer_shape)
++        else:
++            # if not is_cross_attention:
++            #     print("SparseAttention 输入检查:")
++            #     print("hidden_states - shape:", hidden_states.shape)
++            #     print("hidden_states - min/max:", hidden_states.min().item(), hidden_states.max().item())
++            #     print("hidden_states - NaN/Inf:", torch.isnan(hidden_states).any(), torch.isinf(hidden_states).any())
++            context_layer,(past_key_value,_)=self.sparse_self_attn(hidden_states,return_cache=True)
++            print("SparseAttention 输出检查:")
++            print("context_layer - shape:", context_layer.shape)
++            print("context_layer - min/max:", context_layer.min().item(), context_layer.max().item())
++            print("context_layer - NaN/Inf:", torch.isnan(context_layer).any(), torch.isinf(context_layer).any())
++
++        #print(f"Context_layer输出：{context_layer.shape}------------------------------------------------")
++        #print(f"是否output_attentions:{output_attentions}------------------------------------------------")
++        outputs = (
++            (context_layer, attention_probs) if output_attentions else (context_layer,)
++        )
++
++        outputs = outputs + (past_key_value,)
++
++        return outputs
++'''
++
+ class Blip2Base(BaseModel):
+     @classmethod
+     def init_tokenizer(cls, truncation_side="right"):
+-        tokenizer = BertTokenizer.from_pretrained("bert-base-uncased", truncation_side=truncation_side)
++        tokenizer = BertTokenizer.from_pretrained("/mnt/SSD_4TB/zechuan/bert-base-uncased", truncation_side=truncation_side)
+         tokenizer.add_special_tokens({"bos_token": "[DEC]"})
+         return tokenizer
+ 
+@@ -214,7 +327,21 @@ class Blip2Base(BaseModel):
+         Qformer = BertLMHeadModel.from_pretrained(
+             "bert-base-uncased", config=encoder_config
+         )
++        # safetensors_path = "/home/zechuan/.cache/huggingface/hub/models--bert-base-uncased/snapshots/86b5e0934494bd15c9632b12f734a8a67f723594/model.safetensors" # 替换成你的文件路径
++        # # # 2. 加载 safetensors 文件到字典
++        # pretrained_state_dict = load_file(safetensors_path)
++        # q_state_dict= Qformer.state_dict()
++        # for name, param in q_state_dict.items():
++        #     if ("encoder.layer.0.attention.self.query.weight" in name):
++        #         print(f"找到参数名称：{name}")
++        #         print(f"最大值：{param.max().item()}")
++        # for name, param in pretrained_state_dict.items():
++        #     if ("encoder.layer.0.attention.self.query.weight" in name):
++        #         print(f"找到参数名称：{name}")
++        #         print(f"最大值：{param.max().item()}")
++        # raise Exception("检查参数")
+         Qformer.bert = apply_memory_bank(Qformer.bert, memory_bank_length, num_frames)
++        #Qformer.bert.init_weights()
+         query_tokens = nn.Parameter(
+             torch.zeros(1, num_query_token, encoder_config.hidden_size)
+         )
+@@ -398,9 +525,17 @@ def apply_memory_bank(model, memory_bank_length, num_frames):
+                 module.__class__ = MBBertSelfAttention
+                 module.memory_bank_length = memory_bank_length
+                 module.num_frames = num_frames
+-    logging.info(str(model))
++    #logging.info(str(model))
++    return model
++def apply_sparse_attentionOld(model):
++    for module in model.modules():
++        if isinstance(module,SparseAttention):
++            for name, param in module.named_parameters():
++                if ("k_intrablock_positions" in name) or ("v_intrablock_positions" in name) or ("compress_mem_kv" in name):
++                    with open("log_param.txt", 'a',encoding="utf-8") as f:
++                        f.write(f"找到参数名称：{name}\n")
++                    param.data.zero_()
+     return model
+-
+ 
+ def disabled_train(self, mode=True):
+     """Overwrite model.train with this function to make sure train/eval mode
+diff --git a/lavis/models/blip2_models/blip2_vicuna_instruct.py b/lavis/models/blip2_models/blip2_vicuna_instruct.py
+old mode 100755
+new mode 100644
+index ffd0856..43d3f26
+--- a/lavis/models/blip2_models/blip2_vicuna_instruct.py
++++ b/lavis/models/blip2_models/blip2_vicuna_instruct.py
+@@ -13,7 +13,7 @@ import transformers
+ 
+ from lavis.common.registry import registry
+ from lavis.models.blip2_models.blip2 import Blip2Base, disabled_train, memory_bank_compress
+-
++from lavis.models.blip2_models.my_nsa import SparseAttention
+ 
+ @registry.register_model("blip2_vicuna_instruct_malmm")
+ class Blip2VicunaInstruct_MALMM(Blip2Base):
+@@ -62,6 +62,9 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+         self.Qformer, self.query_tokens = self.init_Qformer(
+             num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length, num_frames=num_frames,
+         )
++        
++        # 加载InstructBLIP预训练权重用于Frame-Aware Q-Former
++        # self.Qformer.load_instructblip_pretrained_weights()
+ 
+         if not qformer_text_input:
+             self.Qformer.bert.embeddings.word_embeddings = None
+@@ -106,7 +109,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+ 
+         self.qformer_text_input = qformer_text_input
+         self.num_query_token = num_query_token
+-        self.memory_bank_length = memory_bank_length
++        self.memory_bank_length = memory_bank_length #代表存储帧的长度
+         self.use_memory_bank = True if memory_bank_length > 0 else False
+         self.num_frames = num_frames
+         self.visual_memory_bank = None
+@@ -148,16 +151,16 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+         is_video = False
+         if image.dim() == 5:
+             is_video = True
+-            B, C, T, H, W = image.shape
++            B, C, T, H, W = image.shape#初始图像序列形状
+ 
+-        if self.qformer_text_input:
++        if self.qformer_text_input:#用于判断输入包不包含text
+             if is_video:
+                 text_input = [text for text in samples["text_input"] for _ in range(T)]
+             else:
+                 text_input = samples["text_input"]
+ 
+             if self.use_memory_bank:
+-                query_tokens = self.query_tokens.expand(B, -1, -1) # [B, 32, C]
++                query_tokens = self.query_tokens.expand(B, -1, -1) # [B, 32, C] #把 [1,32,C] 复制成 [B,32,C]
+                 text_Qformer = self.tokenizer(
+                     samples["text_input"], # [B]
+                     padding='longest',
+@@ -180,22 +183,39 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                     if t == 0:
+                         encoder_hidden_states = image_embeds # [B, 1, N, C]
+                         self.size_constant = torch.ones(B, 1, N).to(image_embeds.device) # [B, 1, N]
++                        # 为第一帧设置attention mask
++                        combined_image_atts = image_atts  # [B, N]
+                     else:
+                         encoder_hidden_states = torch.cat([self.visual_memory_bank, image_embeds], dim=1) # [B, (t+1), N, C]
+-
++                        # 为多帧连接attention mask
++                        prev_atts = torch.ones((B, self.visual_memory_bank.size(1) * N), dtype=torch.long).to(image.device)
++                        combined_image_atts = torch.cat([prev_atts, image_atts], dim=1)  # [B, (t+1)*N]
++
++                    # Frame-Aware Q-Former调用
++                    # 确定当前帧数和frame_ids
++                    current_frames = 1 if t == 0 else self.visual_memory_bank.size(1) + 1
++                    frame_ids = torch.arange(current_frames, device=image.device).unsqueeze(0).expand(B, -1)
++                    visual_embeds_for_frame_aware = image_embeds if t == 0 else torch.cat([self.visual_memory_bank, image_embeds], dim=1)
++                    
+                     query_output = self.Qformer.bert(
+                         text_Qformer.input_ids,
+                         attention_mask=Qformer_atts,
+                         query_embeds=query_tokens,
+                         encoder_hidden_states=encoder_hidden_states.view(B, -1, C),
+-                        encoder_attention_mask=image_atts,
++                        encoder_attention_mask=combined_image_atts,
+                         return_dict=True,
++                        # Frame-Aware参数
++                        frame_ids=frame_ids,
++                        num_frames=current_frames,
++                        visual_embeds=visual_embeds_for_frame_aware,
++                        enable_frame_aware=True,
++                        enable_alignment=True,
+                     )
+ 
+                     # If it is the first frame, initialize the visual_memory_bank as the embedding of the first frame
+                     # If not, concatenate the visual_memory_bank with the current frame embedding and update the compression_size
+                     if t == 0:
+-                        self.visual_memory_bank = image_embeds.detach()  # [B, 1, N, C]
++                        self.visual_memory_bank = image_embeds.detach()  # [B, 1, N, C] 用于存储上一时刻的特征
+                         self.compression_size = self.size_constant  # [B, 1, N]
+                     else:
+                         self.visual_memory_bank = torch.cat([self.visual_memory_bank, image_embeds.detach()], dim=1)  # [B, t+1, N, C]
+@@ -225,6 +245,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 with self.maybe_autocast():
+                     image_embeds = self.ln_vision(self.visual_encoder(image)) #[B * T, 256+1, 1408]
+                 image_atts = torch.ones(image_embeds.size()[:-1], dtype=torch.long).to(image.device)
++                # Frame-Aware Q-Former调用（非Memory Bank模式）
+                 query_output = self.Qformer.bert(
+                     text_Qformer.input_ids,
+                     attention_mask=Qformer_atts,
+@@ -232,6 +253,12 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                     encoder_hidden_states=image_embeds,
+                     encoder_attention_mask=image_atts,
+                     return_dict=True,
++                    # Frame-Aware参数
++                    frame_ids=torch.arange(T, device=image.device).unsqueeze(0).expand(B, -1) if is_video else None,
++                    num_frames=T if is_video else 1,
++                    visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
++                    enable_frame_aware=is_video,
++                    enable_alignment=True,
+                 )
+         else:
+             if is_video:
+@@ -240,13 +267,20 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 image_embeds = self.ln_vision(self.visual_encoder(image)) #[B * T, 256+1, 1408]
+             image_atts = torch.ones(image_embeds.size()[:-1], dtype=torch.long).to(image.device)
+             query_tokens = self.query_tokens.expand(B * T, -1, -1)
++            # Frame-Aware Q-Former调用（无文本输入模式）
+             query_output = self.Qformer.bert(
+                 query_embeds=query_tokens,
+                 encoder_hidden_states=image_embeds,
+                 encoder_attention_mask=image_atts,
+                 return_dict=True,
++                # Frame-Aware参数
++                frame_ids=torch.arange(T, device=image.device).unsqueeze(0).expand(B, -1) if is_video else None,
++                num_frames=T if is_video else 1,
++                visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
++                enable_frame_aware=is_video,
++                enable_alignment=False,  # 无文本时不进行对齐
+             )
+-
++        #--------------------------------------后面是llm的输出过程，可以不管
+         inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
+         if is_video:
+             inputs_llm = inputs_llm.reshape(B, -1, inputs_llm.shape[-1])
+@@ -390,6 +424,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                         self.visual_memory_bank = torch.cat([self.visual_memory_bank, image_embeds], dim=1)  # [B, t+1, N, C]
+                         self.compression_size = torch.cat([self.compression_size, self.size_constant], dim=1)  # [B, t+1, N]
+ 
++                    # Frame-Aware Q-Former调用（Generate模式 - Memory Bank）
+                     query_output = self.Qformer.bert(
+                         text_Qformer.input_ids,
+                         attention_mask=Qformer_atts,
+@@ -397,6 +432,12 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                         encoder_hidden_states=self.visual_memory_bank.view(B, -1, C),
+                         encoder_attention_mask=image_atts,
+                         return_dict=True,
++                        # Frame-Aware参数
++                        frame_ids=torch.arange(self.visual_memory_bank.size(1), device=image.device).unsqueeze(0).expand(B, -1),
++                        num_frames=self.visual_memory_bank.size(1),
++                        visual_embeds=self.visual_memory_bank,
++                        enable_frame_aware=True,
++                        enable_alignment=True,
+                     )
+                     last_hidden_state = query_output.last_hidden_state
+ 
+@@ -424,6 +465,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 with self.maybe_autocast():
+                     image_embeds = self.ln_vision(self.visual_encoder(image)) #[B * T, 256+1, 1408]
+                 image_atts = torch.ones(image_embeds.size()[:-1], dtype=torch.long).to(image.device)
++                # Frame-Aware Q-Former调用（Generate模式 - 非Memory Bank）
+                 query_output = self.Qformer.bert(
+                     text_Qformer.input_ids,
+                     attention_mask=Qformer_atts,
+@@ -431,6 +473,12 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                     encoder_hidden_states=image_embeds,
+                     encoder_attention_mask=image_atts,
+                     return_dict=True,
++                    # Frame-Aware参数
++                    frame_ids=torch.arange(T, device=image.device).unsqueeze(0).expand(B, -1) if is_video else None,
++                    num_frames=T if is_video else 1,
++                    visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
++                    enable_frame_aware=is_video,
++                    enable_alignment=True,
+                 )
+         else:
+             if is_video:
+@@ -439,11 +487,18 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 image_embeds = self.ln_vision(self.visual_encoder(image)) #[B * T, 256+1, 1408]
+             image_atts = torch.ones(image_embeds.size()[:-1], dtype=torch.long).to(image.device)
+             query_tokens = self.query_tokens.expand(B * T, -1, -1)
++            # Frame-Aware Q-Former调用（Generate模式 - 无文本输入）
+             query_output = self.Qformer.bert(
+                 query_embeds=query_tokens,
+                 encoder_hidden_states=image_embeds,
+                 encoder_attention_mask=image_atts,
+                 return_dict=True,
++                # Frame-Aware参数
++                frame_ids=torch.arange(T, device=image.device).unsqueeze(0).expand(B, -1) if is_video else None,
++                num_frames=T if is_video else 1,
++                visual_embeds=image_embeds.view(B, T, -1, image_embeds.size(-1)) if is_video else image_embeds.unsqueeze(1),
++                enable_frame_aware=is_video,
++                enable_alignment=False,  # 无文本时不进行对齐
+             )
+ 
+         inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
+@@ -475,6 +530,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 repetition_penalty=repetition_penalty,
+                 length_penalty=length_penalty,
+                 num_return_sequences=num_captions,
++                max_new_tokens=max_length, 
+             )
+ 
+         outputs[outputs < 2] = 2 # convert output id -1/0/1 to 2 (eos_token_id)
+@@ -807,6 +863,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+         use_grad_checkpoint = cfg.get("use_grad_checkpoint", False)
+         vit_precision = cfg.get("vit_precision", "fp16")
+         freeze_vit = cfg.get("freeze_vit", True)
++        use_flash_attention = cfg.get("use_flash_attention", False)
+ 
+         prompt = cfg.get("prompt", "")
+         max_txt_len = cfg.get("max_txt_len", 128)
+@@ -835,11 +892,38 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+             max_num_frames=max_num_frames,
+         )
+ 
+-        # if qformer_text_input:
+-        #     # Hard-coded to load from BLIP-2 stage-1 pre-trained model (not ideal)
+-        #     model.load_from_pretrained(
+-        #         url_or_filename="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained.pth"
+-        #     )
++        # 如果启用了Flash Attention，将参数传递给LLM模型
++        if use_flash_attention:
++            import logging
++            logger = logging.getLogger(__name__)
++            
++            # 检查是否有Flash Attention库
++            try:
++                import flash_attn
++                has_flash_attn = True
++                logger.info("在初始化模型时检测到Flash Attention库")
++            except ImportError:
++                has_flash_attn = False
++                logger.warning("未检测到Flash Attention库，Flash Attention配置将被忽略")
++            
++            if has_flash_attn:
++                # 确保配置对象有use_flash_attention属性
++                if hasattr(model.llm_model.config, "use_flash_attention"):
++                    model.llm_model.config.use_flash_attention = True
++                    logger.info("为LLM模型配置启用Flash Attention")
++                
++                # 为所有注意力模块启用Flash Attention
++                count = 0
++                for name, module in model.llm_model.named_modules():
++                    if "self_attn" in name:
++                        if hasattr(module, "use_flash_attention"):
++                            module.use_flash_attention = True
++                            count += 1
++                
++                if count > 0:
++                    logger.info(f"Flash Attention已为{count}个注意力模块启用")
++                else:
++                    logger.warning("未找到可应用Flash Attention的注意力模块")
+ 
+         model.load_checkpoint_from_config(cfg)
+ 
+diff --git a/lavis/models/blip2_models/modeling_llama.py b/lavis/models/blip2_models/modeling_llama.py
+index 21bac94..e0a1b12 100755
+--- a/lavis/models/blip2_models/modeling_llama.py
++++ b/lavis/models/blip2_models/modeling_llama.py
+@@ -34,8 +34,18 @@ from transformers.models.llama.configuration_llama import LlamaConfig
+ 
+ import pdb
+ 
++# 先定义logger
+ logger = logging.get_logger(__name__)
+ 
++# 添加Flash Attention导入
++try:
++    from flash_attn import flash_attn_func
++    FLASH_ATTENTION_AVAILABLE = False  # 强制禁用Flash Attention
++    logger.info("Flash Attention已被强制禁用")
++except ImportError:
++    FLASH_ATTENTION_AVAILABLE = False
++    logger.info("Flash Attention未安装，将使用标准注意力机制")
++
+ _CONFIG_FOR_DOC = "LlamaConfig"
+ 
+ 
+@@ -168,6 +178,7 @@ class LlamaAttention(nn.Module):
+         self.num_heads = config.num_attention_heads
+         self.head_dim = self.hidden_size // self.num_heads
+         self.max_position_embeddings = config.max_position_embeddings
++        self.use_flash_attention = False  # 强制禁用Flash Attention
+ 
+         if (self.head_dim * self.num_heads) != self.hidden_size:
+             raise ValueError(
+@@ -212,34 +223,49 @@ class LlamaAttention(nn.Module):
+ 
+         past_key_value = (key_states, value_states) if use_cache else None
+ 
+-        attn_weights = torch.matmul(query_states, key_states.transpose(2, 3)) / math.sqrt(self.head_dim)
+-
+-        if attn_weights.size() != (bsz, self.num_heads, q_len, kv_seq_len):
+-            raise ValueError(
+-                f"Attention weights should be of size {(bsz * self.num_heads, q_len, kv_seq_len)}, but is"
+-                f" {attn_weights.size()}"
+-            )
++        # 使用Flash Attention（如果可用且启用）
++        if self.use_flash_attention and FLASH_ATTENTION_AVAILABLE and attention_mask is None:
++            # Flash Attention需要输入形状为 [batch, seqlen, num_heads, head_dim]
++            q = query_states.transpose(1, 2)  # [bsz, q_len, nh, hd]
++            k = key_states.transpose(1, 2)    # [bsz, kv_seq_len, nh, hd]
++            v = value_states.transpose(1, 2)  # [bsz, kv_seq_len, nh, hd]
++            
++            # 使用Flash Attention
++            attn_output = flash_attn_func(q, k, v, causal=True)  # [bsz, q_len, nh, hd]
++            
++            # 重塑输出
++            attn_output = attn_output.reshape(bsz, q_len, self.hidden_size)
++            attn_weights = None  # Flash Attention不返回注意力权重
++        else:
++            # 标准注意力机制
++            attn_weights = torch.matmul(query_states, key_states.transpose(2, 3)) / math.sqrt(self.head_dim)
+ 
+-        if attention_mask is not None:
+-            if attention_mask.size() != (bsz, 1, q_len, kv_seq_len):
++            if attn_weights.size() != (bsz, self.num_heads, q_len, kv_seq_len):
+                 raise ValueError(
+-                    f"Attention mask should be of size {(bsz, 1, q_len, kv_seq_len)}, but is {attention_mask.size()}"
++                    f"Attention weights should be of size {(bsz * self.num_heads, q_len, kv_seq_len)}, but is"
++                    f" {attn_weights.size()}"
+                 )
+-            attn_weights = attn_weights + attention_mask
+-            attn_weights = torch.max(attn_weights, torch.tensor(torch.finfo(attn_weights.dtype).min))
+ 
+-        # upcast attention to fp32
+-        attn_weights = nn.functional.softmax(attn_weights, dim=-1, dtype=torch.float32).to(query_states.dtype)
+-        attn_output = torch.matmul(attn_weights, value_states)
++            if attention_mask is not None:
++                if attention_mask.size() != (bsz, 1, q_len, kv_seq_len):
++                    raise ValueError(
++                        f"Attention mask should be of size {(bsz, 1, q_len, kv_seq_len)}, but is {attention_mask.size()}"
++                    )
++                attn_weights = attn_weights + attention_mask
++                attn_weights = torch.max(attn_weights, torch.tensor(torch.finfo(attn_weights.dtype).min))
+ 
+-        if attn_output.size() != (bsz, self.num_heads, q_len, self.head_dim):
+-            raise ValueError(
+-                f"`attn_output` should be of size {(bsz, self.num_heads, q_len, self.head_dim)}, but is"
+-                f" {attn_output.size()}"
+-            )
++            # upcast attention to fp32
++            attn_weights = nn.functional.softmax(attn_weights, dim=-1, dtype=torch.float32).to(query_states.dtype)
++            attn_output = torch.matmul(attn_weights, value_states)
++
++            if attn_output.size() != (bsz, self.num_heads, q_len, self.head_dim):
++                raise ValueError(
++                    f"`attn_output` should be of size {(bsz, self.num_heads, q_len, self.head_dim)}, but is"
++                    f" {attn_output.size()}"
++                )
+ 
+-        attn_output = attn_output.transpose(1, 2)
+-        attn_output = attn_output.reshape(bsz, q_len, self.hidden_size)
++            attn_output = attn_output.transpose(1, 2)
++            attn_output = attn_output.reshape(bsz, q_len, self.hidden_size)
+ 
+         attn_output = self.o_proj(attn_output)
+ 
+diff --git a/lavis/projects/malmm/cls_breakfast.yaml b/lavis/projects/malmm/cls_breakfast.yaml
+index 19df4b6..6fe6f8d 100755
+--- a/lavis/projects/malmm/cls_breakfast.yaml
++++ b/lavis/projects/malmm/cls_breakfast.yaml
+@@ -20,7 +20,7 @@ model:
+   num_query_token: 32
+ 
+   # path to Vicuna checkpoint
+-  llm_model: "llm/vicuna-7b"
++  llm_model: "/home/zechuan/huggingface/models--lmsys--vicuna-7b-v1.1/snapshots/694d39416b1744d939760f5257c4bb08b2fae400"
+ 
+   # generation configs
+   prompt: ""
+@@ -42,7 +42,7 @@ datasets:
+         eval:
+           name: "blip_caption"
+           prompt: ""
+-    num_frames: 10
++    num_frames: 100
+ 
+ run:
+   task: classification
+@@ -54,11 +54,11 @@ run:
+   warmup_steps: 1000
+   weight_decay: 0.05
+   max_epoch: 10
+-  batch_size_train: 16
+-  batch_size_eval: 16
++  batch_size_train: 1
++  batch_size_eval: 1
+   num_workers: 12
+   accum_grad_iters: 1
+-
++  # log_freq: 10
+   max_len: 20
+   min_len: 1
+   num_beams: 5
+diff --git a/lavis/projects/malmm/cls_coin.yaml b/lavis/projects/malmm/cls_coin.yaml
+index 47fbca7..41f928f 100755
+--- a/lavis/projects/malmm/cls_coin.yaml
++++ b/lavis/projects/malmm/cls_coin.yaml
+@@ -20,7 +20,7 @@ model:
+   num_query_token: 32
+ 
+   # path to Vicuna checkpoint
+-  llm_model: "llm/vicuna-7b"
++  llm_model: "/mnt/SSD_4TB/zechuan/huggingface/models--lmsys--vicuna-7b-v1.1/snapshots/694d39416b1744d939760f5257c4bb08b2fae400"
+ 
+   # generation configs
+   prompt: ""
+diff --git a/lavis/projects/malmm/cls_lvu.yaml b/lavis/projects/malmm/cls_lvu.yaml
+index 7aa768a..2dda1ab 100755
+--- a/lavis/projects/malmm/cls_lvu.yaml
++++ b/lavis/projects/malmm/cls_lvu.yaml
+@@ -20,7 +20,7 @@ model:
+   num_query_token: 32
+ 
+   # path to Vicuna checkpoint
+-  llm_model: "llm/vicuna-7b"
++  llm_model: "/home/zechuan/huggingface/models--lmsys--vicuna-7b-v1.1/snapshots/694d39416b1744d939760f5257c4bb08b2fae400"
+ 
+   # generation configs
+   prompt: ""
+@@ -57,8 +57,8 @@ run:
+   warmup_steps: 1000
+   weight_decay: 0.05
+   max_epoch: 10
+-  batch_size_train: 16
+-  batch_size_eval: 16
++  batch_size_train: 1
++  batch_size_eval: 1
+   num_workers: 12
+   accum_grad_iters: 1
+ 
+diff --git a/lavis/projects/malmm/qa_msvd.yaml b/lavis/projects/malmm/qa_msvd.yaml
+index 30b4295..6969726 100755
+--- a/lavis/projects/malmm/qa_msvd.yaml
++++ b/lavis/projects/malmm/qa_msvd.yaml
+@@ -20,7 +20,7 @@ model:
+   num_query_token: 32
+ 
+   # path to Vicuna checkpoint
+-  llm_model: "llm/vicuna-7b"
++  llm_model: "/home/zechuan/huggingface/models--lmsys--vicuna-7b-v1.1/snapshots/694d39416b1744d939760f5257c4bb08b2fae400"
+ 
+   # generation configs
+   prompt: ""
+diff --git a/lavis/runners/runner_base.py b/lavis/runners/runner_base.py
+index 3fc4e0a..8cf629c 100755
+--- a/lavis/runners/runner_base.py
++++ b/lavis/runners/runner_base.py
+@@ -10,6 +10,8 @@ import json
+ import logging
+ import os
+ import time
++import csv
++import psutil
+ from omegaconf import OmegaConf
+ from pathlib import Path
+ 
+@@ -34,7 +36,12 @@ from lavis.datasets.datasets.dataloader_utils import (
+ from torch.nn.parallel import DistributedDataParallel as DDP
+ from torch.utils.data import DataLoader, DistributedSampler
+ from torch.utils.data.dataset import ChainDataset
+-
++# logging.basicConfig(
++#     level=logging.INFO,  # 设置日志级别为 INFO
++#     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',  # 定义日志格式
++#     filename='app.log',  # 可选：将日志写入文件
++#     filemode='a'  # 可选：'a'为追加模式，'w'为覆盖模式
++# )
+ @registry.register_runner("runner_base")
+ class RunnerBase:
+     """
+@@ -61,10 +68,16 @@ class RunnerBase:
+         self._lr_sched = None
+ 
+         self.start_epoch = 0
++        self.last_eval_metrics = {}
++        self.last_train_metrics = {}  # 添加训练指标存储
+ 
+         # self.setup_seeds()
+         self.setup_output_dir()
+ 
++        # Prepare for CSV logging
++        self.epoch_metrics_log = []
++        self.metrics_csv_path = os.path.join(self.output_dir, "epoch_detailed_metrics.csv")
++
+     @property
+     def device(self):
+         if self._device is None:
+@@ -366,52 +379,55 @@ class RunnerBase:
+ 
+     def train(self):
+         start_time = time.time()
+-        best_agg_metric = [0 for i in range(len(self.valid_splits))]
++        best_agg_metric = 0
+         best_epoch = 0
+-        best_val_log = [{} for i in range(len(self.valid_splits))]
+ 
+         self.log_config()
+-
+-        # resume from checkpoint if specified
+-        if self.resume_ckpt_path is not None:
++        self.last_eval_metrics = {}
++        self.last_train_metrics = {}  # 添加训练指标存储
++        
++        # 如果指定了resume_ckpt_path，则加载checkpoint
++        if not self.evaluate_only and self.config.run_cfg.get("resume_ckpt_path", None) is not None:
+             self._load_checkpoint(self.resume_ckpt_path)
+ 
+         for cur_epoch in range(self.start_epoch, self.max_epoch):
+             # training phase
+             if not self.evaluate_only:
+-                logging.info("Start training")
++                logging.info("Start training epoch {}".format(cur_epoch))
++                epoch_start_time = time.time()
+                 train_stats = self.train_epoch(cur_epoch)
+-                self.log_stats(split_name="train", stats=train_stats)
+-                self._save_checkpoint(cur_epoch, is_best=False)
++                self.log_stats(stats=train_stats, split_name=self.train_splits[0])
++                
++                # 存储训练统计信息以便CSV记录
++                if is_main_process() and train_stats:
++                    self.last_train_metrics = {f'train_{k}': v for k, v in train_stats.items()}
+ 
+             # evaluation phase
+             if len(self.valid_splits) > 0:
+-                for i, split_name in enumerate(self.valid_splits):
+-                    logging.info("Evaluating on {}.".format(split_name))
++                logging.info("Evaluating on {} splits.".format(self.valid_splits))
+ 
++                for split_name in self.valid_splits:
++                    logging.info("Evaluating on split {}".format(split_name))
+                     val_log = self.eval_epoch(
+                         split_name=split_name, cur_epoch=cur_epoch
+                     )
+                     if val_log is not None:
+                         if is_main_process():
+-                            assert (
+-                                "agg_metrics" in val_log
+-                            ), "No agg_metrics found in validation log."
++                            assert isinstance(
++                                val_log, dict
++                            ), "eval_epoch must return a dictionary."
++                            # Store evaluation results for CSV logging
++                            self.last_eval_metrics.update({f'{split_name}_{k}': v for k, v in val_log.items()})
+ 
+                             agg_metrics = val_log["agg_metrics"]
+-                            if agg_metrics > best_agg_metric[i]:
+-                                best_agg_metric[i] = agg_metrics
+-                                for key, value in val_log.items():
+-                                    best_val_log[i][key + '_best'] = value
+-
+-                                if not self.evaluate_only and split_name == "val":
+-                                    best_epoch = cur_epoch
+-                                    self._save_checkpoint(cur_epoch, is_best=True)
+-
+-                            val_log.update({"best_epoch": best_epoch})
+-                            self.log_stats(val_log, split_name)
+-                            best_val_log[i].update({"best_epoch": best_epoch})
+-                            self.log_stats(best_val_log[i], split_name)
++                            if agg_metrics > best_agg_metric:
++                                best_epoch, best_agg_metric = cur_epoch, agg_metrics
++
++                                self._save_checkpoint(cur_epoch, is_best=True)
++                            else:
++                                self._save_checkpoint(cur_epoch, is_best=False)
++
++                            logging.info("Current best epoch: {}. Best metric: {}".format(best_epoch, best_agg_metric))
+             else:
+                 # if no validation split is provided, we just save the checkpoint at the end of each epoch.
+                 if not self.evaluate_only:
+@@ -420,26 +436,59 @@ class RunnerBase:
+             if self.evaluate_only:
+                 break
+ 
++            if is_main_process():
++                # Collect metrics at the end of the epoch (after training and potential eval)
++                self._collect_epoch_end_metrics(cur_epoch, epoch_start_time)
++                # Reset metrics for the next epoch collection
++                self.last_eval_metrics = {}
++                self.last_train_metrics = {}
++
++            if self.lr_scheduler is not None:
++                self.lr_scheduler.step(cur_epoch + 1, 0)
++
+             dist.barrier()
+ 
+-        # testing phase
+-        test_epoch = "best" if len(self.valid_splits) > 0 else cur_epoch
+-        self.evaluate(cur_epoch=test_epoch, skip_reload=self.evaluate_only)
++        # Test phase
++        if len(self.test_splits) > 0:
++            logging.info("Evaluating on test splits.")
++            for split_name in self.test_splits:
++                test_log = self.eval_epoch(split_name=split_name, cur_epoch="best")
++                if is_main_process() and test_log is not None:
++                    self.log_stats(stats=test_log, split_name=split_name)
+ 
+         total_time = time.time() - start_time
+         total_time_str = str(datetime.timedelta(seconds=int(total_time)))
+         logging.info("Training time {}".format(total_time_str))
+ 
++        # Save metrics to CSV at the very end
++        self._save_metrics_to_csv()
++
+     def evaluate(self, cur_epoch="best", skip_reload=False):
+-        test_logs = dict()
++        """
++        Evaluate the model on a given split.
+ 
+-        if len(self.test_splits) > 0:
+-            for split_name in self.test_splits:
+-                test_logs[split_name] = self.eval_epoch(
+-                    split_name=split_name, cur_epoch=cur_epoch, skip_reload=skip_reload
+-                )
++        Args:
++            cur_epoch (int): used to name the output json file. Default is "best".
++            skip_reload (bool): whether to skip reloading the best checkpoint.
++                Useful when calling from train() when the model is already in memory.
++
++        Returns:
++            Dict: dictionary containing the evaluation results.
++                The key is the name of the evaluation metric, and the value is the
++                corresponding value.
++        """
++        if len(self.valid_splits) == 0:
++            logging.info("No validation splits were specified for evaluation.")
++            return None
+ 
+-            return test_logs
++        eval_results = {}
++        for split_name in self.valid_splits:
++            eval_results.update(self.eval_epoch(split_name, cur_epoch, skip_reload))
++
++        # Optionally store the latest eval results if needed elsewhere immediately
++        # self.last_eval_metrics = eval_results # We are now updating this inside the train loop
++
++        return eval_results
+ 
+     def train_epoch(self, epoch):
+         # train
+@@ -644,7 +693,7 @@ class RunnerBase:
+         state_dict = checkpoint["model"]
+         self.unwrap_dist_model(self.model).load_state_dict(state_dict, strict=False)
+ 
+-        self.optimizer.load_state_dict(checkpoint["optimizer"])
++        # self.optimizer.load_state_dict(checkpoint["optimizer"])
+         if self.scaler and "scaler" in checkpoint:
+             self.scaler.load_state_dict(checkpoint["scaler"])
+ 
+@@ -662,5 +711,164 @@ class RunnerBase:
+ 
+     @main_process
+     def log_config(self):
+-        with open(os.path.join(self.output_dir, "log.txt"), "a") as f:
+-            f.write(json.dumps(self.config.to_dict(), indent=4) + "\n")
++        try:
++            logging.info("Training config:\n{}".format(OmegaConf.to_yaml(self.config)))
++        except ValueError:
++            # 如果config不是OmegaConf支持的格式，尝试其他方式输出
++            try:
++                if hasattr(self.config, 'to_dict'):
++                    config_dict = self.config.to_dict()
++                    logging.info("Training config:\n{}".format(json.dumps(config_dict, indent=4)))
++                else:
++                    logging.info("Training config:\n{}".format(str(self.config)))
++            except Exception as e:
++                logging.warning(f"无法记录配置信息: {e}")
++                logging.info("Training config: <配置无法显示>")
++
++    @main_process
++    def _collect_epoch_end_metrics(self, epoch, epoch_start_time):
++        """Collects various metrics at the end of an epoch."""
++        epoch_end_time = time.time()
++        epoch_duration_seconds = epoch_end_time - epoch_start_time
++
++        # --- Speed Metrics ---
++        throughput_samples_per_sec = 0
++        total_samples_epoch = 0
++        try:
++            # Attempt to get dataset length - may not work for IterableDatasets
++            if hasattr(self.train_loader, 'dataloader') and hasattr(self.train_loader.dataloader, 'dataset'):
++                 # This might be a ConcatDataset or ChainDataset tuple/list in some setups
++                 dataset = self.train_loader.dataloader.dataset
++                 if isinstance(dataset, (list, tuple)):
++                     # Sum lengths if possible, ignore DataPipelines without len
++                     total_samples_epoch = sum(len(d) for d in dataset if hasattr(d, '__len__'))
++                 elif hasattr(dataset, '__len__'):
++                     total_samples_epoch = len(dataset)
++                 # Note: This still might not be perfectly accurate for complex setups or partial epochs.
++                 # A more robust way is to accumulate batch sizes * world_size within train_epoch loop.
++            if epoch_duration_seconds > 0 and total_samples_epoch > 0:
++                throughput_samples_per_sec = total_samples_epoch / epoch_duration_seconds
++            else:
++                 logging.warning(f"Could not calculate throughput for epoch {epoch}. Duration: {epoch_duration_seconds:.2f}s, Samples: {total_samples_epoch}")
++        except Exception as e:
++            logging.warning(f"Could not determine dataset length for throughput calculation: {e}")
++
++
++        # --- Memory Metrics ---
++        ram_used_gb = 0
++        gpu_mem_allocated_gb = 0
++        gpu_mem_reserved_gb = 0
++        gpu_max_mem_allocated_gb = 0 # Track peak usage
++
++        try:
++            process = psutil.Process(os.getpid())
++            ram_used_gb = process.memory_info().rss / (1024 ** 3)  # RSS in GB
++        except Exception as e:
++            logging.warning(f"Could not get RAM usage: {e}")
++
++        if torch.cuda.is_available():
++            try:
++                # If you need peak memory *during the epoch*, you'd call reset_peak_memory_stats()
++                # at the start and max_memory_allocated() here.
++                # This captures memory usage *at the end* of the epoch.
++                gpu_mem_allocated_gb = torch.cuda.memory_allocated() / (1024 ** 3)
++                gpu_mem_reserved_gb = torch.cuda.memory_reserved() / (1024 ** 3)
++                # If peak tracking was enabled:
++                # gpu_max_mem_allocated_gb = torch.cuda.max_memory_allocated() / (1024 ** 3)
++                # Optional: Reset peak stats for the next epoch if tracking peak within epoch
++                # torch.cuda.reset_peak_memory_stats()
++            except Exception as e:
++                 logging.warning(f"Could not get GPU memory usage: {e}")
++
++        # --- Training Metrics ---
++        # 获取当前学习率
++        current_lr = 0.0
++        if self.lr_scheduler is not None and hasattr(self.lr_scheduler, 'get_last_lr'):
++            try:
++                current_lr = self.lr_scheduler.get_last_lr()[0]
++            except:
++                pass
++        elif self.optimizer is not None:
++            try:
++                current_lr = self.optimizer.param_groups[0]['lr']
++            except:
++                pass
++
++        # --- Accuracy Metrics (from evaluation) ---
++        # Assumes self.last_eval_metrics was populated by the evaluation phase in train()
++        accuracy_metrics = self.last_eval_metrics
++
++        # --- Training Metrics ---
++        train_metrics = getattr(self, 'last_train_metrics', {})
++
++        # --- Combine all metrics ---
++        current_epoch_data = {
++            "epoch": epoch,
++            "epoch_duration_sec": round(epoch_duration_seconds, 2),
++            "throughput_samples_per_sec": round(throughput_samples_per_sec, 2),
++            "learning_rate": round(current_lr, 8),
++            "ram_used_gb": round(ram_used_gb, 2),
++            "gpu_mem_allocated_gb": round(gpu_mem_allocated_gb, 2),
++            "gpu_mem_reserved_gb": round(gpu_mem_reserved_gb, 2),
++            # "gpu_max_mem_allocated_gb": round(gpu_max_mem_allocated_gb, 2), # Uncomment if tracking peak
++        }
++        
++        # Add training metrics with proper handling
++        for key, value in train_metrics.items():
++            # Ensure value is suitable for CSV (e.g., float or int)
++            if isinstance(value, torch.Tensor):
++                value = value.item() # Convert tensor to number
++            # Round numeric values for cleaner CSV
++            if isinstance(value, (int, float)):
++                if 'loss' in key.lower():
++                    value = round(value, 6)  # 损失值用6位小数
++                elif 'lr' in key.lower():
++                    value = round(value, 8)  # 学习率用8位小数
++                else:
++                    value = round(value, 4)  # 其他训练指标4位小数
++            current_epoch_data[key] = value
++        
++        # Add accuracy metrics with proper handling
++        for key, value in accuracy_metrics.items():
++             # Ensure value is suitable for CSV (e.g., float or int)
++             if isinstance(value, torch.Tensor):
++                 value = value.item() # Convert tensor to number
++             # Round numeric values for cleaner CSV
++             if isinstance(value, (int, float)):
++                 if 'top' in key.lower() or 'acc' in key.lower() or 'metric' in key.lower():
++                     value = round(value, 4)  # 4位小数精度用于准确率
++                 else:
++                     value = round(value, 6)  # 其他指标6位小数
++             current_epoch_data[key] = value
++
++        self.epoch_metrics_log.append(current_epoch_data)
++        
++        # 实时保存CSV文件（每个epoch后都保存）
++        self._save_metrics_to_csv()
++
++    @main_process
++    def _save_metrics_to_csv(self):
++        """Saves the collected epoch metrics to a CSV file."""
++        if not self.epoch_metrics_log:
++            logging.info("No epoch metrics data collected to save.")
++            return
++
++        try:
++            # Dynamically determine header from all collected keys
++            header = set()
++            for row_data in self.epoch_metrics_log:
++                header.update(row_data.keys())
++
++            # Ensure a consistent order, putting 'epoch' first
++            sorted_header = sorted(list(header), key=lambda x: (x != 'epoch', x))
++
++            with open(self.metrics_csv_path, 'w', newline='') as csvfile:
++                writer = csv.DictWriter(csvfile, fieldnames=sorted_header)
++                writer.writeheader()
++                writer.writerows(self.epoch_metrics_log)
++            logging.info(f"Epoch metrics successfully saved to {self.metrics_csv_path}")
++
++        except IOError as e:
++            logging.error(f"Error writing metrics to CSV file {self.metrics_csv_path}: {e}")
++        except Exception as e:
++            logging.error(f"An unexpected error occurred while saving metrics to CSV: {e}")
+diff --git a/lavis/tasks/base_task.py b/lavis/tasks/base_task.py
+index dba43b8..57e23b7 100755
+--- a/lavis/tasks/base_task.py
++++ b/lavis/tasks/base_task.py
+@@ -186,6 +186,13 @@ class BaseTask:
+         metric_logger = MetricLogger(delimiter="  ")
+         metric_logger.add_meter("lr", SmoothedValue(window_size=1, fmt="{value:.6f}"))
+         metric_logger.add_meter("loss", SmoothedValue(window_size=1, fmt="{value:.4f}"))
++        
++        # 添加性能监控
++        if cuda_enabled:
++            metric_logger.add_meter("gpu_mem_alloc", SmoothedValue(window_size=1, fmt="{value:.4f}GB"))
++            
++        # 记录每个batch的处理时间
++        metric_logger.add_meter("batch_time", SmoothedValue(window_size=10, fmt="{value:.4f}s"))
+ 
+         # if iter-based runner, schedule lr based on inner epoch.
+         logging.info(
+@@ -202,12 +209,20 @@ class BaseTask:
+             inner_epoch = start_iters // iters_per_epoch
+             header = header + "; inner epoch [{}]".format(inner_epoch)
+ 
++        if use_amp:
++            logging.info("Using automatic mixed precision training")
++        
++        batch_start_time = torch.cuda.Event(enable_timing=True)
++        batch_end_time = torch.cuda.Event(enable_timing=True)
++
+         for i in metric_logger.log_every(range(iters_per_epoch), log_freq, header):
+             # if using iter-based runner, we stop after iters_per_epoch iterations.
+             if i >= iters_per_epoch:
+                 break
+-            # if i >= 50:
+-            #     break
++                
++            if cuda_enabled:
++                batch_start_time.record()
++                
+             samples = next(data_loader)
+ 
+             samples = prepare_sample(samples, cuda_enabled=cuda_enabled)
+@@ -220,12 +235,13 @@ class BaseTask:
+             )
+ 
+             lr_scheduler.step(cur_epoch=inner_epoch, cur_step=i)
+-
++            
++            # 使用torch.cuda.amp进行混合精度训练
+             with torch.cuda.amp.autocast(enabled=use_amp):
+                 loss, loss_dict = self.train_step(model=model, samples=samples)
+-                loss /= accum_grad_iters #TODO: not affect loss_dict values for logging
+-
+-            # after_train_step()
++                loss = loss / accum_grad_iters  # 梯度累积
++            
++            # 使用scaler进行梯度缩放和回传
+             if use_amp:
+                 scaler.scale(loss).backward()
+             else:
+@@ -234,12 +250,27 @@ class BaseTask:
+             # update gradients every accum_grad_iters iterations
+             if (i + 1) % accum_grad_iters == 0:
+                 if use_amp:
++                    # unscale梯度以进行梯度裁剪(如果需要)
++                    # scaler.unscale_(optimizer)
++                    
++                    # 使用scaler更新权重
+                     scaler.step(optimizer)
+                     scaler.update()                     
+                 else:    
+                     optimizer.step()
+                 optimizer.zero_grad()
+ 
++            # 记录GPU内存使用情况
++            if cuda_enabled:
++                batch_end_time.record()
++                torch.cuda.synchronize()
++                batch_time = batch_start_time.elapsed_time(batch_end_time) / 1000.0  # 转换为秒
++                metric_logger.update(batch_time=batch_time)
++                
++                # 更新GPU内存使用
++                gpu_mem_alloc = torch.cuda.memory_allocated() / (1024 * 1024 * 1024)
++                metric_logger.update(gpu_mem_alloc=gpu_mem_alloc)
++
+             metric_logger.update(**loss_dict)
+             metric_logger.update(lr=optimizer.param_groups[0]["lr"])
+ 
+@@ -248,7 +279,7 @@ class BaseTask:
+         metric_logger.synchronize_between_processes()
+         logging.info("Averaged stats: " + str(metric_logger.global_avg()))
+         return {
+-            k: "{:.3f}".format(meter.global_avg)
++            k: "{:.5f}".format(meter.global_avg) if "loss" in k or k == "lr" else meter.global_avg
+             for k, meter in metric_logger.meters.items()
+         }
+ 
+diff --git a/run_scripts/breakfast/train.sh b/run_scripts/breakfast/train.sh
+index 533429e..5bfccfb 100755
+--- a/run_scripts/breakfast/train.sh
++++ b/run_scripts/breakfast/train.sh
+@@ -1,5 +1,5 @@
+-torchrun --nproc_per_node=4 \
+-    --master_port=34650 \
++torchrun --nproc_per_node=9 \
++    --master_port=34655 \
+     train.py \
+     --cfg-path lavis/projects/malmm/cls_breakfast.yaml \
+     --options \
+@@ -12,15 +12,36 @@ torchrun --nproc_per_node=4 \
+     model.freeze_vit True \
+     model.memory_bank_length 20 \
+     model.num_frames 100 \
++    model.use_flash_attention True \
++    model.tie_word_embeddings True \
++    model.reduce_unembed True \
+     run.init_lr 1e-4 \
+     run.max_epoch 20 \
+     run.num_beams 5 \
+-    run.batch_size_train 16 \
+-    run.batch_size_eval 16 \
+-    run.accum_grad_iters 1 \
+-    run.num_workers 12 \
++    run.batch_size_train 1 \
++    run.batch_size_eval 1 \
++    run.accum_grad_iters 8 \
++    run.num_workers 32 \
++    run.pin_memory True \
++    run.persistent_workers True \
++    run.prefetch_factor 8 \
+     run.seed 42 \
+     run.evaluate False \
+     run.report_metric True \
+-    run.prefix train
++    run.precision amp \
++    run.prefix train \
++    run.compile True \
++    run.cache_dir ./data_cache \
++    run.use_webdataset True \
++    run.preprocess_on_gpu True \
++    run.dataloader_drop_last True \
++    run.webdataset_shuffle_buffer 10000 \
++    run.shard_size 2000 \
++    run.preload_data True \
++    run.cache_mode "low_latency" \
++    run.non_blocking_transfer True \
++    run.use_webdataset_tar True \
++    run.webdataset_num_prepro_workers 16 \
++    run.webdataset_batch_size 16 \
++    run.webdataset_shardshuffle True
+     # run.resume_ckpt_path
+diff --git a/run_scripts/coin/train.sh b/run_scripts/coin/train.sh
+index 5bc08a3..875e49b 100755
+--- a/run_scripts/coin/train.sh
++++ b/run_scripts/coin/train.sh
+@@ -1,4 +1,4 @@
+-torchrun --nproc_per_node=4 \
++torchrun --nproc_per_node=3 \
+     --master_port=34651 \
+     train.py \
+     --cfg-path lavis/projects/malmm/cls_coin.yaml \
+@@ -15,8 +15,8 @@ torchrun --nproc_per_node=4 \
+     run.init_lr 1e-4 \
+     run.max_epoch 20 \
+     run.num_beams 5 \
+-    run.batch_size_train 16 \
+-    run.batch_size_eval 16 \
++    run.batch_size_train 1 \
++    run.batch_size_eval 1 \
+     run.accum_grad_iters 1 \
+     run.num_workers 12 \
+     run.seed 42 \
+diff --git a/run_scripts/lvu/train.sh b/run_scripts/lvu/train.sh
+index 27c5f84..b97deae 100755
+--- a/run_scripts/lvu/train.sh
++++ b/run_scripts/lvu/train.sh
+@@ -1,7 +1,14 @@
++# 创建数据缓存目录
++mkdir -p ./data_cache
++
++export CUDA_VISIBLE_DEVICES=0,1,2,3
+ torchrun --nproc_per_node=4 \
+     --master_port=34653 \
+     train.py \
+     --cfg-path lavis/projects/malmm/cls_lvu.yaml \
++    --cache-dir ./data_cache \
++    --use-webdataset \
++    --shuffle-buffer 50000 \
+     --options \
+     model.arch blip2_vicuna_instruct \
+     model.model_type vicuna7b \
+@@ -13,15 +20,15 @@ torchrun --nproc_per_node=4 \
+     model.memory_bank_length 20 \
+     model.num_frames 100 \
+     datasets.lvu_cls.history 100 \
+-    datasets.lvu_cls.task relationship \
++    datasets.lvu_cls.task genre \
+     datasets.lvu_cls.stride 20 \
+     run.init_lr 1e-4 \
+-    run.max_epoch 20 \
++    run.max_epoch 50 \
+     run.num_beams 5 \
+-    run.batch_size_train 16 \
+-    run.batch_size_eval 16 \
++    run.batch_size_train 1 \
++    run.batch_size_eval 1 \
+     run.accum_grad_iters 1 \
+-    run.num_workers 12 \
++    run.num_workers 8 \
+     run.seed 42 \
+     run.evaluate False \
+     run.report_metric True \
+diff --git a/run_scripts/msvd/train_qa.sh b/run_scripts/msvd/train_qa.sh
+index ae7d2b7..0a74739 100755
+--- a/run_scripts/msvd/train_qa.sh
++++ b/run_scripts/msvd/train_qa.sh
+@@ -1,4 +1,4 @@
+-torchrun --nproc_per_node=4 \
++torchrun --nproc_per_node=9 \
+     --master_port=34651 \
+     train.py \
+     --cfg-path lavis/projects/malmm/qa_msvd.yaml \
+@@ -12,16 +12,38 @@ torchrun --nproc_per_node=4 \
+     model.freeze_vit True \
+     model.memory_bank_length 10 \
+     model.num_frames 20 \
++    model.use_flash_attention True \
++    model.tie_word_embeddings True \
++    model.reduce_unembed True \
+     run.init_lr 1e-4 \
+     run.max_epoch 5 \
+     run.num_beams 5 \
+-    run.batch_size_train 32 \
+-    run.batch_size_eval 32 \
+-    run.accum_grad_iters 1 \
+-    run.num_workers 12 \
++    run.batch_size_train 1 \
++    run.batch_size_eval 1 \
++    run.accum_grad_iters 8 \
++    run.num_workers 64 \
++    run.pin_memory True \
++    run.persistent_workers True \
++    run.prefetch_factor 8 \
+     run.seed 42 \
+     run.evaluate False \
+     run.valid_splits "['val', 'test']" \
+     run.report_metric True \
+-    run.prefix train
++    run.precision amp \
++    run.prefix train \
++    run.compile True \
++    run.cache_dir ./data_cache \
++    run.use_webdataset True \
++    run.preprocess_on_gpu True \
++    run.dataloader_drop_last True \
++    run.webdataset_shuffle_buffer 10000 \
++    run.shard_size 2000 \
++    run.preload_data True \
++    run.cache_mode "low_latency" \
++    run.non_blocking_transfer True \
++    run.use_webdataset_tar True \
++    run.webdataset_num_prepro_workers 64 \
++    run.webdataset_batch_size 32 \
++    run.webdataset_shardshuffle True \
++    run.resume_ckpt_path "/mnt/SSD_4TB/zechuan/MA_LLM/MA-LMM/lavis/output/msvd_qa/blip2_vicuna_instruct_vicuna7b/train/b8_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_wds_freezevit/checkpoint_latest.pth"
+     # run.resume_ckpt_path
+diff --git a/train.py b/train.py
+index bcaa355..f411d30 100755
+--- a/train.py
++++ b/train.py
+@@ -13,6 +13,7 @@ import numpy as np
+ import torch
+ import torch.backends.cudnn as cudnn
+ 
++from torch.profiler import ProfilerActivity, profile, tensorboard_trace_handler
+ import lavis.tasks as tasks
+ from lavis.common.config import Config
+ from lavis.common.dist_utils import get_rank, init_distributed_mode
+@@ -42,6 +43,38 @@ def parse_args():
+         "in xxx=yyy format will be merged into config file (deprecate), "
+         "change to --cfg-options instead.",
+     )
++    # 加速训练的相关参数
++    parser.add_argument("--amp", action="store_true", help="使用混合精度训练以加速")
++    parser.add_argument("--num-workers", type=int, default=None, help="数据加载的worker数量")
++    parser.add_argument("--batch-size", type=int, default=None, help="训练的batch size")
++    parser.add_argument("--compile", action="store_true", help="使用torch.compile加速模型")
++    parser.add_argument("--grad-accum", type=int, default=None, help="梯度累积步数，增大等效batch size")
++    parser.add_argument("--cache-dir", type=str, default=None, help="数据缓存目录，加速数据加载")
++    parser.add_argument("--benchmark", action="store_true", help="启用cudnn.benchmark以加速固定尺寸输入的卷积操作")
++    parser.add_argument("--cpu-offload", action="store_true", help="启用CPU-GPU之间的模型分层，节省GPU内存")
++    
++    # 数据加载优化参数
++    parser.add_argument("--use-webdataset", action="store_true", help="使用WebDataset格式加载数据")
++    parser.add_argument("--prefetch-factor", type=int, default=None, help="数据预加载因子，控制预取数据量")
++    parser.add_argument("--pin-memory", action="store_true", help="使用锁页内存加速CPU到GPU的数据传输")
++    parser.add_argument("--preprocess-on-gpu", action="store_true", help="在GPU上进行数据预处理")
++    parser.add_argument("--persistent-workers", action="store_true", help="保持工作进程活跃，减少重启开销")
++    
++    # 添加新的优化选项
++    parser.add_argument("--use-fsdp", action="store_true", help="使用Fully Sharded Data Parallel进行分布式训练")
++    parser.add_argument("--fsdp-strategy", type=str, default="FULL_SHARD", choices=["FULL_SHARD", "SHARD_GRAD_OP", "NO_SHARD"], 
++                        help="FSDP分片策略")
++    parser.add_argument("--gradient-checkpointing", action="store_true", help="使用梯度检查点节省内存")
++    parser.add_argument("--find-unused-parameters", action="store_true", help="查找未使用的参数，解决DDP相关问题")
++    parser.add_argument("--shuffle-buffer", type=int, default=10000, help="WebDataset洗牌缓冲区大小")
++    parser.add_argument("--compile-mode", type=str, default="reduce-overhead", 
++                       choices=["default", "reduce-overhead", "max-autotune"],
++                       help="torch.compile优化模式")
++    parser.add_argument("--quantize", type=int, default=None, choices=[8, 4], 
++                       help="量化位数，支持8位或4位量化")
++    parser.add_argument("--sdp-attention", action="store_true", 
++                       help="使用PyTorch 2.0的Scaled Dot Product Attention实现")
++    parser.add_argument("--profile", action="store_true", help="使用PyTorch Profiler分析性能瓶颈")
+ 
+     args = parser.parse_args()
+     # if 'LOCAL_RANK' not in os.environ:
+@@ -77,10 +110,72 @@ def main():
+     # set before init_distributed_mode() to ensure the same job_id shared across all ranks.
+     # job_id = now()
+ 
+-    cfg = Config(parse_args())
++    args = parse_args()
++    cfg = Config(args)
+     dataset_name = list(cfg.datasets_cfg.keys())[0]
+     cfg.datasets_cfg[dataset_name]['num_frames'] = cfg.model_cfg.num_frames
+ 
++    # 应用命令行参数中的加速选项
++    if args.amp:
++        cfg.run_cfg.amp = True
++    if args.num_workers is not None:
++        cfg.run_cfg.num_workers = args.num_workers
++    if args.batch_size is not None:
++        cfg.run_cfg.batch_size_train = args.batch_size
++    if args.grad_accum is not None:
++        cfg.run_cfg.accum_grad_iters = args.grad_accum
++    if args.cache_dir is not None:
++        cfg.run_cfg.cache_dir = args.cache_dir
++        # 确保缓存目录存在
++        os.makedirs(args.cache_dir, exist_ok=True)
++    
++    # 应用数据加载优化选项
++    if args.use_webdataset:
++        cfg.run_cfg.use_webdataset = True
++    if args.prefetch_factor is not None:
++        cfg.run_cfg.prefetch_factor = args.prefetch_factor
++    if args.pin_memory:
++        cfg.run_cfg.pin_memory = True
++    if args.preprocess_on_gpu:
++        cfg.run_cfg.preprocess_on_gpu = True
++    if args.persistent_workers:
++        cfg.run_cfg.persistent_workers = True
++    
++    # 应用新增的模型优化选项
++    if args.use_fsdp:
++        cfg.run_cfg.use_fsdp = True
++        cfg.run_cfg.fsdp = {
++            "sharding_strategy": args.fsdp_strategy,
++            "mixed_precision": cfg.run_cfg.get("amp", False),
++            "cpu_offload": args.cpu_offload,
++        }
++    if args.gradient_checkpointing:
++        cfg.run_cfg.use_gradient_checkpointing = True
++    if args.find_unused_parameters:
++        cfg.run_cfg.find_unused_parameters = True
++    else:
++        cfg.run_cfg.find_unused_parameters = False
++    if args.shuffle_buffer:
++        cfg.run_cfg.shuffle_buffer = args.shuffle_buffer
++    if args.compile:
++        cfg.run_cfg.use_compile = True
++        cfg.run_cfg.compile_mode = args.compile_mode
++    if args.quantize:
++        cfg.run_cfg.quantization = {"bits": args.quantize}
++    if args.sdp_attention:
++        # 如果Llama模型配置存在，添加sdp_attention选项
++        if hasattr(cfg, "model_cfg") and hasattr(cfg.model_cfg, "llama_cfg"):
++            cfg.model_cfg.llama_cfg.use_sdp_attention = True
++        else:
++            # 在LlamaConfig创建时添加
++            cfg.run_cfg.use_sdp_attention = True
++    
++    # 启用cudnn.benchmark可以加速固定尺寸输入的卷积
++    if args.benchmark:
++        print("启用cudnn.benchmark以优化卷积性能")
++        cudnn.benchmark = True
++        cudnn.deterministic = False  # benchmark和deterministic不能同时为True
++
+     job_id = '{}/{}_{}/'.format(dataset_name, cfg.model_cfg.arch, cfg.model_cfg.model_type)
+     if cfg.run_cfg.prefix:
+         job_id += f'{cfg.run_cfg.prefix}/'
+@@ -112,6 +207,20 @@ def main():
+                         cfg.model_cfg.memory_bank_length,
+                     )
+ 
++    # 添加加速选项到训练ID
++    if cfg.run_cfg.get("amp", False):
++        job_id += "_amp"
++    if cfg.run_cfg.get("use_fsdp", False):
++        job_id += f"_fsdp-{args.fsdp_strategy.lower()}"
++    if cfg.run_cfg.get("use_compile", False):
++        job_id += "_compile"
++    if cfg.run_cfg.get("use_gradient_checkpointing", False):
++        job_id += "_ckpt"
++    if cfg.run_cfg.get("use_webdataset", False):
++        job_id += "_wds"
++    if args.quantize:
++        job_id += f"_q{args.quantize}"
++    
+     cfg.model_cfg.arch += '_malmm'
+     if cfg.model_cfg.freeze_vit:
+         job_id += '_freezevit'
+@@ -129,11 +238,104 @@ def main():
+     task = tasks.setup_task(cfg)
+     datasets = task.build_datasets(cfg)
+     model = task.build_model(cfg)
+-
++    
++    # CPU卸载以节省GPU内存
++    if args.cpu_offload and hasattr(model, "cpu_offload"):
++        try:
++            model.cpu_offload()
++            print("启用CPU卸载以节省GPU内存")
++        except Exception as e:
++            print(f"CPU卸载失败: {e}")
++    
++    # 如果使用性能分析
++    if args.profile and torch.cuda.is_available():
++        try:
++            from torch.profiler import ProfilerActivity, profile, tensorboard_trace_handler, schedule
++            
++            print("启用PyTorch性能分析器，结果将保存到./logs/profiler")
++            os.makedirs("./logs/profiler", exist_ok=True)
++            
++            # 设置性能分析器
++            prof = profile(
++                activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA],
++                schedule=schedule(wait=1, warmup=1, active=3, repeat=1),
++                on_trace_ready=tensorboard_trace_handler("./logs/profiler"),
++                record_shapes=True,
++                with_stack=True,
++                profile_memory=True,
++            )
++            
++            # 开启性能分析器
++            prof.start()
++            
++            # 在runner中保存profiler引用，以便在训练后正确关闭
++            model.profiler = prof
++        except Exception as e:
++            print(f"性能分析器设置失败: {e}")
++    
++    # 打印加速参数摘要
++    print("-" * 50)
++    print("训练加速配置:")
++    print(f"混合精度训练: {cfg.run_cfg.get('amp', False)}")
++    print(f"数据加载workers: {cfg.run_cfg.num_workers}")
++    print(f"Batch大小: {cfg.run_cfg.batch_size_train}")
++    print(f"梯度累积: {cfg.run_cfg.accum_grad_iters}")
++    print(f"有效批大小: {cfg.run_cfg.batch_size_train * cfg.run_cfg.accum_grad_iters}")
++    
++    # FSDP配置
++    if cfg.run_cfg.get("use_fsdp", False):
++        print("\nFSDP配置:")
++        print(f"分片策略: {cfg.run_cfg.fsdp['sharding_strategy']}")
++        print(f"FSDP混合精度: {cfg.run_cfg.fsdp['mixed_precision']}")
++        print(f"CPU卸载: {cfg.run_cfg.fsdp['cpu_offload']}")
++    
++    # 模型优化配置
++    print("\n模型优化配置:")
++    print(f"梯度检查点: {cfg.run_cfg.get('use_gradient_checkpointing', False)}")
++    print(f"torch.compile: {cfg.run_cfg.get('use_compile', False)}")
++    if cfg.run_cfg.get('use_compile', False):
++        print(f"编译模式: {cfg.run_cfg.get('compile_mode', 'reduce-overhead')}")
++    print(f"量化位数: {cfg.run_cfg.get('quantization', {}).get('bits', 'None')}")
++    print(f"SDP Attention: {cfg.run_cfg.get('use_sdp_attention', False)}")
++    
++    # 数据加载优化配置
++    print("\n数据加载优化配置:")
++    print(f"使用WebDataset: {cfg.run_cfg.get('use_webdataset', False)}")
++    if cfg.run_cfg.get('prefetch_factor', None) is not None:
++        print(f"预加载因子: {cfg.run_cfg.prefetch_factor}")
++    print(f"锁页内存: {cfg.run_cfg.get('pin_memory', False)}")
++    print(f"GPU数据预处理: {cfg.run_cfg.get('preprocess_on_gpu', False)}")
++    print(f"持久化工作进程: {cfg.run_cfg.get('persistent_workers', False)}")
++    if cfg.run_cfg.get('use_webdataset', False):
++        print(f"WebDataset洗牌缓冲区: {cfg.run_cfg.get('shuffle_buffer', 10000)}")
++    
++    if args.cache_dir:
++        print(f"数据缓存目录: {args.cache_dir}")
++    if args.benchmark:
++        print("已启用cudnn.benchmark优化")
++    if args.find_unused_parameters:
++        print("已启用find_unused_parameters")
++    if args.profile:
++        print("已启用性能分析")
++    print("-" * 50)
++    
++    print("Evaluate mode-----------------------------------------------------------------")
++    print(cfg.run_cfg.evaluate)
+     runner = get_runner_class(cfg)(
+         cfg=cfg, job_id=job_id, task=task, model=model, datasets=datasets
+     )
++    # with profile(
++    #     activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA],
++    #     on_trace_ready=tensorboard_trace_handler('./logs'),
++    # ) as prof:
++    print("Get Runner-----------------------------------------------------------------")
++    print(runner)
+     runner.train()
++    
++    # 如果使用了性能分析器，确保正确停止
++    if args.profile and hasattr(model, "profiler"):
++        model.profiler.stop()
++        print("性能分析完成，结果已保存到./logs/profiler")
+ 
+ 
+ if __name__ == "__main__":

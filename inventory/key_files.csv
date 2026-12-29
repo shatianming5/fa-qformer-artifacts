@@ -1,0 +1,9 @@
+host,remote_path,md5,sha256,repo_path
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/my_nsa.py,cc0efb2be14937cc80b26781df0bd593,7ff6ec61107e86779dc279f185cb7b161b959081be024582cb252a3f49b8c4c4,code/gpu-67/lavis/models/blip2_models/my_nsa.py
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/Qformer.py,6dbd8220d32ca54b25d829442afeb6a5,9a372495102579baa9a34d9e5ce7ac20a05abd3df992dac62d16730b01f9c24c,code/gpu-67/lavis/models/blip2_models/Qformer.py
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/Qformer_old.py,399ae383835e39ea855c673e81e92ea4,,code/gpu-67/lavis/models/blip2_models/Qformer_old.py
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/blip2.py,,f8da15065b6af891596192f836c3d4052ea61e36867e131bb93387817dbdcfb5,code/gpu-67/lavis/models/blip2_models/blip2.py
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/blip2_vicuna_instruct.py,,ff4ed95b15583fd81b3822e0922489a6b8dd416ad06e36fa061463d6c1405458,code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py
+gpu-67,/mnt/SSD2_8TB/zechuan/working/MA-LMM/lavis/models/blip2_models/modeling_llama.py,,8f892993152014a6ede2359bb4792a0f1e7bdd1b0efc0c75a0364612b3b348e0,code/gpu-67/lavis/models/blip2_models/modeling_llama.py
+gpu-138,/mnt/HDD_14TB/zechuan/MA_LLM/MA-LMM/lavis/models/blip2_models/my_nsa.py,f68b07f55267f434f7f01f47f1cdc55f,86d3a11df33d3f951f1516fbc790adbe8caa3a8b960ac2b9fab003e78d6b8031,code/gpu-138-legacy/lavis/models/blip2_models/my_nsa.py
+gpu-138,/mnt/HDD_14TB/zechuan/MA_LLM/MA-LMM/lavis/models/blip2_models/Qformer.py,cb431a37dfa890b6d54aed90530568d7,0f73baa9d1f5ff7a4956f9381dec421e767f8ce09c198e1011c6450395058538,code/gpu-138-legacy/lavis/models/blip2_models/Qformer.py

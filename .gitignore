@@ -1,0 +1,5 @@
+*.pth
+*.ckpt
+__pycache__/
+*.pyc
+.DS_Store
