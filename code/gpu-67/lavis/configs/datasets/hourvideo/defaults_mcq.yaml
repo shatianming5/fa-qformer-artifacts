@@ -1,0 +1,18 @@
+ # Written by data/prepare_mcq.py; frames by data/extract_frames.py. Eval only: the benchmark has no train split.
+
+datasets:
+  hourvideo_mcq: # name of the dataset builder
+    data_type: videos # [images|videos|features]
+
+    build_info:
+      annotations:
+        val:
+          url: hourvideo/annotation/val.json
+          storage: hourvideo/annotation/val.json
+        ans2label:
+          url: hourvideo/annotation/ans2label.json
+          storage: hourvideo/annotation/ans2label.json
+      videos:
+        storage: hourvideo/frames
+
+      instance_id_key: question_id

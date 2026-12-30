@@ -15,6 +15,7 @@ from lavis.datasets.datasets.video_vqa_datasets import VideoQADataset
 from lavis.datasets.datasets.msvd_vqa_datasets import MSVDVQADataset, MSVDVQAEvalDataset
 from lavis.datasets.datasets.msrvtt_vqa_datasets import MSRVTTVQADataset, MSRVTTVQAEvalDataset
 from lavis.datasets.datasets.activitynet_vqa_datasets import ActivityNetVQADataset, ActivityNetVQAEvalDataset
+from lavis.datasets.datasets.mcq_video_datasets import VideoMCQEvalDataset
 class VideoQABuilder(BaseDatasetBuilder):
     train_dataset_cls = VideoQADataset
     eval_dataset_cls = VideoQADataset
@@ -289,3 +290,20 @@ class ActivityNetQABuilder(VideoQABuilder):
 
         return datasets
 
+
+@registry.register_builder("longvideobench_mcq")
+class LongVideoBenchMCQBuilder(MSRVTTQABuilder):
+    eval_dataset_cls = VideoMCQEvalDataset  # eval only: the benchmark has no train split
+
+    DATASET_CONFIG_DICT = {
+        "default": "configs/datasets/longvideobench/defaults_mcq.yaml",
+    }
+
+
+@registry.register_builder("hourvideo_mcq")
+class HourVideoMCQBuilder(MSRVTTQABuilder):
+    eval_dataset_cls = VideoMCQEvalDataset  # eval only: the benchmark has no train split
+
+    DATASET_CONFIG_DICT = {
+        "default": "configs/datasets/hourvideo/defaults_mcq.yaml",
+    }

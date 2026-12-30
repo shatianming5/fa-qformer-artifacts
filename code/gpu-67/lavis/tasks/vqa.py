@@ -16,6 +16,7 @@ from lavis.common.registry import registry
 from lavis.common.vqa_tools.vqa import VQA
 from lavis.common.vqa_tools.vqa_eval import VQAEval
 from lavis.tasks.base_task import BaseTask
+from lavis.datasets.datasets.mcq_video_datasets import mcq_metrics
 import pdb
 
 @registry.register_task("vqa")
@@ -127,6 +128,8 @@ class VQATask(BaseTask):
 
         if 'coco' in self.dataset_name:
             metrics = self._report_metrics_coco(result_file=result_file, split=split_name, dataset=dataset)
+        elif self.dataset_name in ("longvideobench_mcq", "hourvideo_mcq"):
+            metrics = self._report_metrics_mcq(result_file=result_file, dataset=dataset)
         else:
             metrics = self._report_metrics_vqa(result_file=result_file, split=split_name, dataset=dataset, dataset_name=self.dataset_name)
         return metrics
@@ -160,6 +163,17 @@ class VQATask(BaseTask):
         result['agg_metrics'] = result['top1']
         return result
       
+    @dist_utils.main_process
+    def _report_metrics_mcq(self, result_file, dataset):
+        metrics = mcq_metrics(
+            json.load(open(result_file)),
+            dataset.annotation,
+            random_fallback=self.dataset_name == "longvideobench_mcq",
+        )
+        print(json.dumps(metrics))
+        json.dump(metrics, open(result_file.replace(".json", "_metrics.json"), "w"), indent=1)
+        return metrics
+
     @dist_utils.main_process
     def _report_metrics_coco(self, result_file, split):
         """

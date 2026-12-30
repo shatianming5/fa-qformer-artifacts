@@ -1,4 +1,5 @@
 import os
+import sys
 import ffmpeg
 import threading
 import shutil
@@ -6,10 +7,11 @@ from tqdm import tqdm
 
 import pdb
 
-dataset = 'breakfast'
+# usage: python extract_frames.py [dataset [fps [video_list.txt]]], run from data/
+dataset = sys.argv[1] if len(sys.argv) > 1 else 'breakfast'
 src_base_dir = f'{dataset}/videos'
 dst_base_dir = f'{dataset}/frames'
-fps = 10
+fps = sys.argv[2] if len(sys.argv) > 2 else 10
 
 def split_list(l, n):
     """Yield successive n-sized chunks from l."""
@@ -31,7 +33,9 @@ def target(full_id_list):
 
 if __name__ == '__main__':
     full_name_list = []
-    for video_name in os.listdir(src_base_dir):
+    # an optional list of file names restricts extraction to one split (e.g. LongVideoBench val)
+    names = [l.strip() for l in open(sys.argv[3]) if l.strip()] if len(sys.argv) > 3 else os.listdir(src_base_dir)
+    for video_name in names:
         if not os.path.exists("{}/{}".format(src_base_dir, video_name)):
             continue
         full_name_list.append(video_name)

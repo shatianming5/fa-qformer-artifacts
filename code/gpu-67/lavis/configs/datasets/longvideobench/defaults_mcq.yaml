@@ -1,0 +1,18 @@
+ # Written by data/prepare_mcq.py; frames by data/extract_frames.py. Eval only: the benchmark has no train split.
+
+datasets:
+  longvideobench_mcq: # name of the dataset builder
+    data_type: videos # [images|videos|features]
+
+    build_info:
+      annotations:
+        val:
+          url: longvideobench/annotation/val.json
+          storage: longvideobench/annotation/val.json
+        ans2label:
+          url: longvideobench/annotation/ans2label.json
+          storage: longvideobench/annotation/ans2label.json
+      videos:
+        storage: longvideobench/frames
+
+      instance_id_key: question_id
