@@ -47,7 +47,6 @@ def parse_args():
     parser.add_argument("--amp", action="store_true", help="使用混合精度训练以加速")
     parser.add_argument("--num-workers", type=int, default=None, help="数据加载的worker数量")
     parser.add_argument("--batch-size", type=int, default=None, help="训练的batch size")
-    parser.add_argument("--compile", action="store_true", help="使用torch.compile加速模型")
     parser.add_argument("--grad-accum", type=int, default=None, help="梯度累积步数，增大等效batch size")
     parser.add_argument("--cache-dir", type=str, default=None, help="数据缓存目录，加速数据加载")
     parser.add_argument("--benchmark", action="store_true", help="启用cudnn.benchmark以加速固定尺寸输入的卷积操作")
@@ -61,19 +60,7 @@ def parse_args():
     parser.add_argument("--persistent-workers", action="store_true", help="保持工作进程活跃，减少重启开销")
     
     # 添加新的优化选项
-    parser.add_argument("--use-fsdp", action="store_true", help="使用Fully Sharded Data Parallel进行分布式训练")
-    parser.add_argument("--fsdp-strategy", type=str, default="FULL_SHARD", choices=["FULL_SHARD", "SHARD_GRAD_OP", "NO_SHARD"], 
-                        help="FSDP分片策略")
-    parser.add_argument("--gradient-checkpointing", action="store_true", help="使用梯度检查点节省内存")
-    parser.add_argument("--find-unused-parameters", action="store_true", help="查找未使用的参数，解决DDP相关问题")
     parser.add_argument("--shuffle-buffer", type=int, default=10000, help="WebDataset洗牌缓冲区大小")
-    parser.add_argument("--compile-mode", type=str, default="reduce-overhead", 
-                       choices=["default", "reduce-overhead", "max-autotune"],
-                       help="torch.compile优化模式")
-    parser.add_argument("--quantize", type=int, default=None, choices=[8, 4], 
-                       help="量化位数，支持8位或4位量化")
-    parser.add_argument("--sdp-attention", action="store_true", 
-                       help="使用PyTorch 2.0的Scaled Dot Product Attention实现")
     parser.add_argument("--profile", action="store_true", help="使用PyTorch Profiler分析性能瓶颈")
 
     args = parser.parse_args()
@@ -142,33 +129,8 @@ def main():
         cfg.run_cfg.persistent_workers = True
     
     # 应用新增的模型优化选项
-    if args.use_fsdp:
-        cfg.run_cfg.use_fsdp = True
-        cfg.run_cfg.fsdp = {
-            "sharding_strategy": args.fsdp_strategy,
-            "mixed_precision": cfg.run_cfg.get("amp", False),
-            "cpu_offload": args.cpu_offload,
-        }
-    if args.gradient_checkpointing:
-        cfg.run_cfg.use_gradient_checkpointing = True
-    if args.find_unused_parameters:
-        cfg.run_cfg.find_unused_parameters = True
-    else:
-        cfg.run_cfg.find_unused_parameters = False
     if args.shuffle_buffer:
         cfg.run_cfg.shuffle_buffer = args.shuffle_buffer
-    if args.compile:
-        cfg.run_cfg.use_compile = True
-        cfg.run_cfg.compile_mode = args.compile_mode
-    if args.quantize:
-        cfg.run_cfg.quantization = {"bits": args.quantize}
-    if args.sdp_attention:
-        # 如果Llama模型配置存在，添加sdp_attention选项
-        if hasattr(cfg, "model_cfg") and hasattr(cfg.model_cfg, "llama_cfg"):
-            cfg.model_cfg.llama_cfg.use_sdp_attention = True
-        else:
-            # 在LlamaConfig创建时添加
-            cfg.run_cfg.use_sdp_attention = True
     
     # 启用cudnn.benchmark可以加速固定尺寸输入的卷积
     if args.benchmark:
@@ -211,16 +173,8 @@ def main():
     # 添加加速选项到训练ID
     if cfg.run_cfg.get("amp", False):
         job_id += "_amp"
-    if cfg.run_cfg.get("use_fsdp", False):
-        job_id += f"_fsdp-{args.fsdp_strategy.lower()}"
-    if cfg.run_cfg.get("use_compile", False):
-        job_id += "_compile"
-    if cfg.run_cfg.get("use_gradient_checkpointing", False):
-        job_id += "_ckpt"
     if cfg.run_cfg.get("use_webdataset", False):
         job_id += "_wds"
-    if args.quantize:
-        job_id += f"_q{args.quantize}"
     
     cfg.model_cfg.arch += '_malmm'
     if cfg.model_cfg.freeze_vit:
@@ -266,8 +220,9 @@ def main():
                 profile_memory=True,
             )
             
-            # 开启性能分析器
+            # 开启性能分析器；每个训练 batch 推进一步，否则 schedule 永远不会写出结果
             prof.start()
+            model.register_forward_pre_hook(lambda *_: prof.step())
             
             # 在runner中保存profiler引用，以便在训练后正确关闭
             model.profiler = prof
@@ -282,22 +237,6 @@ def main():
     print(f"Batch大小: {cfg.run_cfg.batch_size_train}")
     print(f"梯度累积: {cfg.run_cfg.accum_grad_iters}")
     print(f"有效批大小: {cfg.run_cfg.batch_size_train * cfg.run_cfg.accum_grad_iters}")
-    
-    # FSDP配置
-    if cfg.run_cfg.get("use_fsdp", False):
-        print("\nFSDP配置:")
-        print(f"分片策略: {cfg.run_cfg.fsdp['sharding_strategy']}")
-        print(f"FSDP混合精度: {cfg.run_cfg.fsdp['mixed_precision']}")
-        print(f"CPU卸载: {cfg.run_cfg.fsdp['cpu_offload']}")
-    
-    # 模型优化配置
-    print("\n模型优化配置:")
-    print(f"梯度检查点: {cfg.run_cfg.get('use_gradient_checkpointing', False)}")
-    print(f"torch.compile: {cfg.run_cfg.get('use_compile', False)}")
-    if cfg.run_cfg.get('use_compile', False):
-        print(f"编译模式: {cfg.run_cfg.get('compile_mode', 'reduce-overhead')}")
-    print(f"量化位数: {cfg.run_cfg.get('quantization', {}).get('bits', 'None')}")
-    print(f"SDP Attention: {cfg.run_cfg.get('use_sdp_attention', False)}")
     
     # 数据加载优化配置
     print("\n数据加载优化配置:")
@@ -314,8 +253,6 @@ def main():
         print(f"数据缓存目录: {args.cache_dir}")
     if args.benchmark:
         print("已启用cudnn.benchmark优化")
-    if args.find_unused_parameters:
-        print("已启用find_unused_parameters")
     if args.profile:
         print("已启用性能分析")
     print("-" * 50)

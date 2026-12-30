@@ -147,10 +147,10 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         self.reset_query_memory_bank()
         image = samples["image"]
         # For video data
-        is_video = False
-        if image.dim() == 5:
-            is_video = True
-            B, C, T, H, W = image.shape#初始图像序列形状
+        if image.dim() != 5:
+            raise ValueError(f"MA-LMM takes videos of shape [B, C, T, H, W], got an input of shape {tuple(image.shape)}")
+        is_video = True
+        B, C, T, H, W = image.shape#初始图像序列形状
 
         if self.qformer_text_input:#用于判断输入包不包含text
             if is_video:
@@ -168,7 +168,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     return_tensors="pt",
                 ).to(image.device)
                 query_atts = torch.ones(query_tokens.size()[:-1], dtype=torch.long).to(image.device) # [B, N]
-                Qformer_atts = torch.cat([query_atts, text_Qformer.attention_mask],dim=1)
+                Qformer_atts = torch.cat([text_Qformer.attention_mask, query_atts], dim=1) # the text goes before the queries
                 for t in range(T):
                     with self.maybe_autocast():
                         image_embeds = self.ln_vision(self.visual_encoder(image[:, :, t, :, :])) #[B, 256+1, 1408]
@@ -236,7 +236,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     return_tensors="pt",
                 ).to(image.device)
                 query_atts = torch.ones(query_tokens.size()[:-1], dtype=torch.long).to(image.device)
-                Qformer_atts = torch.cat([query_atts, text_Qformer.attention_mask], dim=1)
+                Qformer_atts = torch.cat([text_Qformer.attention_mask, query_atts], dim=1) # the text goes before the queries
 
                 if is_video:
                     image = image.permute(0, 2, 1, 3, 4).reshape(B * T, C, H, W)
@@ -277,7 +277,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                 enable_frame_aware=is_video,
             )
         #--------------------------------------后面是llm的输出过程，可以不管
-        inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
+        inputs_llm = self.llm_proj(query_output.last_hidden_state[:,-query_tokens.size(1):,:])
         if is_video:
             inputs_llm = inputs_llm.reshape(B, -1, inputs_llm.shape[-1])
         atts_llm = torch.ones(inputs_llm.size()[:-1], dtype=torch.long).to(image.device)
@@ -363,10 +363,10 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         self.reset_query_memory_bank()
         image = samples["image"]
         # For video data
-        is_video = False
-        if image.dim() == 5:
-            is_video = True
-            B, C, T, H, W = image.shape
+        if image.dim() != 5:
+            raise ValueError(f"MA-LMM takes videos of shape [B, C, T, H, W], got an input of shape {tuple(image.shape)}")
+        is_video = True
+        B, C, T, H, W = image.shape
 
         if isinstance(prompt, str):
             prompt = [prompt] * B
@@ -400,7 +400,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     return_tensors="pt",
                 ).to(image.device)
                 query_atts = torch.ones(query_tokens.size()[:-1], dtype=torch.long).to(image.device)  # [B, 32]
-                Qformer_atts = torch.cat([query_atts, text_Qformer.attention_mask], dim=1)
+                Qformer_atts = torch.cat([text_Qformer.attention_mask, query_atts], dim=1) # the text goes before the queries
 
                 for t in range(T):
                     with self.maybe_autocast():
@@ -459,7 +459,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     return_tensors="pt",
                 ).to(image.device)
                 query_atts = torch.ones(query_tokens.size()[:-1], dtype=torch.long).to(image.device)
-                Qformer_atts = torch.cat([query_atts, text_Qformer.attention_mask], dim=1)
+                Qformer_atts = torch.cat([text_Qformer.attention_mask, query_atts], dim=1) # the text goes before the queries
 
                 if is_video:
                     image = image.permute(0, 2, 1, 3, 4).reshape(B * T, C, H, W)
@@ -500,7 +500,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                 enable_frame_aware=is_video,
             )
 
-        inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
+        inputs_llm = self.llm_proj(query_output.last_hidden_state[:,-query_tokens.size(1):,:])
         if is_video:
             inputs_llm = inputs_llm.reshape(B, -1, inputs_llm.shape[-1])
         atts_llm = torch.ones(inputs_llm.size()[:-1], dtype=torch.long).to(image.device)
@@ -673,7 +673,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                 return_tensors="pt"
             ).to(image.device)
             query_atts = torch.ones(query_tokens.size()[:-1], dtype=torch.long).to(image.device)
-            Qformer_atts = torch.cat([query_atts, text_Qformer.attention_mask], dim=1)
+            Qformer_atts = torch.cat([text_Qformer.attention_mask, query_atts], dim=1) # the text goes before the queries
 
         if image.dim() == 5:
             inputs_llm, atts_llm = [], []
@@ -700,7 +700,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                         return_dict=True,
                     )
 
-                frame_inputs_llm = self.llm_proj(frame_query_output.last_hidden_state[:,:query_tokens.size(1),:])
+                frame_inputs_llm = self.llm_proj(frame_query_output.last_hidden_state[:,-query_tokens.size(1):,:])
                 frame_atts_llm = torch.ones(frame_inputs_llm.size()[:-1], dtype=torch.long).to(image.device)
                 inputs_llm.append(frame_inputs_llm)
                 atts_llm.append(frame_atts_llm)
@@ -728,7 +728,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
                     return_dict=True,
                 )
 
-            inputs_llm = self.llm_proj(query_output.last_hidden_state[:,:query_tokens.size(1),:])
+            inputs_llm = self.llm_proj(query_output.last_hidden_state[:,-query_tokens.size(1):,:])
             atts_llm = torch.ones(inputs_llm.size()[:-1], dtype=torch.long).to(image.device)
 
         self.llm_tokenizer.padding_side = "right"

@@ -181,6 +181,7 @@ class BertEmbeddings(nn.Module):
         position_ids=None,
         query_embeds=None,
         past_key_values_length=0,
+        text_first=False,
     ):
         if input_ids is not None:
             seq_length = input_ids.size()[1]
@@ -199,7 +200,7 @@ class BertEmbeddings(nn.Module):
                 embeddings = embeddings + position_embeddings
 
             if query_embeds is not None:
-                embeddings = torch.cat((query_embeds, embeddings), dim=1)
+                embeddings = torch.cat((embeddings, query_embeds) if text_first else (query_embeds, embeddings), dim=1)
         else:
             embeddings = query_embeds
 
@@ -641,6 +642,7 @@ class BertLayer(nn.Module):
         past_key_value=None,
         output_attentions=False,
         query_length=0,
+        text_first=False,
     ):
         #原先的注意力
         self_attention_outputs = self.attention(
@@ -657,7 +659,9 @@ class BertLayer(nn.Module):
         present_key_value = self_attention_outputs[-1]
 
         if query_length > 0:
-            query_attention_output = attention_output[:, :query_length, :]
+            text_length = attention_output.shape[1] - query_length
+            queries, text = (slice(text_length, None), slice(None, text_length)) if text_first else (slice(None, query_length), slice(query_length, None))
+            query_attention_output = attention_output[:, queries, :]
 
             if self.has_cross_attention:
                 assert (
@@ -682,14 +686,14 @@ class BertLayer(nn.Module):
                 self.seq_len_dim,
                 query_attention_output,
             )
-            if attention_output.shape[1] > query_length:
+            if text_length > 0:
                 layer_output_text = apply_chunking_to_forward(
                     self.feed_forward_chunk,
                     self.chunk_size_feed_forward,
                     self.seq_len_dim,
-                    attention_output[:, query_length:, :],
+                    attention_output[:, text, :],
                 )
-                layer_output = torch.cat([layer_output, layer_output_text], dim=1)
+                layer_output = torch.cat([layer_output_text, layer_output] if text_first else [layer_output, layer_output_text], dim=1)
         else:
             layer_output = apply_chunking_to_forward(
                 self.feed_forward_chunk,
@@ -735,6 +739,7 @@ class BertEncoder(nn.Module):
         output_hidden_states=False,
         return_dict=True,
         query_length=0,
+        text_first=False,
     ):
         all_hidden_states = () if output_hidden_states else None
         all_self_attentions = () if output_attentions else None
@@ -763,7 +768,7 @@ class BertEncoder(nn.Module):
                 def create_custom_forward(module):
                     def custom_forward(*inputs):
                         return module(
-                            *inputs, past_key_value, output_attentions, query_length
+                            *inputs, past_key_value, output_attentions, query_length, text_first
                         )
 
                     return custom_forward
@@ -786,6 +791,7 @@ class BertEncoder(nn.Module):
                     past_key_value,
                     output_attentions,
                     query_length,
+                    text_first,
                 )
 
             hidden_states = layer_outputs[0]
@@ -1113,12 +1119,15 @@ class BertModel(BertPreTrainedModel):
         )
 
         query_length = query_embeds.shape[1] if query_embeds is not None else 0
+        # an instruction (encoder) goes before the queries, so causal queries read it; decoded text reads the queries
+        text_first = not is_decoder
 
         embedding_output = self.embeddings(
             input_ids=input_ids,
             position_ids=position_ids,
             query_embeds=query_embeds,
             past_key_values_length=past_key_values_length,
+            text_first=text_first,
         )
 
         input_shape = embedding_output.size()[:-1]
@@ -1203,6 +1212,7 @@ class BertModel(BertPreTrainedModel):
             output_hidden_states=output_hidden_states,
             return_dict=return_dict,
             query_length=query_length,
+            text_first=text_first,
         )
         sequence_output = encoder_outputs[0]
         pooled_output = (
@@ -1447,7 +1457,8 @@ class BertForMaskedLM(BertPreTrainedModel):
         )
 
         if query_embeds is not None:
-            sequence_output = outputs[0][:, query_embeds.shape[1] :, :]
+            # the text goes before the queries unless is_decoder
+            sequence_output = outputs[0][:, query_embeds.shape[1] :, :] if is_decoder else outputs[0][:, : -query_embeds.shape[1], :]
         prediction_scores = self.cls(sequence_output)
 
         if return_logits:

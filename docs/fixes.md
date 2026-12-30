@@ -2,11 +2,29 @@
 
 下面列出的 `code/gpu-67/` 代码问题已经修好，并在 CPU 上测试过；没有解决的列在文末。**还没有在 GPU 或真实视频上训练过**：论文 Table 2–8 仍未复现，所有论文数值继续标为 `未验证`。修复改变了前向计算，旧 checkpoint 不能沿用，需要重训。
 
-修复分两次提交：`d4e2d35` 处理运行时错误，随后的提交修好了下表中的机制。原始快照在首个提交 `6b60b38`。下文的“原位置”是 `6b60b38` 中的行号，其他行号指当前代码；没有写目录的文件都在 `code/gpu-67/lavis/models/blip2_models/` 下。
+修复分三次提交：`d4e2d35` 处理运行时错误，`6acadb8` 修好了“`6acadb8` 的修复”一节中的机制，第三次提交按作者的决定处理了原来列为未解决的问题（下一节）。原始快照在首个提交 `6b60b38`。下文的“原位置”是 `6b60b38` 中的行号，其他行号指当前代码；没有写目录的文件都在 `code/gpu-67/lavis/models/blip2_models/` 下。
 
 ## 已修复
 
-### 本次提交
+### 第三次提交：原来未解决的问题
+
+本节的“原位置”是 `6acadb8` 中的行号。
+
+| 问题 | 原位置 | 现在的做法 | 测试 |
+|---|---|---|---|
+| 查询看不到当前帧的问题文本，处理文本的 Q-Former 权重梯度恒为 0 | `Qformer.py:202`、`:660`，`blip2_vicuna_instruct.py:171` 等 5 处 mask、4 处 `[:, :query_tokens.size(1)]` | 按作者的选择，把文本放到查询之前（`Qformer.py:1123`、`:663`）。自注意力仍是因果的，所以查询能读到当前帧的问题，带缓存的解码和 Triton 路径照常可用。mask 和取查询输出的下标随之改为 `[文本, 查询]` 和 `[:, -query_tokens.size(1):]`。memory bank 存的是每帧完整的 `[文本, 查询]` 序列，不用改。`BertLMHeadModel`（BLIP-2 第一阶段的文本生成，`Qformer.generate`）保持查询在前：那里的文本是要生成的输出，必须读到查询；视频模型不用它 | `test_queries_read_the_question_of_their_frame`、`test_the_text_branch_is_trained`、`test_text_padding_of_earlier_frames_stays_hidden`、`test_language_model_head_decodes_with_a_cache` |
+| 训练时选块随机性太大：打分经 sigmoid 落在 0–1，加 Gumbel 噪声后两个块被选中的几率最多差约 2.7 倍 | `my_nsa.py:271` | 按作者的选择，打分先乘一个可学习的系数 `score_scale` 再加噪声（`my_nsa.py:181`、`:244`），训练（Gumbel）和推理（硬 top-n）用同一个乘过的分数。系数初始为 1，第 0 步与 `6acadb8` 完全相同：同样的权重和随机种子下，训练和推理模式的输出差、梯度差都是 0。原有的可学习温度不能代替它，因为温度同时除打分和噪声，不改变选中哪些块 | `test_score_scale_trains_and_sharpens_the_selection`、`test_qformer_weights_after_loading_bert` |
+| 系数变大后，softmax 把其余候选块都舍入成同一个 0，top-n 在它们之间任意挑（加系数后才会出现） | `my_nsa.py:278` | 按加噪声后的分数排序，不再按 softmax 后的概率（`my_nsa.py:252`）。噪声和以前一样直接加在分数上，删掉了只在这里用的 `gumbel_softmax_sample` 和它的测试 `test_gumbel_softmax_forward_and_grad` | `test_score_scale_trains_and_sharpens_the_selection` |
+| `train.py --profile` 不写出任何结果 | `train.py:270` | 每次模型前向时调用 `prof.step()`（`train.py:225`） | 无，GPU 上 `未验证` |
+| `train.py` 的 `--compile`、`--use-fsdp`、`--gradient-checkpointing`、`--quantize`、`--sdp-attention`、`--find-unused-parameters` 不起作用 | `train.py:50-77`、`:145-171` | 删除这些参数，以及只服务于它们的 `--compile-mode`、`--fsdp-strategy` 和相应的打印、`job_id` 后缀。传入它们现在会被 argparse 拒绝 | 无 |
+| `run_scripts/train_optimized.sh` 引用的配置文件不存在 | `run_scripts/train_optimized.sh` | 删除；请用 `run_scripts/lvu/train_optimized.sh` 或 `run_scripts/breakfast/train_optimized.sh` | 无 |
+| 单张图片输入因变量未定义而报错 | `blip2_vicuna_instruct.py:150`、`:366` | `forward` 和 `generate` 收到非视频输入时报出说明输入形状的 `ValueError` | `test_an_image_input_is_refused` |
+
+新加的测试在 `6acadb8` 的代码上都会失败：把本次的测试文件放到旧代码上运行，22 项中这 6 项失败（3 个 FAIL、3 个 ERROR），其余通过。
+
+文本放到查询之前后，文本的 padding 夹在文本和查询之间。Triton 0.2.2 不支持 token mask，所以批次中有 padding 的文本时走 PyTorch 路径。LVU 和 Breakfast 每个任务只有一句固定的问题，没有 padding。最后一层文本的前馈层仍然没有梯度：它的输出不交给语言模型，原版 InstructBLIP 也是这样。
+
+### `6acadb8` 的修复
 
 | 问题 | 原位置 | 现在的做法 | 测试 |
 |---|---|---|---|
@@ -59,7 +77,7 @@
 | 调用 | 实现 |
 |---|---|
 | 训练，打分 MLP 需要梯度 | PyTorch |
-| 带缓存、带前面各帧的 memory bank，或左侧有 padding | PyTorch，因为 Triton 0.2.2 不支持查询偏移和 token mask |
+| 带缓存、带前面各帧的 memory bank，或有 padding 后面还跟着 token（文本放到查询之前后，有 padding 的文本都属于这种） | PyTorch，因为 Triton 0.2.2 不支持查询偏移和 token mask |
 | 其他调用，且 `use_triton_kernel=True`（默认） | Triton |
 
 训练不用 Triton，是因为它只能把系数乘在 q·k 上。这样得到的梯度在 q·k 接近 0 时消失，在 q·k 为负时方向相反，在下面的小任务上大多学不会选块。
@@ -69,7 +87,8 @@
 ## 旧 checkpoint 与重训
 
 - 评测旧 checkpoint 请用 `6b60b38` 的代码。新代码也能加载它们，但前向已经不同，所以会打印警告。
-- 重训仍从 InstructBLIP 的预训练权重开始，这些权重的形状没有变。
+- 重训仍从 InstructBLIP 的预训练权重开始，这些权重的形状没有变。第三次提交新增的 `score_scale` 不在这些权重里，从 1 开始。
+- 文本和查询的顺序在第三次提交中改变，用 `6acadb8` 训练的 checkpoint（目前没有）也不能沿用。
 - 重训不会覆盖或续训旧 checkpoint：`train.py` 把输出目录从 `…_vicuna7b/` 改为 `…_vicuna7b_fixed/`，`run_scripts/lvu/train_optimized.sh` 和 `run_scripts/breakfast/train_optimized.sh` 的自动续训也只在新目录里找。`run_scripts/msvd/train_qa.sh` 里指向旧 checkpoint 的 `run.resume_ckpt_path` 已注释掉。
 
 ## 验证
@@ -83,8 +102,15 @@ python3 repro/triton_kernel_check.py    # 另需 requirements 文件末尾注释
 OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方式、随机种子、步数
 ```
 
-- **单元测试**：20 项全部通过，环境里只装了 `repro/requirements-cpu-test.txt` 中的包。
-- **测试能否发现错误**：把 21 个错误逐个放回代码（例如允许选未来的块、不清空 memory bank），每次都有测试失败。
+- **单元测试**：第三次提交后共 22 项，全部通过，环境里只装了 `repro/requirements-cpu-test.txt` 中的包（`c220g2-011309`，Python 3.12.3，torch 2.5.1+cpu，transformers 4.46.3）。输出的最后两行：
+
+  ```
+  Ran 22 tests in 7.252s
+  OK
+  ```
+
+  `6acadb8` 时是 20 项：本次删掉 1 项（被删函数的测试），新增 3 项，2 项按新的顺序改写。
+- **测试能否发现错误**（`6acadb8` 时）：把 21 个错误逐个放回代码（例如允许选未来的块、不清空 memory bank），每次都有测试失败。
 - **Triton**：`triton_kernel_check.py` 用 Triton 自带的解释器在 CPU 上运行 0.2.2 版 kernel 的源码。6 种输入下与 PyTorch 路径的相对误差最大为 4.4e-04。kernel 没有在 GPU 上编译运行过。
 - **完整尺寸的 Q-Former**（12 层，768 维，32 个查询，20 帧，memory bank 10，真实 BERT 权重，随机视觉输入）：修复前，两个打分 MLP 的 120 个参数张量梯度全部为 0；现在全部不为 0。
 - **多进程训练**：小模型用 2 个进程和 runner 的 DDP 设置训练 3 步，能正常运行，之后两个进程的参数完全相同。
@@ -109,18 +135,15 @@ OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方
 
 | 问题 | 说明 | 怎样解决 |
 |---|---|---|
-| 查询看不到当前帧的问题文本 | 自注意力是因果的，而文本排在 32 个查询之后。原代码里，查询只能通过误选未来的块看到文本。现在从第 2 帧起，查询能通过 memory bank 看到前面各帧的文本，但处理文本的那部分 Q-Former 权重梯度恒为 0。LVU 和 Breakfast 的每个任务只有一句固定的问题，所以主要影响问答任务 | 由作者决定：把文本移到查询之前，或在 `BertAttention` 中设 `causal=False`（只能用 PyTorch 路径，不能带缓存解码）。两种都要重训 |
-| 训练时选块仍有很大的随机性 | 打分经过 sigmoid 落在 0 到 1 之间，再加 Gumbel 噪声，所以两个候选块被选中的几率最多相差约 2.7 倍。这是原来的设计，没有改 | 由作者决定是否放大打分，之后需重训 |
 | 不开 memory bank 时选块不起作用 | 32 个查询、块大小 16，每个查询最多有一个候选块 | 现有训练脚本都开了 memory bank，不受影响 |
-| 开 memory bank 时，结果会随同一批次中最长的文本略有变化 | 短文本后面的 padding 不会被看到，但仍占位置编号。LVU 和 Breakfast 的问题固定，没有这个影响 | 问答任务评测时把批次大小设为 1，就没有 padding |
-| 没有 GPU 和真实视频上的结果 | 显存、速度和精度都没有测 | 重训并评测 |
+| 结果会随同一批次中最长的文本略有变化 | padding 不会被看到，但仍占位置编号。文本放到查询之前后，不开 memory bank 时查询的位置编号也受影响。LVU 和 Breakfast 的问题固定，没有这个影响 | 问答任务评测时把批次大小设为 1，就没有 padding |
+| 没有 GPU 和真实视频上的精度 | 只做了几百步的冒烟训练（`docs/smoke_run.md`），精度没有测 | 重训并评测 |
 | 缺少 HourVideo、基线、profiling 输出、Table 8 统计、原环境和原始视频 | 无法复现 Table 2–8，也无法解释 `docs/findings.md` 中的六个争议点 | 由作者提供 |
 
 原快照中还有几个不影响视频训练和评测的小问题，没有改：
 
-- `run_scripts/train_optimized.sh` 引用的配置文件不存在，请用 `run_scripts/lvu/train_optimized.sh`。
 - `predict_class` 不使用 `FrameAwareEmbedding` 和视觉 memory bank。仓库里没有任务调用它。
-- `forward` 和 `generate` 只支持视频输入，单张图片会因变量未定义而报错。
 - `Qformer.generate` 每生成一个 token 都会重新计算整个序列，结果正确但较慢。视频模型不用它。
-- `train.py` 的 `--compile`、`--use-fsdp`、`--gradient-checkpointing`、`--quantize`、`--sdp-attention` 和 `--find-unused-parameters` 不起作用：训练代码不读取这些设置，DDP 的 `find_unused_parameters` 固定为 `True`。
-- `train.py` 的 `--profile` 不会写出任何结果，因为没有代码调用 `prof.step()`。因此争议点 1 的显存和速度数字不可能来自这份代码的这个开关。
+- DDP 的 `find_unused_parameters` 固定为 `True`（`lavis/runners/runner_base.py:105`）。
+
+原来的 `--profile` 不会写出任何结果，因此争议点 1 的显存和速度数字不可能来自原代码的这个开关。

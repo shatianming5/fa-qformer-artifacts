@@ -180,21 +180,6 @@ class TestCase(unittest.TestCase):
 
 
 class SparseAttentionTests(TestCase):
-    def test_gumbel_softmax_forward_and_grad(self):
-        logits = torch.randn(2, 5, requires_grad=True)
-        soft = my_nsa.gumbel_softmax_sample(logits, 0.7, hard=False)
-        self.assertEqual(tuple(soft.shape), (2, 5))
-        torch.testing.assert_close(soft.sum(-1), torch.ones(2))
-        soft.square().mean().backward()
-        self.assertGreater(logits.grad.abs().sum().item(), 0.0)
-
-        logits_hard = torch.randn(2, 5, requires_grad=True)
-        hard = my_nsa.gumbel_softmax_sample(logits_hard, 0.7, hard=True)
-        torch.testing.assert_close(hard.sum(-1), torch.ones(2))
-        self.assertTrue(torch.all((hard == 0) | (hard == 1)))
-        hard.square().mean().backward()
-        self.assertTrue(torch.isfinite(logits_hard.grad).all())
-
     def test_sparse_attention_cpu_fallback_train_eval(self):
         for train in (False, True):
             sa = _sparse_attention().float().train(train)
@@ -223,6 +208,31 @@ class SparseAttentionTests(TestCase):
         x = _tokens(47)
         for train in (False, True):
             self.assertTrue(torch.equal(_seeded(sa_hard.train(train), x), _seeded(sa_diff.train(train), x)))
+
+    def test_score_scale_trains_and_sharpens_the_selection(self):
+        sa = _sparse_attention().train()
+        self.assertEqual(sa.score_scale.item(), 1.0)  # step 0 picks as the code without the scale did
+        sa(_tokens(48)).square().mean().backward()
+        self.assertGreater(sa.score_scale.grad.abs().item(), 0.0)
+
+        q, ck, q_pos = torch.randn(2, 4, 48, 8, dtype=torch.double), torch.randn(2, 4, 12, 8, dtype=torch.double), torch.arange(48)[:, None]
+
+        def picks(scale, training, seed=0):
+            sa.score_scale.data.fill_(scale)
+            sa.train(training)
+            torch.manual_seed(seed)
+            with torch.no_grad():
+                indices, picked, _ = sa.select_blocks(q, ck, q_pos, q_pos, None)
+            return indices.masked_fill(~picked, -1).sort(dim=-1).values
+
+        def agreement(scale):  # how often a Gumbel draw picks the same blocks as inference
+            return sum((picks(scale, True, seed) == best).all(dim=-1).double().mean().item() for seed in range(20)) / 20
+
+        best = picks(1.0, False)
+        self.assertSame(picks(1e4, False), best)  # inference is the hard top-n of the same scaled scores
+        self.assertLess(agreement(1.0), 0.9)
+        self.assertLess(agreement(1.0), agreement(1e2))
+        self.assertEqual(agreement(1e6), 1.0)
 
     def test_no_token_sees_the_future(self):
         x = _tokens(47)
@@ -428,10 +438,11 @@ class MemoryBankTests(TestCase):
         torch.manual_seed(0)
         model = blip2.apply_memory_bank(qformer.BertModel(_bert_config()), 3).double().eval()
         text = torch.randint(1, 50, (2, 6))
-        mask = torch.arange(26) < torch.tensor([[26], [22]])
+        text_mask = torch.arange(6) < torch.tensor([[6], [2]])
+        mask = torch.cat((text_mask, torch.ones(2, 20, dtype=torch.bool)), dim=1)  # the text goes before the queries
         frames = torch.randn(3, 2, 4, 48, dtype=torch.double)
         outputs = []
-        for input_ids in (text, torch.where(mask[:, 20:], text, text + 50)):
+        for input_ids in (text, torch.where(text_mask, text, text + 50)):
             blip2.Blip2Base.reset_query_memory_bank(types.SimpleNamespace(Qformer=model))
             for frame in frames:
                 output = model(
@@ -505,8 +516,9 @@ class VideoModelTests(TestCase):
             self.assertIsInstance(attention, blip2.MBSparseAttention)
             self.assertSame(attention.query.weight, bert_layer.attention.self.query.weight)
             self.assertSame(attention.rotary_emb.freqs, RotaryEmbedding(16).freqs)
+            self.assertEqual(attention.score_scale.item(), 1.0)
 
-    def test_only_the_text_branch_is_untrained(self):
+    def test_the_text_branch_is_trained(self):
         for memory_bank_length in (2, 0):
             model = self._model(memory_bank_length).train()
             optimizer = torch.optim.SGD([p for p in model.parameters() if p.requires_grad], lr=0.1)
@@ -516,9 +528,10 @@ class VideoModelTests(TestCase):
             optimizer.zero_grad()
             model(video)["loss"].backward()
 
-            # the text comes after the queries, so causal attention hides it from them; the banks are detached
-            text_branch = r"\.bert\.embeddings\.(word|position)_|\.layer\.\d+\.(intermediate|output)\."
-            untrained = {name for name, _ in model.named_parameters() if re.search(text_branch, name)}
+            # the queries read the text, so only the text feed-forward of the last layer, whose output is dropped, stays untrained
+            last = len(model.Qformer.bert.encoder.layer) - 1
+            untrained = {name for name, _ in model.named_parameters() if re.search(rf"\.layer\.{last}\.(intermediate|output)\.", name)}
+            self.assertTrue(any(".bert.embeddings.word_" in name for name, _ in model.named_parameters()))
             if memory_bank_length == 0:
                 untrained.add("image_pe.weight")  # only the memory-bank branch of MA-LMM uses it
             self.assertEqual(_untrained(model), untrained)
@@ -542,6 +555,21 @@ class VideoModelTests(TestCase):
                     attention = layer.attention.self
                     self.assertEqual(attention.query_memory_bank.shape[1], memory_bank_length)
                     self.assertTrue((attention.compression_size.sum(dim=1) == 5).all())
+
+    def test_queries_read_the_question_of_their_frame(self):
+        model, video = _randomize_zeros(self._model(memory_bank_length=2)).eval(), self._video(1)
+        features = []
+        for question in ("what is this", "what runs"):
+            model({**video, "text_input": [question] * 2})
+            features.append(model.llm_model.inputs[:, :20])  # the query features of the one frame
+        self.assertDiffer(*features)  # one frame, so no memory bank can carry the question
+
+    def test_an_image_input_is_refused(self):
+        model = self._model(memory_bank_length=2)
+        image = {**self._video(1), "image": torch.randn(2, 3, 4, 4)}
+        for call in (model, model.generate):
+            with self.assertRaisesRegex(ValueError, "videos of shape"):
+                call(image)
 
     def test_mixed_precision(self):
         model = self._model(memory_bank_length=2).train()

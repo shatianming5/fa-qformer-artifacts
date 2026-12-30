@@ -34,36 +34,6 @@ def divisible_by(num, den):
 def max_neg_value(t):
     return -torch.finfo(t.dtype).max
 
-def gumbel_softmax_sample(logits, temperature, hard=False, dim=-1):
-    """
-    论文要求的Gumbel-Softmax采样，用于可微的块选择
-    Args:
-        logits: 重要性分数 [batch, ..., num_blocks]
-        temperature: 温度参数，控制采样的锐度
-        hard: 是否使用硬采样（推理时）
-        dim: softmax维度
-    Returns:
-        采样结果
-    """
-    # 添加Gumbel噪声
-    gumbels = -torch.empty_like(logits).exponential_().log()
-    gumbels = (logits + gumbels) / temperature
-    
-    # Softmax采样
-    y_soft = gumbels.softmax(dim)
-    
-    if hard:
-        # 硬采样：one-hot但保持梯度
-        index = y_soft.max(dim, keepdim=True)[1]
-        y_hard = torch.zeros_like(logits).scatter_(dim, index, 1.0)
-        # Straight-through estimator
-        ret = y_hard - y_soft.detach() + y_soft
-    else:
-        # 软采样：保持概率分布
-        ret = y_soft
-    
-    return ret
-
 # attend function
 
 def attend(q, k, v, mask, gates = None):
@@ -206,6 +176,9 @@ class SparseAttention(Module):
 
         # Gumbel-Softmax采样参数
         self.gumbel_temperature = nn.Parameter(torch.tensor(1.0))  # 可学习的温度参数
+        # the temperature divides the scores and the Gumbel noise alike, so it never changes which blocks are picked;
+        # this scale, applied before the noise, lets training make the pick of the sigmoid scores (in [0, 1]) sharper
+        self.score_scale = nn.Parameter(torch.tensor(1.0))
 
         # 论文门控融合机制：可学习的门控机制 $g_{t}^{c}$ 依赖于当前查询
         # 通过轻量级MLP预测三路径权重，实现动态权衡
@@ -268,14 +241,16 @@ class SparseAttention(Module):
 
         # the extra null slot (logit 0) keeps a gradient when there is a single candidate;
         # -1e4 rather than -inf, whose division by the temperature has a nan gradient
-        logits = F.pad(scores.float().masked_fill(~valid, -1e4), (1, 0))
+        logits = F.pad((scores.float() * self.score_scale).masked_fill(~valid, -1e4), (1, 0))
         if self.training:
-            probs = gumbel_softmax_sample(logits, self.gumbel_temperature.clamp(min = 0.1))
+            logits = logits - torch.empty_like(logits).exponential_().log() # Gumbel noise
+            probs = (logits / self.gumbel_temperature.clamp(min = 0.1)).softmax(dim = -1)
         else:
             probs = logits.softmax(dim = -1)
-        probs = probs[..., 1:]
+        logits, probs = logits[..., 1:], probs[..., 1:]
 
-        indices = probs.masked_fill(~valid, -1.).topk(min(self.num_selected_blocks, num_blocks), dim = -1).indices
+        # ranked by the logits: with a large scale the softmax rounds every runner-up to the same 0
+        indices = logits.masked_fill(~valid, -torch.inf).topk(min(self.num_selected_blocks, num_blocks), dim = -1).indices
         picked, probs = valid.gather(-1, indices), probs.gather(-1, indices)
 
         # straight-through: exactly 1 forward, the gradient of the soft weights backward

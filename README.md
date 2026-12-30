@@ -26,7 +26,7 @@
 
 ## 修复状态
 
-2026-12-29 分两次修复了 `code/gpu-67/`。现在给块打分的 MLP 能收到梯度，选块不会选中未来的 token，FrameAware 和 Q-Former 的 query memory bank 真正参与计算，带缓存的解码与完整前向一致，未接线的模块已删除。这些改动都有 CPU 测试，但还没有在 GPU 或真实视频上训练过。
+2026-12-29 分两次修复了 `code/gpu-67/`。现在给块打分的 MLP 能收到梯度，选块不会选中未来的 token，FrameAware 和 Q-Former 的 query memory bank 真正参与计算，带缓存的解码与完整前向一致，未接线的模块已删除。随后按作者的决定把 Q-Former 的问题文本放到查询之前（查询现在能读到当前帧的问题），并给选块打分加了可学习的缩放系数。这些改动都有 CPU 测试；GPU 上只做过几百步的冒烟训练（`docs/smoke_run.md`），不是论文复现。
 
 前向计算已经改变，旧 checkpoint 不能沿用，需要重训。HourVideo、基线、profiling 输出和原始环境仍然缺失，所以论文 Table 2–8 仍无法复现，所有未重新验证的数值继续标为 `未验证`。详情见 `docs/fixes.md`；原始远端快照保留在首个提交 `6b60b38` 中。
 
