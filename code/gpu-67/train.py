@@ -175,8 +175,8 @@ def main():
         job_id += "_amp"
     if cfg.run_cfg.get("use_webdataset", False):
         job_id += "_wds"
-    
-    cfg.model_cfg.arch += '_malmm'
+
+    # Config.build_model_config already appended '_malmm'; a second suffix names a model nobody registered
     if cfg.model_cfg.freeze_vit:
         job_id += '_freezevit'
 
