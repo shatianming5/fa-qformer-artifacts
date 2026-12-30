@@ -1,0 +1,115 @@
+# gpu-67 runs/smoke_fixed.log without warnings, indented JSON and blank lines (114 of its lines); full log stays on gpu-67
+d54acf96bf1bed1f2eef27df7d6cb6aeda88bbf1
+0
+| distributed init (rank 0, world 1): env://
+[rank0]:[W1230 15:33:51.197903467 ProcessGroupNCCL.cpp:4115] [PG ID 0 PG GUID 0 Rank 0]  using GPU 0 to perform barrier as devices used by this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping is incorrect.Specify device_ids in barrier() to force use of a particular device,or call init_process_group() with a device_id.
+INFO:root:
+=====  Running Parameters    =====
+INFO:root:{
+}
+INFO:root:
+======  Dataset Attributes  ======
+INFO:root:
+======== breakfast_cls =======
+INFO:root:{
+}
+INFO:root:
+======  Model Attributes  ======
+INFO:root:{
+}
+Using downloaded and verified file: /mnt/SSD2_8TB/zechuan/faq_smoke/data/breakfast/subset_train.json
+Using downloaded and verified file: /mnt/SSD2_8TB/zechuan/faq_smoke/data/breakfast/subset_val.json
+Using downloaded and verified file: /mnt/SSD2_8TB/zechuan/faq_smoke/data/breakfast/subset_val.json
+INFO:root:Building datasets...
+INFO:lavis.models.blip2_models.modeling_llama:Flash Attention未安装，将使用标准注意力机制
+INFO:root:freeze vision encoder
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.34it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.53it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.29it/s]
+INFO:root:load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+--------------------------------------------------
+训练加速配置:
+混合精度训练: True
+数据加载workers: 8
+Batch大小: 1
+梯度累积: 8
+有效批大小: 8
+数据加载优化配置:
+使用WebDataset: False
+锁页内存: False
+GPU数据预处理: False
+持久化工作进程: False
+--------------------------------------------------
+Evaluate mode-----------------------------------------------------------------
+False
+Get Runner-----------------------------------------------------------------
+<lavis.runners.runner_base.RunnerBase object at 0x798da2a13e50>
+INFO:root:Training config:
+{
+}
+INFO:root:Start training epoch 0
+INFO:root:dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+INFO:root:Loaded 320 records for train split from the dataset.
+INFO:root:Loaded 20 records for val split from the dataset.
+INFO:root:Loaded 20 records for test split from the dataset.
+INFO:root:number of trainable parameters: 210249172
+INFO:root:Start training epoch 0, 320 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [0]  [  0/320]  eta: 1:42:49  lr: 0.000000  loss: 0.8639  gpu_mem_alloc: 17.0093GB  batch_time: 19.2775s  time: 19.2807  data: 0.0000  max mem: 19144
+Train: data epoch: [0]  [ 10/320]  eta: 1:20:22  lr: 0.000001  loss: 1.3918  gpu_mem_alloc: 18.5915GB  batch_time: 15.0445s  time: 15.5578  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 20/320]  eta: 1:17:04  lr: 0.000002  loss: 1.1513  gpu_mem_alloc: 18.5915GB  batch_time: 15.0754s  time: 15.2217  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 30/320]  eta: 1:14:27  lr: 0.000003  loss: 0.9623  gpu_mem_alloc: 18.5915GB  batch_time: 15.6660s  time: 15.3189  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 40/320]  eta: 1:11:37  lr: 0.000004  loss: 2.2258  gpu_mem_alloc: 18.5910GB  batch_time: 15.1787s  time: 15.2800  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 50/320]  eta: 1:09:04  lr: 0.000005  loss: 0.7107  gpu_mem_alloc: 18.5915GB  batch_time: 15.5179s  time: 15.2675  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 60/320]  eta: 1:06:51  lr: 0.000006  loss: 0.7259  gpu_mem_alloc: 18.5915GB  batch_time: 15.7450s  time: 15.5868  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 70/320]  eta: 1:04:35  lr: 0.000007  loss: 1.1587  gpu_mem_alloc: 18.5915GB  batch_time: 15.9584s  time: 15.8840  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 80/320]  eta: 1:02:17  lr: 0.000008  loss: 1.7244  gpu_mem_alloc: 18.5910GB  batch_time: 16.3717s  time: 16.0173  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [ 90/320]  eta: 0:59:49  lr: 0.000009  loss: 0.3145  gpu_mem_alloc: 18.5915GB  batch_time: 15.3932s  time: 15.9855  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [100/320]  eta: 0:57:10  lr: 0.000010  loss: 0.1836  gpu_mem_alloc: 18.5915GB  batch_time: 15.2623s  time: 15.6686  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [110/320]  eta: 0:54:31  lr: 0.000011  loss: 1.0091  gpu_mem_alloc: 18.5915GB  batch_time: 15.5508s  time: 15.4535  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [120/320]  eta: 0:51:57  lr: 0.000012  loss: 0.3993  gpu_mem_alloc: 18.5910GB  batch_time: 15.3637s  time: 15.5575  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [130/320]  eta: 0:49:23  lr: 0.000013  loss: 1.1339  gpu_mem_alloc: 18.5915GB  batch_time: 15.6474s  time: 15.6937  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [140/320]  eta: 0:46:52  lr: 0.000014  loss: 4.0184  gpu_mem_alloc: 18.5915GB  batch_time: 15.5218s  time: 15.8456  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [150/320]  eta: 0:44:17  lr: 0.000015  loss: 0.6978  gpu_mem_alloc: 18.5915GB  batch_time: 15.5317s  time: 15.8609  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [160/320]  eta: 0:41:43  lr: 0.000016  loss: 5.1584  gpu_mem_alloc: 18.5910GB  batch_time: 15.6797s  time: 15.8293  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [170/320]  eta: 0:39:10  lr: 0.000017  loss: 0.6479  gpu_mem_alloc: 18.5915GB  batch_time: 16.3310s  time: 15.9527  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [180/320]  eta: 0:36:35  lr: 0.000018  loss: 0.8133  gpu_mem_alloc: 18.5915GB  batch_time: 16.1452s  time: 15.9622  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [190/320]  eta: 0:33:57  lr: 0.000019  loss: 0.2658  gpu_mem_alloc: 18.5915GB  batch_time: 15.5568s  time: 15.7400  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [200/320]  eta: 0:31:20  lr: 0.000020  loss: 0.8879  gpu_mem_alloc: 18.5910GB  batch_time: 16.0646s  time: 15.5432  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [210/320]  eta: 0:28:42  lr: 0.000021  loss: 1.9838  gpu_mem_alloc: 18.5915GB  batch_time: 15.6532s  time: 15.5009  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [220/320]  eta: 0:26:05  lr: 0.000022  loss: 0.5281  gpu_mem_alloc: 18.5915GB  batch_time: 15.8148s  time: 15.5082  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [230/320]  eta: 0:23:29  lr: 0.000023  loss: 0.1556  gpu_mem_alloc: 18.5915GB  batch_time: 15.5032s  time: 15.6196  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [240/320]  eta: 0:20:53  lr: 0.000024  loss: 2.1536  gpu_mem_alloc: 18.5910GB  batch_time: 15.5580s  time: 15.8249  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [250/320]  eta: 0:18:17  lr: 0.000025  loss: 0.3279  gpu_mem_alloc: 18.5915GB  batch_time: 15.5924s  time: 15.8914  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [260/320]  eta: 0:15:41  lr: 0.000026  loss: 0.3502  gpu_mem_alloc: 18.5915GB  batch_time: 15.5358s  time: 15.8702  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [270/320]  eta: 0:13:05  lr: 0.000027  loss: 0.4822  gpu_mem_alloc: 18.5915GB  batch_time: 16.9375s  time: 16.0446  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [280/320]  eta: 0:10:28  lr: 0.000028  loss: 0.2898  gpu_mem_alloc: 18.5910GB  batch_time: 15.6051s  time: 16.2280  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [290/320]  eta: 0:07:51  lr: 0.000029  loss: 0.2335  gpu_mem_alloc: 18.5915GB  batch_time: 15.3381s  time: 15.9162  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [300/320]  eta: 0:05:14  lr: 0.000030  loss: 0.7714  gpu_mem_alloc: 18.5915GB  batch_time: 15.1993s  time: 15.5117  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [310/320]  eta: 0:02:36  lr: 0.000031  loss: 1.2588  gpu_mem_alloc: 18.5915GB  batch_time: 15.3184s  time: 15.4461  data: 0.0000  max mem: 21580
+Train: data epoch: [0]  [319/320]  eta: 0:00:15  lr: 0.000032  loss: 0.4227  gpu_mem_alloc: 17.7360GB  batch_time: 15.9222s  time: 15.4242  data: 0.0000  max mem: 21580
+Train: data epoch: [0] Total time: 1:23:41 (15.6928 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 1.1538  gpu_mem_alloc: 18.4569  batch_time: 15.6913
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [ 0/20]  eta: 0:06:10    time: 18.5174  data: 3.1947  max mem: 21580
+Evaluation  [10/20]  eta: 0:02:09    time: 12.9285  data: 0.2952  max mem: 21580
+Evaluation  [19/20]  eta: 0:00:12    time: 12.7105  data: 0.1727  max mem: 21580
+Evaluation Total time: 0:04:14 (12.7107 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch0.json
+top1: 70.00 top5: 100.00
+INFO:root:Saving checkpoint at epoch 0 to /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 0. Best metric: 70.0
+WARNING:root:Could not calculate throughput for epoch 0. Duration: 5284.08s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Evaluating on test splits.
+INFO:root:Loading checkpoint from /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+WARNING:root:
+Evaluation  [ 0/20]  eta: 0:04:46    time: 14.3224  data: 1.4586  max mem: 21580
+Evaluation  [10/20]  eta: 0:02:05    time: 12.5383  data: 0.1361  max mem: 21580
+Evaluation  [19/20]  eta: 0:00:12    time: 12.5503  data: 0.0837  max mem: 21580
+Evaluation Total time: 0:04:11 (12.5505 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/test_epochbest.json
+top1: 70.00 top5: 100.00
+INFO:root:Training time 1:32:16
+INFO:root:Epoch metrics successfully saved to /mnt/SSD2_8TB/zechuan/faq_smoke/runs/smoke_fixed/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b8_e1_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv

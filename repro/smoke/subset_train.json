@@ -1,0 +1,1922 @@
+{
+ "P36-webcam01-P36_cereals": {
+  "duration": 35,
+  "frame_length": 350,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P38-webcam02-P38_cereals": {
+  "duration": 45,
+  "frame_length": 445,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P07-webcam01-P07_cereals": {
+  "duration": 63,
+  "frame_length": 629,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P25-cam02-P25_cereals": {
+  "duration": 53,
+  "frame_length": 530,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P43-webcam01-P43_cereals": {
+  "duration": 52,
+  "frame_length": 516,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P42-cam02-P42_cereals": {
+  "duration": 31,
+  "frame_length": 305,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P37-webcam02-P37_cereals": {
+  "duration": 49,
+  "frame_length": 484,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P28-stereo-P28_cereals_ch0": {
+  "duration": 26,
+  "frame_length": 259,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P41-webcam02-P41_cereals": {
+  "duration": 59,
+  "frame_length": 585,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P34-webcam02-P34_cereals": {
+  "duration": 51,
+  "frame_length": 510,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P22-webcam02-P22_cereals": {
+  "duration": 61,
+  "frame_length": 601,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P43-stereo-P43_cereals_ch0": {
+  "duration": 52,
+  "frame_length": 516,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P18-cam01-P18_cereals": {
+  "duration": 31,
+  "frame_length": 310,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P27-cam01-P27_cereals": {
+  "duration": 66,
+  "frame_length": 658,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P44-cam02-P44_cereals": {
+  "duration": 51,
+  "frame_length": 510,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P15-cam01-P15_cereals": {
+  "duration": 26,
+  "frame_length": 256,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P24-webcam02-P24_cereals": {
+  "duration": 61,
+  "frame_length": 605,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P18-webcam01-P18_cereals": {
+  "duration": 31,
+  "frame_length": 310,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P29-cam02-P29_cereals": {
+  "duration": 30,
+  "frame_length": 300,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P09-webcam01-P09_cereals": {
+  "duration": 51,
+  "frame_length": 505,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P35-cam02-P35_cereals": {
+  "duration": 38,
+  "frame_length": 378,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P06-cam01-P06_cereals": {
+  "duration": 34,
+  "frame_length": 334,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P40-stereo-P40_cereals_ch0": {
+  "duration": 34,
+  "frame_length": 334,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P39-cam01-P39_cereals": {
+  "duration": 47,
+  "frame_length": 468,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P33-cam02-P33_cereals": {
+  "duration": 25,
+  "frame_length": 248,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P19-webcam02-P19_cereals": {
+  "duration": 32,
+  "frame_length": 319,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P23-webcam02-P23_cereals": {
+  "duration": 70,
+  "frame_length": 695,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P26-webcam02-P26_cereals": {
+  "duration": 44,
+  "frame_length": 442,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P42-webcam01-P42_cereals": {
+  "duration": 31,
+  "frame_length": 306,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P20-stereo-P20_cereals_ch0": {
+  "duration": 37,
+  "frame_length": 368,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P44-webcam01-P44_cereals": {
+  "duration": 51,
+  "frame_length": 510,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P19-stereo-P19_cereals_ch0": {
+  "duration": 32,
+  "frame_length": 319,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P23-webcam01-P23_coffee": {
+  "duration": 54,
+  "frame_length": 539,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P44-webcam02-P44_coffee": {
+  "duration": 15,
+  "frame_length": 148,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P42-webcam01-P42_coffee": {
+  "duration": 63,
+  "frame_length": 622,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P27-cam01-P27_coffee": {
+  "duration": 61,
+  "frame_length": 604,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P13-webcam01-P13_coffee": {
+  "duration": 40,
+  "frame_length": 394,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P03-webcam02-P03_coffee": {
+  "duration": 62,
+  "frame_length": 614,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P11-webcam01-P11_coffee": {
+  "duration": 26,
+  "frame_length": 251,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P37-stereo-P37_coffee_ch0": {
+  "duration": 69,
+  "frame_length": 685,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P41-stereo-P41_coffee_ch0": {
+  "duration": 59,
+  "frame_length": 584,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P23-stereo-P23_coffee_ch0": {
+  "duration": 54,
+  "frame_length": 539,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P36-stereo-P36_coffee_ch0": {
+  "duration": 78,
+  "frame_length": 775,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P41-cam01-P41_coffee": {
+  "duration": 59,
+  "frame_length": 585,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P39-webcam02-P39_coffee": {
+  "duration": 43,
+  "frame_length": 430,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P34-webcam02-P34_coffee": {
+  "duration": 42,
+  "frame_length": 420,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P32-cam02-P32_coffee": {
+  "duration": 28,
+  "frame_length": 274,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P03-cam01-P03_coffee": {
+  "duration": 62,
+  "frame_length": 614,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P31-stereo-P31_coffee_ch0": {
+  "duration": 46,
+  "frame_length": 459,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P26-cam02-P26_coffee": {
+  "duration": 35,
+  "frame_length": 348,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P44-webcam01-P44_coffee": {
+  "duration": 15,
+  "frame_length": 148,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P42-cam02-P42_coffee": {
+  "duration": 63,
+  "frame_length": 622,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P21-webcam01-P21_coffee": {
+  "duration": 21,
+  "frame_length": 203,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P18-webcam02-P18_coffee": {
+  "duration": 24,
+  "frame_length": 234,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P37-webcam01-P37_coffee": {
+  "duration": 69,
+  "frame_length": 685,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P21-stereo-P21_coffee_ch0": {
+  "duration": 21,
+  "frame_length": 204,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P46-webcam01-P46_coffee": {
+  "duration": 21,
+  "frame_length": 207,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P09-webcam01-P09_coffee": {
+  "duration": 39,
+  "frame_length": 385,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P17-cam01-P17_coffee": {
+  "duration": 25,
+  "frame_length": 243,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P29-stereo-P29_coffee_ch0": {
+  "duration": 40,
+  "frame_length": 394,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P18-cam01-P18_coffee": {
+  "duration": 24,
+  "frame_length": 232,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P18-webcam01-P18_coffee": {
+  "duration": 24,
+  "frame_length": 232,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P40-stereo-P40_coffee_ch0": {
+  "duration": 29,
+  "frame_length": 284,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P14-webcam01-P14_coffee": {
+  "duration": 25,
+  "frame_length": 246,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P42-cam01-P42_friedegg": {
+  "duration": 202,
+  "frame_length": 2012,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P14-webcam01-P14_friedegg": {
+  "duration": 192,
+  "frame_length": 1917,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P13-webcam01-P13_friedegg": {
+  "duration": 183,
+  "frame_length": 1829,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P34-cam01-P34_friedegg": {
+  "duration": 181,
+  "frame_length": 1806,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P45-webcam01-P45_friedegg": {
+  "duration": 186,
+  "frame_length": 1854,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P44-webcam01-P44_friedegg": {
+  "duration": 146,
+  "frame_length": 1456,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P16-cam01-P16_friedegg": {
+  "duration": 463,
+  "frame_length": 4624,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P32-cam01-P32_friedegg": {
+  "duration": 260,
+  "frame_length": 2599,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P30-stereo-P30_friedegg_ch0": {
+  "duration": 185,
+  "frame_length": 1848,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P17-cam01-P17_friedegg": {
+  "duration": 194,
+  "frame_length": 1936,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P27-webcam02-P27_friedegg": {
+  "duration": 188,
+  "frame_length": 1875,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P20-webcam01-P20_friedegg": {
+  "duration": 235,
+  "frame_length": 2347,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P40-cam01-P40_friedegg": {
+  "duration": 158,
+  "frame_length": 1571,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P43-cam01-P43_friedegg": {
+  "duration": 173,
+  "frame_length": 1724,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P27-stereo-P27_friedegg_ch0": {
+  "duration": 188,
+  "frame_length": 1875,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P15-webcam01-P15_friedegg": {
+  "duration": 158,
+  "frame_length": 1578,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P39-webcam01-P39_friedegg": {
+  "duration": 193,
+  "frame_length": 1927,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P45-stereo-P45_friedegg_ch0": {
+  "duration": 186,
+  "frame_length": 1854,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P44-webcam02-P44_friedegg": {
+  "duration": 146,
+  "frame_length": 1456,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P31-cam01-P31_friedegg": {
+  "duration": 451,
+  "frame_length": 4508,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P18-webcam01-P18_friedegg": {
+  "duration": 239,
+  "frame_length": 2387,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P23-webcam02-P23_friedegg": {
+  "duration": 168,
+  "frame_length": 1677,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P08-webcam01-P08_friedegg": {
+  "duration": 274,
+  "frame_length": 2740,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P31-cam02-P31_friedegg": {
+  "duration": 451,
+  "frame_length": 4508,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P43-stereo-P43_friedegg_ch0": {
+  "duration": 173,
+  "frame_length": 1724,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P22-cam01-P22_friedegg": {
+  "duration": 188,
+  "frame_length": 1878,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P19-webcam02-P19_friedegg": {
+  "duration": 259,
+  "frame_length": 2584,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P30-cam02-P30_friedegg": {
+  "duration": 185,
+  "frame_length": 1848,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P16-webcam02-P16_friedegg": {
+  "duration": 463,
+  "frame_length": 4624,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P18-webcam02-P18_friedegg": {
+  "duration": 239,
+  "frame_length": 2386,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P46-webcam01-P46_friedegg": {
+  "duration": 207,
+  "frame_length": 2070,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P15-cam01-P15_friedegg": {
+  "duration": 158,
+  "frame_length": 1577,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P42-cam02-P42_juice": {
+  "duration": 102,
+  "frame_length": 1015,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P17-webcam02-P17_juice": {
+  "duration": 91,
+  "frame_length": 905,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P07-webcam01-P07_juice": {
+  "duration": 81,
+  "frame_length": 803,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P35-webcam02-P35_juice": {
+  "duration": 81,
+  "frame_length": 810,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P37-stereo-P37_juice_ch0": {
+  "duration": 109,
+  "frame_length": 1085,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P20-webcam02-P20_juice": {
+  "duration": 62,
+  "frame_length": 612,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P27-webcam02-P27_juice": {
+  "duration": 151,
+  "frame_length": 1510,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P09-webcam01-P09_juice": {
+  "duration": 79,
+  "frame_length": 784,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P14-stereo-P14_juice_ch0": {
+  "duration": 108,
+  "frame_length": 1072,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P37-webcam02-P37_juice": {
+  "duration": 109,
+  "frame_length": 1085,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P40-stereo-P40_juice_ch0": {
+  "duration": 67,
+  "frame_length": 668,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P16-cam01-P16_juice": {
+  "duration": 150,
+  "frame_length": 1495,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P43-webcam02-P43_juice": {
+  "duration": 109,
+  "frame_length": 1090,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P16-webcam02-P16_juice": {
+  "duration": 150,
+  "frame_length": 1495,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P46-cam02-P46_juice": {
+  "duration": 108,
+  "frame_length": 1077,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P42-webcam01-P42_juice": {
+  "duration": 102,
+  "frame_length": 1016,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P14-cam01-P14_juice": {
+  "duration": 108,
+  "frame_length": 1072,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P38-webcam01-P38_juice": {
+  "duration": 98,
+  "frame_length": 979,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P42-stereo-P42_juice_ch0": {
+  "duration": 102,
+  "frame_length": 1015,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P32-cam01-P32_juice": {
+  "duration": 86,
+  "frame_length": 854,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P38-cam01-P38_juice": {
+  "duration": 98,
+  "frame_length": 979,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P25-cam01-P25_juice": {
+  "duration": 41,
+  "frame_length": 404,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P38-webcam02-P38_juice": {
+  "duration": 98,
+  "frame_length": 979,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P31-cam01-P31_juice": {
+  "duration": 161,
+  "frame_length": 1608,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P21-webcam01-P21_juice": {
+  "duration": 92,
+  "frame_length": 914,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P30-cam02-P30_juice": {
+  "duration": 78,
+  "frame_length": 780,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P20-cam01-P20_juice": {
+  "duration": 62,
+  "frame_length": 611,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P19-cam01-P19_juice": {
+  "duration": 72,
+  "frame_length": 715,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P44-webcam02-P44_juice": {
+  "duration": 102,
+  "frame_length": 1014,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P34-webcam02-P34_juice": {
+  "duration": 63,
+  "frame_length": 626,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P25-webcam02-P25_juice": {
+  "duration": 41,
+  "frame_length": 404,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P34-stereo-P34_juice_ch0": {
+  "duration": 63,
+  "frame_length": 626,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P24-webcam02-P24_milk": {
+  "duration": 94,
+  "frame_length": 939,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P39-stereo-P39_milk_ch0": {
+  "duration": 64,
+  "frame_length": 632,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P41-webcam02-P41_milk": {
+  "duration": 49,
+  "frame_length": 482,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P32-stereo-P32_milk_ch0": {
+  "duration": 44,
+  "frame_length": 431,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P12-webcam01-P12_milk": {
+  "duration": 54,
+  "frame_length": 536,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P30-cam01-P30_milk": {
+  "duration": 43,
+  "frame_length": 425,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P15-stereo-P15_milk_ch0": {
+  "duration": 48,
+  "frame_length": 472,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P41-stereo-P41_milk_ch0": {
+  "duration": 49,
+  "frame_length": 482,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P30-stereo-P30_milk_ch0": {
+  "duration": 43,
+  "frame_length": 425,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P20-cam02-P20_milk": {
+  "duration": 68,
+  "frame_length": 673,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P23-cam01-P23_milk": {
+  "duration": 84,
+  "frame_length": 834,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P04-cam01-P04_milk": {
+  "duration": 51,
+  "frame_length": 505,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P24-webcam01-P24_milk": {
+  "duration": 94,
+  "frame_length": 938,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P45-webcam01-P45_milk": {
+  "duration": 40,
+  "frame_length": 395,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P21-webcam02-P21_milk": {
+  "duration": 59,
+  "frame_length": 582,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P34-cam01-P34_milk": {
+  "duration": 78,
+  "frame_length": 775,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P19-cam01-P19_milk": {
+  "duration": 70,
+  "frame_length": 694,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P45-cam02-P45_milk": {
+  "duration": 40,
+  "frame_length": 395,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P38-cam01-P38_milk": {
+  "duration": 72,
+  "frame_length": 713,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P09-webcam01-P09_milk": {
+  "duration": 50,
+  "frame_length": 497,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P14-cam01-P14_milk": {
+  "duration": 54,
+  "frame_length": 531,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P17-webcam01-P17_milk": {
+  "duration": 81,
+  "frame_length": 804,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P44-cam01-P44_milk": {
+  "duration": 66,
+  "frame_length": 653,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P07-stereo-P07_milk_ch0": {
+  "duration": 68,
+  "frame_length": 672,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P11-stereo-P11_milk_ch0": {
+  "duration": 52,
+  "frame_length": 520,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P03-webcam02-P03_milk": {
+  "duration": 78,
+  "frame_length": 774,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P43-cam01-P43_milk": {
+  "duration": 34,
+  "frame_length": 334,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P29-cam01-P29_milk": {
+  "duration": 42,
+  "frame_length": 416,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P13-webcam01-P13_milk": {
+  "duration": 39,
+  "frame_length": 387,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P27-cam01-P27_milk": {
+  "duration": 65,
+  "frame_length": 646,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P37-stereo-P37_milk_ch0": {
+  "duration": 63,
+  "frame_length": 630,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P25-webcam02-P25_milk": {
+  "duration": 101,
+  "frame_length": 1007,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P13-stereo-P13_pancake_ch0": {
+  "duration": 296,
+  "frame_length": 2960,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P24-webcam01-P24_pancake": {
+  "duration": 560,
+  "frame_length": 5600,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P11-webcam01-P11_pancake": {
+  "duration": 447,
+  "frame_length": 4465,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P23-webcam02-P23_pancake": {
+  "duration": 304,
+  "frame_length": 3036,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P43-cam02-P43_pancake": {
+  "duration": 468,
+  "frame_length": 4677,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P13-cam01-P13_pancake": {
+  "duration": 296,
+  "frame_length": 2960,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P05-cam01-P05_pancake": {
+  "duration": 394,
+  "frame_length": 3931,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P36-webcam01-P36_pancake": {
+  "duration": 471,
+  "frame_length": 4703,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P04-webcam01-P04_pancake": {
+  "duration": 447,
+  "frame_length": 4464,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P16-webcam01-P16_pancake": {
+  "duration": 537,
+  "frame_length": 5363,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P16-stereo-P16_pancake_ch0": {
+  "duration": 537,
+  "frame_length": 5363,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P39-webcam02-P39_pancake": {
+  "duration": 600,
+  "frame_length": 5994,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P46-webcam02-P46_pancake": {
+  "duration": 362,
+  "frame_length": 3614,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P27-webcam02-P27_pancake": {
+  "duration": 457,
+  "frame_length": 4570,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P17-cam01-P17_pancake": {
+  "duration": 401,
+  "frame_length": 4003,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P40-cam02-P40_pancake": {
+  "duration": 221,
+  "frame_length": 2209,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P42-cam02-P42_pancake": {
+  "duration": 650,
+  "frame_length": 6497,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P08-webcam01-P08_pancake": {
+  "duration": 262,
+  "frame_length": 2612,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P38-webcam02-P38_pancake": {
+  "duration": 500,
+  "frame_length": 5000,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P44-webcam02-P44_pancake": {
+  "duration": 392,
+  "frame_length": 3912,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P32-cam01-P32_pancake": {
+  "duration": 453,
+  "frame_length": 4530,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P26-cam01-P26_pancake": {
+  "duration": 466,
+  "frame_length": 4654,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P37-cam01-P37_pancake": {
+  "duration": 297,
+  "frame_length": 2970,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P12-cam01-P12_pancake": {
+  "duration": 192,
+  "frame_length": 1916,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P19-webcam01-P19_pancake": {
+  "duration": 264,
+  "frame_length": 2638,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P09-webcam01-P09_pancake": {
+  "duration": 351,
+  "frame_length": 3509,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P17-webcam02-P17_pancake": {
+  "duration": 401,
+  "frame_length": 4002,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P10-webcam01-P10_pancake": {
+  "duration": 306,
+  "frame_length": 3054,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P37-webcam02-P37_pancake": {
+  "duration": 297,
+  "frame_length": 2970,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P21-cam01-P21_pancake": {
+  "duration": 390,
+  "frame_length": 3897,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P23-cam01-P23_pancake": {
+  "duration": 304,
+  "frame_length": 3036,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P26-cam02-P26_pancake": {
+  "duration": 466,
+  "frame_length": 4654,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P23-cam01-P23_salat": {
+  "duration": 210,
+  "frame_length": 2094,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P07-cam01-P07_salat": {
+  "duration": 222,
+  "frame_length": 2220,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P28-cam01-P28_salat": {
+  "duration": 285,
+  "frame_length": 2850,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P26-cam02-P26_salat": {
+  "duration": 246,
+  "frame_length": 2457,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P05-cam01-P05_salat": {
+  "duration": 257,
+  "frame_length": 2565,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P33-cam02-P33_salat": {
+  "duration": 304,
+  "frame_length": 3031,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P11-cam01-P11_salat": {
+  "duration": 181,
+  "frame_length": 1808,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P37-webcam02-P37_salat": {
+  "duration": 233,
+  "frame_length": 2330,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P24-cam02-P24_salat": {
+  "duration": 202,
+  "frame_length": 2017,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P16-stereo-P16_salat_ch0": {
+  "duration": 276,
+  "frame_length": 2760,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P18-webcam02-P18_salat": {
+  "duration": 263,
+  "frame_length": 2624,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P22-webcam02-P22_salat": {
+  "duration": 226,
+  "frame_length": 2255,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P43-webcam02-P43_salat": {
+  "duration": 344,
+  "frame_length": 3434,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P38-webcam02-P38_salat": {
+  "duration": 177,
+  "frame_length": 1763,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P26-webcam02-P26_salat": {
+  "duration": 246,
+  "frame_length": 2457,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P41-webcam02-P41_salat": {
+  "duration": 215,
+  "frame_length": 2148,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P31-cam02-P31_salat": {
+  "duration": 380,
+  "frame_length": 3798,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P14-webcam01-P14_salat": {
+  "duration": 229,
+  "frame_length": 2281,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P45-cam01-P45_salat": {
+  "duration": 258,
+  "frame_length": 2571,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P37-cam01-P37_salat": {
+  "duration": 233,
+  "frame_length": 2330,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P16-webcam01-P16_salat": {
+  "duration": 276,
+  "frame_length": 2760,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P39-webcam02-P39_salat": {
+  "duration": 178,
+  "frame_length": 1780,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P46-webcam01-P46_salat": {
+  "duration": 210,
+  "frame_length": 2098,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P40-cam02-P40_salat": {
+  "duration": 147,
+  "frame_length": 1466,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P42-cam01-P42_salat": {
+  "duration": 241,
+  "frame_length": 2406,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P14-stereo-P14_salat_ch0": {
+  "duration": 229,
+  "frame_length": 2281,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P40-webcam02-P40_salat": {
+  "duration": 147,
+  "frame_length": 1466,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P22-cam01-P22_salat": {
+  "duration": 226,
+  "frame_length": 2255,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P29-cam01-P29_salat": {
+  "duration": 182,
+  "frame_length": 1818,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P18-webcam01-P18_salat": {
+  "duration": 263,
+  "frame_length": 2623,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P12-stereo-P12_salat_ch0": {
+  "duration": 144,
+  "frame_length": 1435,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P45-webcam01-P45_salat": {
+  "duration": 258,
+  "frame_length": 2571,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P41-cam02-P41_sandwich": {
+  "duration": 78,
+  "frame_length": 771,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P21-webcam01-P21_sandwich": {
+  "duration": 114,
+  "frame_length": 1132,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P03-webcam02-P03_sandwich": {
+  "duration": 203,
+  "frame_length": 2030,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P42-webcam01-P42_sandwich": {
+  "duration": 92,
+  "frame_length": 918,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P39-stereo-P39_sandwich_ch0": {
+  "duration": 102,
+  "frame_length": 1016,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P45-webcam01-P45_sandwich": {
+  "duration": 66,
+  "frame_length": 656,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P32-cam02-P32_sandwich": {
+  "duration": 73,
+  "frame_length": 728,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P36-stereo-P36_sandwich_ch0": {
+  "duration": 105,
+  "frame_length": 1048,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P38-stereo-P38_sandwich_ch0": {
+  "duration": 74,
+  "frame_length": 740,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P40-cam01-P40_sandwich": {
+  "duration": 97,
+  "frame_length": 965,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P34-cam01-P34_sandwich": {
+  "duration": 74,
+  "frame_length": 732,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P18-cam01-P18_sandwich": {
+  "duration": 52,
+  "frame_length": 518,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P13-cam01-P13_sandwich": {
+  "duration": 118,
+  "frame_length": 1174,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P29-cam01-P29_sandwich": {
+  "duration": 144,
+  "frame_length": 1438,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P35-stereo-P35_sandwich_ch0": {
+  "duration": 72,
+  "frame_length": 720,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P03-stereo-P03_sandwich_ch0": {
+  "duration": 203,
+  "frame_length": 2030,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P24-webcam02-P24_sandwich": {
+  "duration": 150,
+  "frame_length": 1497,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P37-cam01-P37_sandwich": {
+  "duration": 87,
+  "frame_length": 862,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P07-stereo-P07_sandwich_ch0": {
+  "duration": 143,
+  "frame_length": 1426,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P21-cam01-P21_sandwich": {
+  "duration": 114,
+  "frame_length": 1133,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P42-cam02-P42_sandwich": {
+  "duration": 92,
+  "frame_length": 918,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P04-stereo-P04_sandwich_ch0": {
+  "duration": 97,
+  "frame_length": 967,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P28-cam01-P28_sandwich": {
+  "duration": 186,
+  "frame_length": 1851,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P19-cam01-P19_sandwich": {
+  "duration": 48,
+  "frame_length": 480,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P12-cam01-P12_sandwich": {
+  "duration": 116,
+  "frame_length": 1152,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P16-webcam02-P16_sandwich": {
+  "duration": 130,
+  "frame_length": 1294,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P37-webcam02-P37_sandwich": {
+  "duration": 87,
+  "frame_length": 863,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P25-stereo-P25_sandwich_ch0": {
+  "duration": 128,
+  "frame_length": 1278,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P21-webcam02-P21_sandwich": {
+  "duration": 114,
+  "frame_length": 1132,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P32-cam01-P32_sandwich": {
+  "duration": 73,
+  "frame_length": 727,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P19-stereo-P19_sandwich_ch0": {
+  "duration": 48,
+  "frame_length": 480,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P34-webcam02-P34_sandwich": {
+  "duration": 74,
+  "frame_length": 732,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P38-webcam01-P38_scrambledegg": {
+  "duration": 231,
+  "frame_length": 2302,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P18-webcam02-P18_scrambledegg": {
+  "duration": 240,
+  "frame_length": 2399,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P35-stereo-P35_scrambledegg_ch0": {
+  "duration": 140,
+  "frame_length": 1392,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P23-webcam02-P23_scrambledegg": {
+  "duration": 164,
+  "frame_length": 1636,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P39-stereo-P39_scrambledegg_ch0": {
+  "duration": 294,
+  "frame_length": 2938,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P25-cam01-P25_scrambledegg": {
+  "duration": 171,
+  "frame_length": 1707,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P41-webcam01-P41_scrambledegg": {
+  "duration": 202,
+  "frame_length": 2016,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P36-webcam01-P36_scrambledegg": {
+  "duration": 150,
+  "frame_length": 1498,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P08-webcam01-P08_scrambledegg": {
+  "duration": 116,
+  "frame_length": 1157,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P04-cam01-P04_scrambledegg": {
+  "duration": 182,
+  "frame_length": 1820,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P34-stereo-P34_scrambledegg_ch0": {
+  "duration": 297,
+  "frame_length": 2971,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P15-stereo-P15_scrambledegg_ch0": {
+  "duration": 118,
+  "frame_length": 1177,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P38-cam01-P38_scrambledegg": {
+  "duration": 231,
+  "frame_length": 2302,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P21-webcam02-P21_scrambledegg": {
+  "duration": 353,
+  "frame_length": 3524,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P14-cam01-P14_scrambledegg": {
+  "duration": 191,
+  "frame_length": 1904,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P17-webcam02-P17_scrambledegg": {
+  "duration": 528,
+  "frame_length": 5277,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P16-webcam02-P16_scrambledegg": {
+  "duration": 347,
+  "frame_length": 3464,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P36-cam01-P36_scrambledegg": {
+  "duration": 150,
+  "frame_length": 1498,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P26-cam02-P26_scrambledegg": {
+  "duration": 227,
+  "frame_length": 2267,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P23-webcam01-P23_scrambledegg": {
+  "duration": 164,
+  "frame_length": 1636,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P38-stereo-P38_scrambledegg_ch0": {
+  "duration": 231,
+  "frame_length": 2302,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P37-stereo-P37_scrambledegg_ch0": {
+  "duration": 91,
+  "frame_length": 910,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P32-cam02-P32_scrambledegg": {
+  "duration": 191,
+  "frame_length": 1902,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P45-webcam01-P45_scrambledegg": {
+  "duration": 296,
+  "frame_length": 2955,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P05-cam01-P05_scrambledegg": {
+  "duration": 180,
+  "frame_length": 1800,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P24-webcam01-P24_scrambledegg": {
+  "duration": 315,
+  "frame_length": 3144,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P43-webcam02-P43_scrambledegg": {
+  "duration": 137,
+  "frame_length": 1370,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P41-webcam02-P41_scrambledegg": {
+  "duration": 202,
+  "frame_length": 2015,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P45-cam02-P45_scrambledegg": {
+  "duration": 296,
+  "frame_length": 2955,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P40-cam01-P40_scrambledegg": {
+  "duration": 124,
+  "frame_length": 1240,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P36-webcam02-P36_scrambledegg": {
+  "duration": 150,
+  "frame_length": 1498,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P42-cam02-P42_scrambledegg": {
+  "duration": 197,
+  "frame_length": 1968,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P07-webcam01-P07_tea": {
+  "duration": 45,
+  "frame_length": 443,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P19-cam01-P19_tea": {
+  "duration": 27,
+  "frame_length": 267,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P39-webcam02-P39_tea": {
+  "duration": 87,
+  "frame_length": 870,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P10-webcam01-P10_tea": {
+  "duration": 57,
+  "frame_length": 564,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P24-cam01-P24_tea": {
+  "duration": 50,
+  "frame_length": 492,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P18-webcam01-P18_tea": {
+  "duration": 32,
+  "frame_length": 313,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P46-stereo-P46_tea_ch0": {
+  "duration": 87,
+  "frame_length": 865,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P44-stereo-P44_tea_ch0": {
+  "duration": 74,
+  "frame_length": 737,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P42-cam01-P42_tea": {
+  "duration": 67,
+  "frame_length": 664,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P03-cam01-P03_tea": {
+  "duration": 88,
+  "frame_length": 877,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P06-cam01-P06_tea": {
+  "duration": 35,
+  "frame_length": 344,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P42-stereo-P42_tea_ch0": {
+  "duration": 67,
+  "frame_length": 664,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P31-cam01-P31_tea": {
+  "duration": 84,
+  "frame_length": 832,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P29-stereo-P29_tea_ch0": {
+  "duration": 43,
+  "frame_length": 428,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P41-cam01-P41_tea": {
+  "duration": 83,
+  "frame_length": 828,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P08-cam01-P08_tea": {
+  "duration": 25,
+  "frame_length": 247,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P37-webcam02-P37_tea": {
+  "duration": 25,
+  "frame_length": 245,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P20-stereo-P20_tea_ch0": {
+  "duration": 36,
+  "frame_length": 356,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P13-cam01-P13_tea": {
+  "duration": 30,
+  "frame_length": 298,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P16-webcam02-P16_tea": {
+  "duration": 25,
+  "frame_length": 244,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P45-cam02-P45_tea": {
+  "duration": 30,
+  "frame_length": 298,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P03-stereo-P03_tea_ch0": {
+  "duration": 88,
+  "frame_length": 876,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P21-cam01-P21_tea": {
+  "duration": 56,
+  "frame_length": 558,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P41-stereo-P41_tea_ch0": {
+  "duration": 83,
+  "frame_length": 826,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P32-cam01-P32_tea": {
+  "duration": 33,
+  "frame_length": 330,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P21-stereo-P21_tea_ch0": {
+  "duration": 56,
+  "frame_length": 558,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P45-webcam02-P45_tea": {
+  "duration": 30,
+  "frame_length": 296,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P44-webcam02-P44_tea": {
+  "duration": 74,
+  "frame_length": 737,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P15-cam01-P15_tea": {
+  "duration": 24,
+  "frame_length": 239,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P42-cam02-P42_tea": {
+  "duration": 67,
+  "frame_length": 664,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P33-stereo-P33_tea_ch0": {
+  "duration": 40,
+  "frame_length": 394,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P35-cam02-P35_tea": {
+  "duration": 34,
+  "frame_length": 333,
+  "class_name": "tea",
+  "class_label": 2
+ }
+}

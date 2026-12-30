@@ -1,8 +1,8 @@
 # 修复记录与仍未解决的问题
 
-下面列出的 `code/gpu-67/` 代码问题已经修好，并在 CPU 上测试过；没有解决的列在文末。**还没有在 GPU 或真实视频上训练过**：论文 Table 2–8 仍未复现，所有论文数值继续标为 `未验证`。修复改变了前向计算，旧 checkpoint 不能沿用，需要重训。
+下面列出的 `code/gpu-67/` 代码问题已经修好，并在 CPU 上测试过；没有解决的列在文末。GPU 上只做过一次 320 步的冒烟训练（`docs/smoke_run.md`），**没有正式训练过**：论文 Table 2–8 仍未复现，所有论文数值继续标为 `未验证`。修复改变了前向计算，旧 checkpoint 不能沿用，需要重训。
 
-修复分三次提交：`d4e2d35` 处理运行时错误，`6acadb8` 修好了“`6acadb8` 的修复”一节中的机制，第三次提交按作者的决定处理了原来列为未解决的问题（下一节）。原始快照在首个提交 `6b60b38`。下文的“原位置”是 `6b60b38` 中的行号，其他行号指当前代码；没有写目录的文件都在 `code/gpu-67/lavis/models/blip2_models/` 下。
+修复分三次提交（冒烟训练时又发现一处，在 `d54acf9` 修复，列在下一节表末）：`d4e2d35` 处理运行时错误，`6acadb8` 修好了“`6acadb8` 的修复”一节中的机制，第三次提交按作者的决定处理了原来列为未解决的问题（下一节）。原始快照在首个提交 `6b60b38`。下文的“原位置”是 `6b60b38` 中的行号，其他行号指当前代码；没有写目录的文件都在 `code/gpu-67/lavis/models/blip2_models/` 下。
 
 ## 已修复
 
@@ -19,6 +19,7 @@
 | `train.py` 的 `--compile`、`--use-fsdp`、`--gradient-checkpointing`、`--quantize`、`--sdp-attention`、`--find-unused-parameters` 不起作用 | `train.py:50-77`、`:145-171` | 删除这些参数，以及只服务于它们的 `--compile-mode`、`--fsdp-strategy` 和相应的打印、`job_id` 后缀。传入它们现在会被 argparse 拒绝 | 无 |
 | `run_scripts/train_optimized.sh` 引用的配置文件不存在 | `run_scripts/train_optimized.sh` | 删除；请用 `run_scripts/lvu/train_optimized.sh` 或 `run_scripts/breakfast/train_optimized.sh` | 无 |
 | 单张图片输入因变量未定义而报错 | `blip2_vicuna_instruct.py:150`、`:366` | `forward` 和 `generate` 收到非视频输入时报出说明输入形状的 `ValueError` | `test_an_image_input_is_refused` |
+| `train.py` 又给模型名加了一次 `_malmm`（`Config.build_model_config` 已经加过），注册表里找不到 `blip2_vicuna_instruct_malmm_malmm`，建模型时报 `NoneType` 错误。原始快照 `6b60b38` 里就有 | `train.py:225` | 删掉这一行（`d54acf9`） | GPU 冒烟训练（`docs/smoke_run.md`） |
 
 新加的测试在 `6acadb8` 的代码上都会失败：把本次的测试文件放到旧代码上运行，22 项中这 6 项失败（3 个 FAIL、3 个 ERROR），其余通过。
 

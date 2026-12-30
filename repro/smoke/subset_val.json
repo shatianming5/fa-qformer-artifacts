@@ -1,0 +1,122 @@
+{
+ "P52-cam02-P52_cereals": {
+  "duration": 54,
+  "frame_length": 537,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P52-webcam01-P52_cereals": {
+  "duration": 54,
+  "frame_length": 538,
+  "class_name": "cereal",
+  "class_label": 0
+ },
+ "P47-webcam01-P47_coffee": {
+  "duration": 44,
+  "frame_length": 431,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P50-webcam01-P50_coffee": {
+  "duration": 47,
+  "frame_length": 463,
+  "class_name": "coffee",
+  "class_label": 1
+ },
+ "P54-cam02-P54_friedegg": {
+  "duration": 104,
+  "frame_length": 1040,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P54-cam01-P54_friedegg": {
+  "duration": 104,
+  "frame_length": 1040,
+  "class_name": "fried egg",
+  "class_label": 4
+ },
+ "P52-webcam01-P52_juice": {
+  "duration": 197,
+  "frame_length": 1968,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P51-cam02-P51_juice": {
+  "duration": 100,
+  "frame_length": 996,
+  "class_name": "juice",
+  "class_label": 7
+ },
+ "P53-webcam02-P53_milk": {
+  "duration": 66,
+  "frame_length": 659,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P52-cam01-P52_milk": {
+  "duration": 69,
+  "frame_length": 686,
+  "class_name": "milk",
+  "class_label": 8
+ },
+ "P50-cam02-P50_pancake": {
+  "duration": 328,
+  "frame_length": 3280,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P54-stereo-P54_pancake_ch0": {
+  "duration": 223,
+  "frame_length": 2230,
+  "class_name": "pancake",
+  "class_label": 3
+ },
+ "P49-cam01-P49_salat": {
+  "duration": 283,
+  "frame_length": 2822,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P51-cam02-P51_salat": {
+  "duration": 229,
+  "frame_length": 2291,
+  "class_name": "salat",
+  "class_label": 9
+ },
+ "P49-cam01-P49_sandwich": {
+  "duration": 124,
+  "frame_length": 1234,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P48-webcam01-P48_sandwich": {
+  "duration": 125,
+  "frame_length": 1244,
+  "class_name": "sandwich",
+  "class_label": 6
+ },
+ "P50-webcam02-P50_scrambledegg": {
+  "duration": 107,
+  "frame_length": 1066,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P54-webcam01-P54_scrambledegg": {
+  "duration": 247,
+  "frame_length": 2463,
+  "class_name": "scrambled egg",
+  "class_label": 5
+ },
+ "P49-cam01-P49_tea": {
+  "duration": 25,
+  "frame_length": 242,
+  "class_name": "tea",
+  "class_label": 2
+ },
+ "P51-cam01-P51_tea": {
+  "duration": 49,
+  "frame_length": 490,
+  "class_name": "tea",
+  "class_label": 2
+ }
+}
