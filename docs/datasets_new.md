@@ -15,14 +15,18 @@
 
 ## 1. 访问被阻塞：需要 owner 本人做的步骤
 
-我查了三台 GPU 机器上已经配置好的 HF token（只读取，不打印）：gpu-67 上的 token 属于 HF 用户 `jrjyan`；gpu-138 上的 token 调用 whoami 失败。两个 token 读取 `lvb_val.json`、`dev_v1.0_annotations.json` 和 `samples_v1.0.json` 都返回 403，说明这两个账号都没有接受这两个数据集的 gate。接受 gate 需要本人在网页上同意条款，也就是要填表、接受条款，按规定我不能替 owner 做。
+我查了三台 GPU 机器上已经配置好的 HF token（只读取，不打印）：gpu-67 上的 token 属于另一个 HF 账号，不一定是 owner 的；gpu-138 上的 token 调用 whoami 失败。两个 token 读取 `lvb_val.json`、`dev_v1.0_annotations.json` 和 `samples_v1.0.json` 都返回 403，说明这两个账号都没有接受这两个数据集的 gate。接受 gate 需要本人在网页上同意条款，也就是要填表、接受条款，按规定我不能替 owner 做。
 
 **LongVideoBench**
-1. 用 HF 账号登录，打开 https://huggingface.co/datasets/longvideobench/LongVideoBench ，点 "Agree and access repository"。gate 是 auto 类型，同意后立即生效。用的账号要和 GPU 机器上 token 所属的账号一致；也可以另外给一个已经接受 gate 的账号的 read token，放到 `$HF_HOME/token`。
-2. 之后由 agent 继续：
-   - 国内机器访问 huggingface.co 会被 reset，要用 `HF_ENDPOINT=https://hf-mirror.com`；
-   - 下载 `lvb_val.json` 和 `videos.tar.part.aa`…`be`，共 161.7 GB；
-   - `cat videos.tar.part.* > videos.tar && tar xf videos.tar`。
+1. 用 HF 账号登录，打开 https://huggingface.co/datasets/longvideobench/LongVideoBench ，点 "Agree and access repository"。gate 是 auto 类型，同意后立即生效。用的账号要和 GPU 机器上 token 所属的账号一致；也可以另外给一个已经接受 gate 的账号的 read token，放在 CloudLab 的 `~/.cache/huggingface/token`。不要放进运行脚本的 `HF_HOME`，那里的请求会发往镜像。
+2. 之后由 agent 继续，下载规则如下（owner 已同意走镜像，但带凭证的请求只能发往官方站点）：
+   - gated 文件要带 token，所以**只能从官方 huggingface.co 下载，不能走 hf-mirror 等第三方镜像**。
+   - 国内 GPU 机器访问 huggingface.co 会被 reset（返回 000）。CloudLab c220g2-011309 能直接访问：API 返回 200，gated 文件不带 token 时返回 401。它的 `/data` 还有 901G 空闲。
+   - 所以在 CloudLab 上用 `huggingface-cli download longvideobench/LongVideoBench --repo-type dataset --local-dir /data/gaoy31/lvb` 下载 `lvb_val.json` 和 `videos.tar.part.aa`…`be`（共 161.7 GB），然后用 rsync 传到 GPU 机器。
+   - 校验：`/api/datasets/<repo>/tree/main?recursive=1` 返回的每个 LFS 文件都带 `lfs.oid`（即 sha256）和 `size`，下载后逐个比对 `sha256sum` 的结果；传到 GPU 机器后再比对一次。
+   - 下载完成后在本文件里记下每个文件来自哪个站点。
+   - 之后执行 `cat videos.tar.part.* > videos.tar && tar xf videos.tar`。
+   - 不需要 token 的公开文件（模型权重、pip 包、GitHub 仓库）可以走 hf-mirror 等镜像。运行脚本里设置了 `HF_ENDPOINT=https://hf-mirror.com`，但它的 `HF_HOME`（`faq_smoke/weights/hf`）里没有 token（三台机器都检查过），所以不会把凭证发给镜像。
 
 **HourVideo**
 1. 同样打开 https://huggingface.co/datasets/HourVideo/HourVideo ，接受 gate（auto）。这样拿到的是标注、选项图片和 `v1.0_release/video_uids/` 下的 UID 列表。
@@ -30,6 +34,7 @@
    - 打开 https://ego4ddataset.com ，按指引在 lab22.ai 上签 Ego4D 许可。Ego4D 文档说凭证大约 48 小时内发出；
    - AWS access key 会发到邮箱，14 天后过期；
    - 收到后在下载机器上执行 `pip install ego4d` 和 `aws configure`，填入 key；
+   - Ego4D 的下载走 AWS S3，不经过第三方镜像；
    - 然后执行 `ego4d --output_directory=<dir> --datasets full_scale --video_uid_file <dev 的 UID 列表>`。这条命令是按 Ego4D CLI 的参数拼出来的，没有实际跑过。
    - key 只能由 owner 提供，不能写进仓库。
 3. 只有要报 test 集成绩时才需要：在 https://eval.ai/web/challenges/challenge-page/2433 注册并提交。dev 集用本地 GT 就能评分，不需要这一步。
