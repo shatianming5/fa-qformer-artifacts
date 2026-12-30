@@ -1,0 +1,19 @@
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:01<00:01,  1.75s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.11s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.20s/it]
+Traceback (most recent call last):
+  File "/mnt/HDD2_4TB/zechuan/faq_baselines/repo/repro/bench/efficiency.py", line 199, in <module>
+    main()
+  File "/mnt/HDD2_4TB/zechuan/faq_baselines/repo/repro/bench/efficiency.py", line 179, in main
+    run(model, torch.randn(1, 3, args.warmup_frames, 224, 224, device="cuda"))
+  File "/mnt/HDD2_4TB/zechuan/faq_baselines/repo/repro/bench/efficiency.py", line 87, in run
+    model.generate({"image": video, "prompt": [PROMPT]}, num_beams=1, max_length=1, min_length=1)
+  File "/mnt/HDD2_4TB/zechuan/faq_smoke/env/py310/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/mnt/HDD2_4TB/zechuan/faq_baselines/upstream/lavis/models/blip2_models/blip2_vicuna_instruct.py", line 465, in generate
+    outputs = self.llm_model.generate(
+  File "/mnt/HDD2_4TB/zechuan/faq_smoke/env/py310/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/mnt/HDD2_4TB/zechuan/faq_smoke/env/py310/lib/python3.10/site-packages/transformers/generation/utils.py", line 2068, in generate
+    self._validate_generated_length(generation_config, input_ids_length, has_default_max_length)
+  File "/mnt/HDD2_4TB/zechuan/faq_smoke/env/py310/lib/python3.10/site-packages/transformers/generation/utils.py", line 1383, in _validate_generated_length
+    raise ValueError(
+ValueError: Input length of input_ids is 0, but `max_length` is set to -41. This can lead to unexpected behavior. You should consider increasing `max_length` or, better yet, setting `max_new_tokens`.

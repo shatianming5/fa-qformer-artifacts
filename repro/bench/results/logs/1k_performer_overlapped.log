@@ -1,0 +1,16 @@
+INFO:lavis.models.blip2_models.modeling_llama:Flash Attention未安装，将使用标准注意力机制
+INFO:root:freeze vision encoder
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+unable to import cuda code for auto-regressive Performer. will default to the memory inefficient non-cuda version
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:01<00:01,  1.72s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.08s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.18s/it]
+{'method': 'performer', 'params_M': 7919.548032, 'params_qformer_M': 192.05248, 'params_attention_M': 21.261312, 'gpu': 'NVIDIA GeForce RTX 4090 D', 'driver': '615.71.09', 'torch': '2.5.1+cu124', 'host': '7443-7x4090-68', 'code_sha': '5dccb23', 'bench_sha': '5dccb23', 'command': '/mnt/HDD2_4TB/zechuan/faq_smoke/env/py310/bin/python repo/repro/bench/efficiency.py --code-dir repo/code/gpu-67 --attn performer --llm /mnt/HDD2_4TB/zechuan/faq_smoke/weights/vicuna-7b-v1.1 --frames 1000 --repeat 3 --flops --repo-sha 5dccb23 --csv /mnt/HDD2_4TB/zechuan/faq_baselines/results/efficiency_1k_4090d.csv', 'frames': 1000, 'status': 'ok', 'gpu_total_MiB': 48590, 'input_MiB': 574, 'peak_MiB': 16364, 'full_s': 404.5516189329792, 'vit_s': 19.4186014957428, 'qformer_s': 382.1604745788574, 'attention_s': 368.1462253446579, 'llm_s': 0.0329796142578125, 'ms_per_frame': 404.5516189329792, 'frames_per_s': 2.471872446432273, 'runs': 3, 'flops_full_G': 762221.228767872, 'flops_qformer_G': 240945.8475936, 'flops_attention_G': 51182.17118784}
