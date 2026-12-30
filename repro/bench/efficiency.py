@@ -55,7 +55,13 @@ def build(args, max_frames):
     if args.attn != "upstream":
         kwargs.update(qformer_attn_type=args.attn, use_triton_kernel=args.attn == "fa_qformer")
     assert all(k in accepted for k in kwargs), f"{args.code_dir} does not take {set(kwargs) - set(accepted)}"
-    return Blip2VicunaInstruct_MALMM(**kwargs).cuda().eval()
+    model = Blip2VicunaInstruct_MALMM(**kwargs).cuda().eval()
+    if args.attn == "upstream":
+        # upstream passes max_length, which transformers 4.46 counts with the input embeddings; ours passes
+        # max_new_tokens: both generate the one token here
+        generate = model.llm_model.generate
+        model.llm_model.generate = lambda *a, max_length=None, **kw: generate(*a, max_new_tokens=1, **kw)
+    return model
 
 
 class Timers:
