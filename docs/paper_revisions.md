@@ -28,8 +28,8 @@
 - **旧**：10,000 帧 61.8，32,000 帧 55.4（无法溯源）。
 - **新**：未验证。阻塞原因同 Table 2。另有两个前提：
   1. 帧数超过 120 时要放大零初始化的 `image_pe`（`code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py:114-115`），所以只能从 InstructBLIP 权重零样本评测，不能加载按 120 帧训练的 checkpoint；
-  2. 按每帧约 0.1 s 估算，dev 全集在 10k 帧下约 400 GPU·h，32k 帧下约 1300 GPU·h（估算，未验证）。
-- 显存是否 OOM：<!-- TABLE5-MEM --> 未验证，见 `docs/datasets_new.md` §5。
+  2. 按实测的单题耗时外推，dev 全集在 10k 帧下约 380 GPU·h，32k 帧下约 1160 GPU·h（外推，未验证）。
+- 显存是否 OOM：在假样本上实测（RTX 4090 D 48 GB），10k 帧和 32k 帧都没有 OOM。PyTorch max mem 分别为 22645 和 35517 MiB，nvidia-smi 峰值分别为 33654 和 48202 MiB；每题耗时分别为 1152 s 和 3538 s。准确率仍然未验证，见 `docs/datasets_new.md` §5。
 - 如果保留这张表，正文要写明帧数、子集大小、GPU 型号和显存；如果做不了，就删掉这张表和正文里的对应句子。
 
 ## Table 9：超参数

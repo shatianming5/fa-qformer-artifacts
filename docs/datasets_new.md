@@ -89,16 +89,33 @@ HourVideo 的步骤相同，但要换成 `hourvideo`、`dev_v1.0_annotations.jso
    - 不传 CKPT 时，模型从 InstructBLIP-Vicuna7B 权重启动，但 Q-Former 自注意力已经换成 NSA SparseAttention，结构和 InstructBLIP 不同，零样本结果意义有限。
    - 评测哪个 checkpoint 要 owner 或 lead 决定。
 4. **HourVideo 有一部分题选项是图片**（navigation 的 room_to_room_image、object_retrieval_image，以及 reasoning/spatial/layout）。我们的模型只处理文本，所以跳过这些题，并在 `skipped_image_option_qids.json` 里列出。dev 集分数是在剩下的题上算的，论文要说明这一点。
-5. **算力估算（未验证）。**
-   - 按每帧约 0.1 s 估算（ViT 加 Q-Former，见 `docs/smoke_run.md` 里 A6000 的计时），10k 帧约 17 分钟一题，32k 帧约 55–67 分钟一题。
-   - 全部 1182 题在 10k 帧下约 400 GPU·h，32k 帧下约 1300 GPU·h，都远远超过本任务的 72 h 上限。
-   - 要报 Table 5，要么同一视频的所有题共用一次视觉编码（要改评测循环），要么抽子集。
-6. **显存估算（未验证）。** 32k 帧输入是 [3,32000,224,224] 的 fp32 张量，放在 GPU 上约 19.3 GB；resize 之前的原始帧在 CPU 内存里约 45 GB。
+5. **算力（单题实测见 §5，全集是外推）。**
+   - 实测每题耗时：10k 帧 1152 s（约 19 分钟），32k 帧 3538 s（约 59 分钟）。其中读帧分别占 59 s 和 210 s。
+   - 按这个速度外推（未验证）：dev 全部 1182 题在 10k 帧下约 380 GPU·h，32k 帧下约 1160 GPU·h，都远远超过本任务的 72 h 上限。
+   - 要报 Table 5，要么同一视频的所有题共用一次视觉编码（要改评测循环；dev 只有 50 个视频），要么抽子集。
+6. **显存（实测见 §5）。** 32k 帧在 48 GB 的 RTX 4090 D 上没有 OOM，但 nvidia-smi 峰值是 48202 / 49140 MiB，余量不到 1 GB。PyTorch 统计的 max mem 是 35517 MiB，其余是缓存。
 
 ## 5. GPU 运行记录
 
-<!-- GPU-RUNS -->
-未验证：写这份文档时 gpu-67、gpu-68、gpu-94、gpu-138 都没有空闲卡。
+假样本运行在 gpu-68 的 GPU 2 上，型号 NVIDIA GeForce RTX 4090 D，49140 MiB，启动前两次检查都没有其他进程。时间是 2026-12-31 01:19–02:46 CST。代码是 gpu-68 上的 checkout ac44461，它的 `code/` 树（581b675）和 origin/main 的 926edbc 完全一致。
+
+- 每个视频只有 3 张合成帧（ffmpeg testsrc，455×256），取 N 帧时会重复取样，所以**答案和准确率没有意义**，只用来确认流程能跑通、看显存和耗时。
+- 模型没有加载 CKPT，是 InstructBLIP 权重的零样本。
+- 每次运行的命令是 `S=/mnt/HDD2_4TB/zechuan/faq_smoke D=<dummy>/<ds> GPU=2 NUM_FRAMES=<N> bash run_scripts/<ds>/test.sh`。
+- 日志、预测和 metrics 在 gpu-68 的 `/mnt/HDD2_4TB/zechuan/faq_datasets/dummy/{logs,runs}`。
+
+| 运行 | 退出码 | 单题耗时（其中读帧） | torch max mem | nvidia-smi 峰值 | OOM | 模型输出 → 解析 |
+|---|---|---|---|---|---|---|
+| LongVideoBench，100 帧 | 0 | 26.2 s（1.3 s） | 16810 MiB | 29294 MiB | 否 | "The correct answer is 'A' a test pattern." → A |
+| HourVideo，100 帧 | 0 | 14.9 s（1.2 s） | 16855 MiB | 29316 MiB | 否 | "The image shows a colorful, multi-colored ring…" → 解析不出字母（算错） |
+| HourVideo，10,000 帧 | 0 | 1151.8 s（59.2 s） | 22645 MiB | 33654 MiB | 否 | 同上 |
+| HourVideo，32,000 帧 | 0 | 3537.7 s（210.0 s） | 35517 MiB | 48202 MiB | 否（余量不到 1 GB） | 同上 |
+
+几点说明：
+
+- 单题耗时和 torch max mem 取自 LAVIS 的 `Evaluation` 行。nvidia-smi 峰值每 2 s 采样一次，包含缓存分配器占用的显存。
+- 在 HourVideo 的 prompt 格式（`Question: … Answers: …`）下，零样本模型不按要求回答字母。真实评测时，未解析的比例要和准确率一起报告（metrics 里的 `unparsed` 字段）。
+- A100 64 GB 一直没有空闲卡，没有在 A100 上复测。
 
 另外记录一次事故：gpu-68 的 GPU 0 在我两次空闲检查之后、启动之前被另一个 sglang 进程占用，我的进程在上面跑了大约 1 分钟，用了 490 MiB，发现后立即杀掉，没有产生结果。之后的运行脚本在每次启动前都会再检查一遍 GPU 是否空闲。
 
@@ -107,5 +124,5 @@ HourVideo 的步骤相同，但要换成 `hourvideo`、`dev_v1.0_annotations.jso
 | 位置 | 内容 |
 |---|---|
 | gpu-67 `/mnt/SSD2_8TB/zechuan/faq_datasets/` | `repo/` 代码 checkout，作为默认数据目录 |
-| gpu-68 `/mnt/HDD2_4TB/zechuan/faq_datasets/` | `repo/`，`dummy/` 假样本，`watch.sh` 和 `dummy_run.sh`（GPU 假样本运行） |
+| gpu-68 `/mnt/HDD2_4TB/zechuan/faq_datasets/` | `repo/`，`dummy/` 里的假样本、日志和预测（共 440K，checkpoint 已删），`watch.sh` 和 `dummy_run.sh` |
 | CloudLab `/data/gaoy31/faq_ds_test/` | 测试用的 checkout，以及补装的 deps（105 MB，在 faq_repro_test 之外） |
