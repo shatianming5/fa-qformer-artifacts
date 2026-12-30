@@ -78,7 +78,7 @@ HourVideo 的步骤相同，但要换成 `hourvideo`、`dev_v1.0_annotations.jso
 ## 4. 已知问题（必须写进论文或修掉才能报数）
 
 1. **超过 120 帧时会越界。**
-   - `code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py:114-115` 定义的 `image_pe = nn.Embedding(max_num_frames=120, 1408)` 是零初始化的，generate 路径在第 411 行用到它，帧数超过 120 会 IndexError。
+   - `code/gpu-67/lavis/models/blip2_models/blip2_vicuna_instruct.py:115-116` 定义的 `image_pe = nn.Embedding(max_num_frames=120, 1408)` 是零初始化的，generate 路径在第 414 行用到它，帧数超过 120 会 IndexError。
    - 运行脚本在帧数大于 120 时把 `model.max_num_frames` 调到等于帧数，这样能跑，但新增的行全是 0，等于没有帧位置信息。
    - 如果 checkpoint 是按 120 行训练的，用 `model.max_num_frames 10000` 加载会 size mismatch。所以 10k / 32k 帧只能从 InstructBLIP 权重零样本评测，否则就要改加载逻辑，那属于模型改动，我没有做。
 2. **eval-only 模式不加载 checkpoint。**
