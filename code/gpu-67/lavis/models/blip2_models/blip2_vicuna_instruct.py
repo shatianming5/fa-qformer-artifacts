@@ -40,6 +40,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         num_frames=0,
         max_num_frames=120,
         use_triton_kernel=True,
+        qformer_attn_type="fa_qformer",
     ):
         super().__init__()
         transformers_version = version.parse(transformers.__version__)
@@ -61,7 +62,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
 
         self.Qformer, self.query_tokens = self.init_Qformer(
             num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length,
-            use_triton_kernel=use_triton_kernel,
+            use_triton_kernel=use_triton_kernel, qformer_attn_type=qformer_attn_type,
         )
 
         if not qformer_text_input:
@@ -336,6 +337,8 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
             )
 
         loss = outputs.loss
+        # SeerAttention's gate learns from its distillation loss (of the last frame, the only one with a gradient)
+        loss = loss + sum(m.aux_loss for m in self.Qformer.modules() if getattr(m, "aux_loss", None) is not None)
 
         return {"loss": loss}
 
@@ -859,6 +862,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         num_frames = cfg.get("num_frames", 0)
         max_num_frames = cfg.get("max_num_frames", 120)
         use_triton_kernel = cfg.get("use_triton_kernel", True)
+        qformer_attn_type = cfg.get("qformer_attn_type", "fa_qformer")
 
         drop_path_rate = cfg.get("drop_path_rate", 0)
         use_grad_checkpoint = cfg.get("use_grad_checkpoint", False)
@@ -892,6 +896,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
             num_frames=num_frames,
             max_num_frames=max_num_frames,
             use_triton_kernel=use_triton_kernel,
+            qformer_attn_type=qformer_attn_type,
         )
 
         # 如果启用了Flash Attention，将参数传递给LLM模型

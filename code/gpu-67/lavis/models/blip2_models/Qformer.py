@@ -493,8 +493,12 @@ class BertAttention(nn.Module):
         self.attention_head_size = int(config.hidden_size / config.num_attention_heads)
         self.all_head_size = self.num_attention_heads * self.attention_head_size
         self.is_cross_attention = is_cross_attention
+        attn_type = getattr(config, 'qformer_attn_type', 'fa_qformer')
         if (is_cross_attention):
             self.self = BertSelfAttention(config, is_cross_attention)
+        elif attn_type != 'fa_qformer':
+            from lavis.models.blip2_models.qformer_baselines import ATTENTION_TYPES
+            self.self = ATTENTION_TYPES[attn_type](config)
         else:
             # (1) 512 32 16 64 16 (2)
             self.self = SparseAttention(

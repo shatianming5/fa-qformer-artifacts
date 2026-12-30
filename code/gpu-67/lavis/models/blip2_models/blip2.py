@@ -24,6 +24,7 @@ from lavis.models.blip2_models.Qformer import BertConfig, BertLMHeadModel, BertA
 from lavis.models.eva_vit import create_eva_vit_g
 from lavis.models.clip_vit import create_clip_vit_L
 from lavis.models.blip2_models.my_nsa import SparseAttention
+from lavis.models.blip2_models.qformer_baselines import ATTENTION_TYPES
 from transformers import BertTokenizer
 from transformers.modeling_utils import (
     PreTrainedModel,
@@ -44,10 +45,10 @@ from transformers.modeling_outputs import (
 )
 from safetensors.torch import load_file
 
-class MBSparseAttention(SparseAttention):
+class MemoryBank:
     """
-    SparseAttention with the query memory bank of MA-LMM: every call is the next frame of the video, and the inputs of
-    the earlier frames are attended to as earlier tokens. `Blip2Base.reset_query_memory_bank` starts a new video.
+    The query memory bank of MA-LMM for a Q-Former self-attention: every call is the next frame of the video, and the
+    inputs of the earlier frames are attended to as earlier tokens. `Blip2Base.reset_query_memory_bank` starts a new video.
     """
     def forward(self, inp, cache=None, mask=None, return_cache=False):
         if cache is not None:
@@ -71,6 +72,13 @@ class MBSparseAttention(SparseAttention):
         self.query_memory_bank, self.compression_size = frame, size
         return output
 
+class MBSparseAttention(MemoryBank, SparseAttention):
+    """SparseAttention with the query memory bank."""
+
+# the same bank for every baseline of qformer_baselines.py
+MEMORY_BANK_CLASSES = {SparseAttention: MBSparseAttention}
+MEMORY_BANK_CLASSES.update({cls: type(f"MB{cls.__name__}", (MemoryBank, cls), {}) for cls in ATTENTION_TYPES.values()})
+
 class Blip2Base(BaseModel):
     @classmethod
     def init_tokenizer(cls, truncation_side="right"):
@@ -89,7 +97,8 @@ class Blip2Base(BaseModel):
             return contextlib.nullcontext()
 
     @classmethod
-    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, use_triton_kernel=True):
+    def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, use_triton_kernel=True,
+                     qformer_attn_type="fa_qformer"):
         encoder_config = BertConfig.from_pretrained("bert-base-uncased")
         encoder_config.encoder_width = vision_width
         # insert cross-attention layer every other block
@@ -98,6 +107,7 @@ class Blip2Base(BaseModel):
         encoder_config.query_length = num_query_token
         encoder_config.memory_bank_length = memory_bank_length
         encoder_config.use_triton_kernel = use_triton_kernel
+        encoder_config.qformer_attn_type = qformer_attn_type
         Qformer = BertLMHeadModel.from_pretrained(
             "bert-base-uncased", config=encoder_config
         )
@@ -125,7 +135,7 @@ class Blip2Base(BaseModel):
     def reset_query_memory_bank(self):
         """Call before the first frame of a video, or its queries attend to the frames of the previous video."""
         for module in self.Qformer.modules():
-            if isinstance(module, MBSparseAttention):
+            if isinstance(module, MemoryBank):
                 module.query_memory_bank = None
 
     def init_vision_encoder(
@@ -300,9 +310,9 @@ def memory_bank_compress(memory_bank: torch.Tensor, compression_size: torch.Tens
 
 def apply_memory_bank(model, memory_bank_length):
     for module in model.modules():
-        if isinstance(module, SparseAttention):
+        if type(module) in MEMORY_BANK_CLASSES:
             if memory_bank_length > 0:
-                module.__class__ = MBSparseAttention
+                module.__class__ = MEMORY_BANK_CLASSES[type(module)]
                 module.memory_bank_length = memory_bank_length
                 module.query_memory_bank = None
     #logging.info(str(model))
