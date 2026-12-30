@@ -17,8 +17,7 @@ regex==2024.11.6
 requests==2.32.3
 tqdm==4.67.1
 packaging==24.2
-# For the actual Triton path on a GPU, the checkpoint date (2025-06-28)
-# matches native-sparse-attention-pytorch==0.2.2 (released 2025-06-11):
-# native-sparse-attention-pytorch==0.2.2  # requires torch>=2.5, triton>=3.0
-# repro/triton_kernel_check.py runs that kernel on the CPU. It needs these as well (the package does not declare all of them):
-# native-sparse-attention-pytorch==0.2.2 triton==3.1.0 beartype==0.23.1 environs==15.3.1
+# The Triton kernel tests (TritonKernelTests, repro/tests/kernel_fp32_check.py)
+# also need triton; without it they are skipped. The kernel itself is vendored
+# from native-sparse-attention-pytorch==0.2.2, which is not needed.
+# triton==3.1.0

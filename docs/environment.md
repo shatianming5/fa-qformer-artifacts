@@ -33,7 +33,7 @@ gpu-138 仅见 `iraod` 环境。gpu-67/138 均未在现存环境中找到 `nativ
 ## 代码依赖与缺失
 
 - `code/gpu-67/lavis/models/blip2_models/Qformer.py:499-510` 默认以 `use_triton_kernel=True` 构造 `SparseAttention`。
-- 此时 `code/gpu-67/lavis/models/blip2_models/my_nsa.py:178-188` 在构造模型时导入 `native_sparse_attention_pytorch.triton_native_sparse_attention.native_sparse_attend`，仓库内没有本地 kernel 文件。缺少这个包会直接报错并给出提示；设 `model.use_triton_kernel=False` 则不需要它，全部使用 PyTorch 实现。
+- 原始快照在构造模型时导入外部包 `native_sparse_attention_pytorch` 的 kernel。修复后的代码改为导入随仓库提供的副本 `code/gpu-67/lavis/models/blip2_models/triton_native_sparse_attention.py`（来自 0.2.2 版，见 `docs/fixes.md`“什么时候用 Triton”），只需要 triton。缺少 triton 会直接报错并给出提示；设 `model.use_triton_kernel=False` 则不需要它，全部使用 PyTorch 实现。
 - LLM 的 Flash Attention 被强制禁用：`modeling_llama.py:43-46`、`:181`。
 - 原始视频、抽帧与 `data/*/preprocessed` 缓存未在代码目录中找到；`code/gpu-67/data/` 仅包含从 git HEAD 恢复的标注文件和 `extract_frames.py`。
 - 预处理日志 `code/gpu-67/preprocess.log`、脚本 `code/gpu-67/tools/` 已随快照保存。

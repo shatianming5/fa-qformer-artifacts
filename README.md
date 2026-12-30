@@ -6,7 +6,7 @@
 
 - 当前代码不是独立仓库，而是对上游 `MA-LMM` 工作树的未提交修改：`gpu-67` 为 2025-06-28 左右的版本（含 Gumbel-Softmax、可学习门控、FrameAware 模块），`gpu-138` 为 2025-05 左右的旧版本。
 - 远端未找到 HourVideo、LongVideoBench、EPIC-Kitchens-100 数据或代码，也未找到 SeerAttention / MMInference / Performer / Longformer 基线适配、Table 6–8 的门控权重统计与分类脚本、专用 profiling 输出。
-- 原始环境 `test1` 在 gpu-67 和 gpu-138 均已不存在；现存 conda 环境中未检测到 `native_sparse_attention_pytorch`。仓库内没有本地 `@triton.jit` kernel，代码依赖外部包 `native_sparse_attention_pytorch`。
+- 原始环境 `test1` 在 gpu-67 和 gpu-138 均已不存在；现存 conda 环境中未检测到 `native_sparse_attention_pytorch`。原始快照里没有本地 `@triton.jit` kernel，代码依赖外部包 `native_sparse_attention_pytorch`；修复后的代码自带该 kernel 的副本（见 `docs/fixes.md`）。
 - 原始视频、抽帧结果和预处理缓存不在代码目录中，未包含在本仓库；`gpu-67` 的 `data/` 标注在远端工作树被删除，本仓库中的 `code/gpu-67/data/` 是从该副本的 git `HEAD`（`ffe9fa9e89757e4433012029f19286c3c280ab1d`）恢复的标注文件。
 - 本文中任何需要重新运行才能复现的数值、性能与精度结论均标为 `未验证`。
 
@@ -20,7 +20,7 @@
 | `inventory/` | 远端主机、checkpoint 与关键代码文件的 CSV 清单及 SHA256 |
 | `docs/findings.md` | 六个争议点与本地代码/文件证据的对应关系 |
 | `docs/fixes.md` | 已修复的代码问题、验证结果、旧 checkpoint 的处理，以及仍未解决的问题 |
-| `repro/` | CPU 单元测试、Triton kernel 对照检查和选块小任务，以及它们的依赖列表 |
+| `repro/` | CPU 单元测试（含 Triton kernel 与 PyTorch 路径的对照）、Triton 基准、冒烟训练和选块小任务的脚本，以及依赖列表 |
 | `docs/environment.md` | 远端 conda 环境、依赖与缺失项 |
 | `docs/provenance.md` | 远端路径、git 信息、快照方法及哈希 |
 

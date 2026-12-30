@@ -147,11 +147,11 @@ class SparseAttention(Module):
         self.use_triton_kernel = use_triton_kernel
         if use_triton_kernel:
             try:
-                from native_sparse_attention_pytorch.triton_native_sparse_attention import native_sparse_attend
+                from .triton_native_sparse_attention import native_sparse_attend
             except ImportError as exc:
                 raise ImportError(
                     "SparseAttention(use_triton_kernel=True) requires "
-                    "native-sparse-attention-pytorch (tested: 0.2.2). "
+                    "triton (tested: 3.1.0). "
                     "Install it or set model.use_triton_kernel=False to use "
                     "the PyTorch fallback."
                 ) from exc
@@ -324,20 +324,15 @@ class SparseAttention(Module):
         q, k = self.rotate(q, offset), self.rotate(k, past_len)
         k, v = cat((past_k, k), dim = -2), cat((past_v, v), dim = -2)
 
-        # Triton 0.2.2 knows neither a query offset nor a token mask, so cached, memory-bank and left-padded calls take
-        # the PyTorch path; padding on the right needs no mask, as causal queries never see it.
-        # So does training with gates: the kernel can only multiply q·k by them, and that gradient hardly trains ψ,
-        # because it vanishes near q·k = 0 and has the wrong sign below
-        if (
-            self.use_triton_kernel and self.causal and offset == 0 and indices.shape[-1] > 0 and not exists(gates)
-            and not (exists(mask) and (mask[:, 1:] & ~mask[:, :-1]).any())
-        ):
+        # the kernel is causal only, and wants at least one selection
+        if self.use_triton_kernel and self.causal and indices.shape[-1] > 0:
             fine_attn_out = self.native_sparse_attend(
                 q, k, v,
                 self.selection_block_size,
                 indices.masked_fill(~picked, 0),
                 picked,
-                include_block_causal = True
+                gates,
+                mask
             )
         else:
             # shortcut: dense similarity to all tokens, gather only the picked blocks once sequences pass about 5000 tokens

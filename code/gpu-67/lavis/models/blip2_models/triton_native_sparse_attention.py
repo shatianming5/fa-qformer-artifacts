@@ -1,5 +1,35 @@
-from __future__ import annotations
-from native_sparse_attention_pytorch.tensor_typing import Float, Int, Bool
+# Vendored from native-sparse-attention-pytorch==0.2.2 (https://github.com/lucidrains/native-sparse-attention-pytorch),
+# file native_sparse_attention_pytorch/triton_native_sparse_attention.py, sha256 15483c09f559...ecd9d.
+#
+# MIT License
+#
+# Copyright (c) 2025 Phil Wang
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#
+# Changes for FA-QFormer, every one marked `FA-QFormer:`
+# - queries may be the last rows of the keys (memory bank, cache): row i sits at position seqlen_k - seqlen_q + i
+# - a key padding mask
+# - `gates` replace `sel_scale`: log g is added to the scores of each selected block, as `attend` in my_nsa.py does,
+#   and the backward returns dL/dg
+# - no `from __future__ import annotations` (it hides tl.constexpr from Triton's interpreter), no tensor type hints,
+#   no is_cuda assertion (the interpreter runs on CPU tensors), no unused einx import
 
 # taken from https://github.com/Dao-AILab/flash-attention/blob/main/flash_attn/flash_attn_triton.py
 # with fixes for triton 2.3
@@ -12,7 +42,6 @@ import torch
 from torch import Tensor, arange
 import torch.nn.functional as F
 
-import einx
 from einops import repeat, rearrange, reduce
 
 def exists(v):
@@ -52,11 +81,7 @@ import packaging.version as pkg_version
 import importlib
 from importlib.metadata import version
 
-try:
-    triton_version = version('triton')
-except:
-    print(f'latest triton must be installed. `{INSTALL_COMMAND}` first')
-    exit()
+triton_version = version('triton') # FA-QFormer: an ImportError when missing, instead of exit()
 
 assert pkg_version.parse(triton_version) >= pkg_version.parse('3.0.0'), f'triton must be version 3.0.0 or above. `{INSTALL_COMMAND}` to upgrade'
 
@@ -77,6 +102,8 @@ def forward_kernel_causal_and_sparse(
     V,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates, # FA-QFormer
+    KVMask, # FA-QFormer
     Out,
     Lse,
     softmax_scale,
@@ -96,6 +123,8 @@ def forward_kernel_causal_and_sparse(
     stride_kvbl_h,
     stride_kvbl_m,
     stride_lse_b,
+    stride_kvm_b, # FA-QFormer
+    q_offset, # FA-QFormer: position of query row 0, a multiple of BLOCK
     kv_heads,
     seqlen_q,
     seqlen_k,
@@ -126,6 +155,7 @@ def forward_kernel_causal_and_sparse(
 
     offs_m = start_m * BLOCK + tl.arange(0, BLOCK)
     offs_d = tl.arange(0, BLOCK_HEADDIM)
+    offs_qpos = q_offset + offs_m # FA-QFormer: positions of the query rows
 
     q_ptrs = (
         Q +
@@ -192,7 +222,7 @@ def forward_kernel_causal_and_sparse(
     if INCLUDE_BLOCK_CAUSAL:
 
         start_offs_n = (
-            start_m * BLOCK +
+            q_offset + start_m * BLOCK +
             tl.arange(0, SEL_BLOCK) - (SEL_BLOCK - BLOCK)
         )
 
@@ -258,7 +288,7 @@ def forward_kernel_causal_and_sparse(
             if BLOCK != SEL_BLOCK and not SLIDING:
                 block_diagonal_mask = (
                     (offs_n[None, None, :] >= 0.) &
-                    ((offs_n[None, None, :] // SEL_BLOCK) == (offs_m[:, None, None] // SEL_BLOCK))
+                    ((offs_n[None, None, :] // SEL_BLOCK) == (offs_qpos[:, None, None] // SEL_BLOCK))
                 )
 
                 qk += tl.where(block_diagonal_mask, 0, float('-inf'))
@@ -268,15 +298,19 @@ def forward_kernel_causal_and_sparse(
 
             qk = qk.reshape(BLOCK, QUERY_HEAD_GROUPS, SEL_BLOCK)
 
-            causal_mask = offs_m[:, None, None] >= offs_n[None, None, :]
+            causal_mask = offs_qpos[:, None, None] >= offs_n[None, None, :]
 
             if SLIDING:
                 causal_mask &= (
                     (offs_n[None, None, :] >= 0.) &
-                    ((offs_m[:, None, None] - offs_n[None, None, :]) <= SEL_BLOCK)
+                    ((offs_qpos[:, None, None] - offs_n[None, None, :]) <= SEL_BLOCK)
                 )
 
             qk += tl.where(causal_mask, 0, float("-inf"))
+
+            # FA-QFormer: padding keys; finite, so that a query with only padding in view gets no nan
+            kv_valid = tl.load(KVMask + off_b * stride_kvm_b + offs_n, mask = (offs_n >= 0) & (offs_n < seqlen_k), other = False)
+            qk += tl.where(kv_valid[None, None, :], 0., -1e6)
 
             m_ij = tl.maximum(tl.max(qk, 2) * softmax_scale, m_i)
             p = tl.exp(qk * softmax_scale - m_ij[:, :, None])
@@ -341,6 +375,13 @@ def forward_kernel_causal_and_sparse(
         offs_m * stride_kvbl_m
     )
 
+    kv_block_gates_ptrs = ( # FA-QFormer
+        kv_block_gates +
+        off_b * stride_kvbl_b +
+        off_h * stride_kvbl_h +
+        offs_m * stride_kvbl_m
+    )
+
     q = q.reshape(BLOCK, QUERY_HEAD_GROUPS, BLOCK_HEADDIM)
     q = tl.expand_dims(q, 2)
     q = tl.broadcast_to(q, (BLOCK, QUERY_HEAD_GROUPS, QUERY_EXPAND_DIM, BLOCK_HEADDIM))
@@ -359,6 +400,13 @@ def forward_kernel_causal_and_sparse(
             mask = offs_m < seqlen_q,
             other = False
         )
+
+        # FA-QFormer: log g on the scores, which scales the attention weights by g
+        block_log_gates = tl.log(tl.load(
+            kv_block_gates_ptrs + off_sel_kv_block,
+            mask = offs_m < seqlen_q,
+            other = 1.
+        )) / softmax_scale
 
         for off_blocks_per_sel in range(NUM_BLOCKS_PER_SEL):
 
@@ -405,6 +453,10 @@ def forward_kernel_causal_and_sparse(
 
             sel_qk += block_qk
             sel_qk += tl.where(block_masks[:, None, None], 0, float("-inf"))
+
+            # FA-QFormer: gates and padding keys
+            kv_valid = tl.load(KVMask + off_b * stride_kvm_b + blocks_offs_n, mask = blocks_offs_n < seqlen_k, other = False)
+            sel_qk += tl.where(kv_valid[:, None, :], block_log_gates[:, None, None], -1e6)
 
             # attention
 
@@ -498,6 +550,8 @@ def forward_kernel(
     V,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates, # FA-QFormer
+    KVMask, # FA-QFormer
     Out,
     SlidingOut,
     Lse,
@@ -519,6 +573,8 @@ def forward_kernel(
     stride_kvbl_h,
     stride_kvbl_m,
     stride_lse_b,
+    stride_kvm_b, # FA-QFormer
+    q_offset, # FA-QFormer: position of query row 0, a multiple of BLOCK
     kv_heads,
     seqlen_q,
     seqlen_k,
@@ -556,6 +612,8 @@ def forward_kernel(
         V,
         kv_block_indices,
         kv_block_mask,
+        kv_block_gates,
+        KVMask,
         out_ptr,
         lse_ptr,
         softmax_scale,
@@ -575,6 +633,8 @@ def forward_kernel(
         stride_kvbl_h,
         stride_kvbl_m,
         stride_lse_b,
+        stride_kvm_b,
+        q_offset,
         kv_heads,
         seqlen_q,
         seqlen_k,
@@ -602,6 +662,8 @@ def native_sparse_attn_forward(
     v,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates,
+    kv_mask,
     block_size = 128,
     include_block_causal = True,
     return_sliding_window_out = False
@@ -612,6 +674,12 @@ def native_sparse_attn_forward(
     _, kv_heads, seqlen_k, _ = k.shape
     assert divisible_by(nheads, kv_heads)
     head_groups = nheads // kv_heads
+
+    # FA-QFormer: the queries are the last seqlen_q positions; native_sparse_attend aligns their start to 16
+    q_offset = seqlen_k - seqlen_q
+    assert q_offset >= 0 and divisible_by(q_offset, 16)
+    assert kv_block_gates.shape == kv_block_indices.shape and kv_block_gates.is_contiguous() and kv_block_mask.is_contiguous()
+    assert kv_mask.shape == (batch, seqlen_k) and kv_mask.is_contiguous()
 
     assert divisible_by(block_size, 16)
 
@@ -624,7 +692,6 @@ def native_sparse_attn_forward(
     assert dim <= 128, "only support head dimensions up to 128"
     assert q.dtype == k.dtype == v.dtype, "All tensors must have the same type"
     assert q.dtype in [torch.float16, torch.bfloat16], "Only support fp16 and bf16"
-    assert all([t.is_cuda for t in (q, k, v)])
 
     softmax_scale = dim ** -0.5
 
@@ -651,6 +718,8 @@ def native_sparse_attn_forward(
         v,
         kv_block_indices,
         kv_block_mask,
+        kv_block_gates,
+        kv_mask,
         o,
         slide_o,
         lse,
@@ -672,6 +741,8 @@ def native_sparse_attn_forward(
         kv_block_indices.stride(1),
         kv_block_indices.stride(2),
         lse.stride(0),
+        kv_mask.stride(0),
+        q_offset,
         kv_heads,
         seqlen_q,
         seqlen_k,
@@ -795,6 +866,8 @@ def backward_kernel_one_col_block_sparse(
     V,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates, # FA-QFormer
+    KVMask, # FA-QFormer
     kv_block_grads,
     DO,
     DQ,
@@ -1014,6 +1087,15 @@ def backward_kernel_one_col_block_sparse(
 
     masked_qk = qk + tl.where(block_masks[:, None, None], 0, float("-inf"))
 
+    # FA-QFormer: gates and padding keys, as in the forward
+    block_gates = tl.load(
+        kv_block_gates + offs_m * stride_kvbl_m + OFF_SEL_KV_BLOCKS,
+        mask = offs_m < seqlen_q,
+        other = 1.
+    )
+    kv_valid = tl.load(KVMask + blocks_offs_n, mask = blocks_offs_n < seqlen_k, other = False)
+    masked_qk += tl.where(kv_valid[:, None, :], (tl.log(block_gates) / softmax_scale)[:, None, None], -1e6)
+
     p = tl.exp(masked_qk * softmax_scale - lse_i[:, :, None])
 
     # prepare do
@@ -1064,12 +1146,13 @@ def backward_kernel_one_col_block_sparse(
             offs_m * stride_kvbl_m
         )
 
-        sel_grads = ds * qk # (q block, q head group, k block)
+        # FA-QFormer: with s = qk * scale + log g, dL/dg = sum of dL/ds over the block, divided by g
+        sel_grads = ds / softmax_scale # (q block, q head group, k block)
 
         sel_grads = tl.where(block_masks[:, None, None], sel_grads, 0.)
 
         sel_grads = tl.sum(sel_grads, 2) # for k block
-        sel_grads = tl.sum(sel_grads, 1) # for q head groups
+        sel_grads = tl.sum(sel_grads, 1) / block_gates # for q head groups
 
         tl.atomic_add(
             kv_block_grads_ptrs + OFF_SEL_KV_BLOCKS,
@@ -1137,6 +1220,7 @@ def backward_kernel_one_col_block_causal(
     Q,
     K,
     V,
+    KVMask, # FA-QFormer
     DO,
     DQ,
     DK,
@@ -1159,6 +1243,7 @@ def backward_kernel_one_col_block_causal(
     seqlen_k,
     seqlen_q_rounded,
     headdim,
+    q_offset, # FA-QFormer
     BLOCK_HEADDIM: tl.constexpr,
     EVEN_M: tl.constexpr,
     EVEN_N: tl.constexpr,
@@ -1176,9 +1261,10 @@ def backward_kernel_one_col_block_causal(
     # initialize row/col offsets
 
     offs_qm = begin_m + tl.arange(0, BLOCK)
-    offs_n = start_n * BLOCK + tl.arange(0, SEL_BLOCK) - (SEL_BLOCK - BLOCK)
+    offs_n = q_offset + start_n * BLOCK + tl.arange(0, SEL_BLOCK) - (SEL_BLOCK - BLOCK) # FA-QFormer: q_offset
     offs_m = start_n * BLOCK + tl.arange(0, BLOCK)
     offs_d = tl.arange(0, BLOCK_HEADDIM)
+    offs_qpos = q_offset + offs_m # FA-QFormer: positions of the query rows
 
     offs_g = tl.arange(0, QUERY_HEAD_GROUPS)
 
@@ -1291,12 +1377,12 @@ def backward_kernel_one_col_block_causal(
 
     qk = qk.reshape(QUERY_HEAD_GROUPS, BLOCK, SEL_BLOCK)
 
-    mask = offs_m[:, None] >= offs_n[None, :]
+    mask = offs_qpos[:, None] >= offs_n[None, :]
 
     if BLOCK != SEL_BLOCK and not SLIDING:
         block_diagonal_mask = (
             (offs_n[None, :] >= 0) &
-            ((offs_n[None, :] // SEL_BLOCK) == (offs_m[:, None] // SEL_BLOCK))
+            ((offs_n[None, :] // SEL_BLOCK) == (offs_qpos[:, None] // SEL_BLOCK))
         )
 
         mask &= block_diagonal_mask
@@ -1308,10 +1394,14 @@ def backward_kernel_one_col_block_causal(
     if SLIDING:
         mask &= (
             (offs_n[None, :] >= 0.) &
-            (offs_m[:, None] - offs_n[None, :]) <= SEL_BLOCK
+            (offs_qpos[:, None] - offs_n[None, :]) <= SEL_BLOCK
         )
 
     qk = tl.where(mask, qk, float("-inf"))
+
+    # FA-QFormer: padding keys, as in the forward
+    kv_valid = tl.load(KVMask + offs_n, mask = (offs_n >= 0) & (offs_n < seqlen_k), other = False)
+    qk += tl.where(kv_valid[None, None, :], 0., -1e6)
 
     qk = qk.reshape(QUERY_HEAD_GROUPS * BLOCK, SEL_BLOCK)
 
@@ -1435,6 +1525,8 @@ def backward_kernel(
     V,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates, # FA-QFormer
+    KVMask, # FA-QFormer
     kv_block_grads,
     DO,
     DQ,
@@ -1472,6 +1564,8 @@ def backward_kernel(
     stride_kvbl_m,
     stride_lse_b,
     stride_D_b,
+    stride_kvm_b, # FA-QFormer
+    q_offset, # FA-QFormer
     kv_heads,
     seqlen_q,
     seqlen_k,
@@ -1543,6 +1637,8 @@ def backward_kernel(
     kv_block_indices += off_b * stride_kvbl_b + off_h * stride_kvbl_h
     kv_block_mask += off_b * stride_kvbl_b + off_h * stride_kvbl_h
     kv_block_grads += off_b * stride_kvbl_b + off_h * stride_kvbl_h
+    kv_block_gates += off_b * stride_kvbl_b + off_h * stride_kvbl_h # FA-QFormer
+    KVMask += off_b * stride_kvm_b # FA-QFormer
 
     # pointer to row-wise quantities in value-like data
 
@@ -1564,6 +1660,7 @@ def backward_kernel(
             Q,
             K,
             V,
+            KVMask,
             do,
             DQ,
             DK,
@@ -1586,6 +1683,7 @@ def backward_kernel(
             seqlen_k,
             seqlen_q_rounded,
             headdim,
+            q_offset,
             BLOCK_HEADDIM = BLOCK_HEADDIM,
             EVEN_M = EVEN_M,
             EVEN_N = EVEN_N,
@@ -1604,6 +1702,8 @@ def backward_kernel(
             V,
             kv_block_indices,
             kv_block_mask,
+            kv_block_gates,
+            KVMask,
             kv_block_grads,
             do,
             DQ,
@@ -1647,6 +1747,8 @@ def native_sparse_attn_backward(
     q, k, v,
     kv_block_indices,
     kv_block_mask,
+    kv_block_gates,
+    kv_mask,
     kv_block_grads,
     o,
     lse,
@@ -1741,7 +1843,7 @@ def native_sparse_attn_backward(
     grid = lambda META: (
         int(include_block_causal) + int(sliding) + (num_sel_fine_blocks * num_blocks_per_sel),
         batch * kv_heads,
-        triton.cdiv(seqlen_k, META['BLOCK'])
+        triton.cdiv(seqlen_q, META['BLOCK']) # FA-QFormer: one program per block of query rows, which may be fewer than keys
     )
 
     backward_kernel[grid](
@@ -1750,6 +1852,8 @@ def native_sparse_attn_backward(
         v,
         kv_block_indices,
         kv_block_mask,
+        kv_block_gates,
+        kv_mask,
         kv_block_grads,
         do,
         dq,
@@ -1787,6 +1891,8 @@ def native_sparse_attn_backward(
         kv_block_indices.stride(2),
         lse.stride(0),
         delta.stride(0),
+        kv_mask.stride(0),
+        seqlen_k - seqlen_q,
         kv_heads,
         seqlen_q,
         seqlen_k,
@@ -1830,7 +1936,8 @@ class NSA(Function):
         block_size,
         selected_block_indices,
         fmask,
-        sel_scale,
+        gates,
+        kv_mask,
         include_block_causal,
         block_dk_dv_use_dot,
         return_sliding_window_out
@@ -1842,22 +1949,23 @@ class NSA(Function):
         head_groups = q_heads // kv_heads
 
         fq, fk, fv = tuple(t.half() for t in (fq, fk, fv))
+        gates = gates.float().contiguous() # FA-QFormer
+        selected_block_indices, fmask = selected_block_indices.contiguous(), fmask.contiguous()
 
         out, slide_out, lse, slide_lse = native_sparse_attn_forward(
             fq, fk, fv,
             selected_block_indices,
             fmask,
+            gates,
+            kv_mask,
             block_size = block_size,
             include_block_causal = include_block_causal,
             return_sliding_window_out = return_sliding_window_out
         )
 
-        ctx.save_for_backward(fq, fk, fv, selected_block_indices, fmask, out, slide_out, lse, slide_lse)
+        ctx.save_for_backward(fq, fk, fv, selected_block_indices, fmask, gates, kv_mask, out, slide_out, lse, slide_lse)
 
-        return_sel_grads = exists(sel_scale)
-
-        if return_sel_grads:
-            assert (sel_scale == 1.).all(), 'for now, must be straight through as multiplier of 1.'
+        return_sel_grads = ctx.needs_input_grad[6] # FA-QFormer: the gradient for the gates
 
         ctx._saved_variables = (
             block_size,
@@ -1878,6 +1986,8 @@ class NSA(Function):
             q, k, v,
             sel_block_indices,
             mask,
+            gates,
+            kv_mask,
             out,
             slide_out,
             lse,
@@ -1904,7 +2014,7 @@ class NSA(Function):
 
         native_sparse_attn_backward(
             do, q, k, v,
-            sel_block_indices, mask, sel_grads,
+            sel_block_indices, mask, gates, kv_mask, sel_grads,
             out, lse, dq, dk, dv,
             do_slide = do_slide,
             slide_out = slide_out,
@@ -1921,7 +2031,7 @@ class NSA(Function):
         if return_sel_grads:
             ret_sel_grads = sel_grads
 
-        return dq, dk, dv, None, None, None, ret_sel_grads, None, None, None
+        return dq, dk, dv, None, None, None, ret_sel_grads, None, None, None, None
 
 _native_sparse_attend = NSA.apply
 
@@ -1935,13 +2045,14 @@ _native_sparse_attend = NSA.apply
 # sel - selected indices
 
 def native_sparse_attend(
-    fq: Float['b qh n d'],
-    fk: Float['b kh n d'],
-    fv: Float['b kh n d'],
+    fq,                     # b qh i d, the queries at the last i of the j key positions
+    fk,                     # b kh j d
+    fv,                     # b kh j d
     block_size: int,
-    selected_block_indices: Int['b qh n sel'] | Int['b kh n sel'],
-    fmask: Bool['b qh n sel'] | Bool['b kh n sel'],
-    sel_scale: Float['b kh n sel'] | Float['b qh n sel'] | None = None,
+    selected_block_indices, # b qh|kh i sel
+    fmask,                  # b qh|kh i sel, which selections are real
+    gates = None,           # b qh|kh i sel, FA-QFormer: the selected blocks' attention weights are scaled by them
+    kv_mask = None,         # b j, FA-QFormer: True for real keys
     include_block_causal = True,
     return_lse = False,
     block_dk_dv_use_dot = False,
@@ -1949,6 +2060,15 @@ def native_sparse_attend(
 ):
     seq_len = fq.shape[-2]
     q_heads, kv_heads, sel_heads = fq.shape[1], fk.shape[1], selected_block_indices.shape[1]
+
+    # FA-QFormer: the kernels need the first query at a multiple of 16, so earlier positions fill in as blank queries
+    lead = (fk.shape[-2] - seq_len) % 16
+    gates = default(gates, torch.ones_like(fmask, dtype = torch.float32))
+    kv_mask = default(kv_mask, torch.ones_like(fk[:, 0, :, 0], dtype = torch.bool)).contiguous()
+    fq, selected_block_indices, fmask, gates = (
+        pad_at_dim(t, (lead, 0), dim = 2, value = value)
+        for t, value in ((fq, 0.), (selected_block_indices, 0), (fmask, False), (gates, 1.))
+    )
 
     assert divisible_by(q_heads, kv_heads)
     assert sel_heads in (q_heads, kv_heads)
@@ -1965,11 +2085,14 @@ def native_sparse_attend(
         block_size,
         selected_block_indices,
         fmask,
-        sel_scale,
+        gates,
+        kv_mask,
         include_block_causal,
         block_dk_dv_use_dot,
         return_sliding_window_out
     )
+
+    out, sliding_out = out[..., lead:, :], sliding_out[..., lead:, :] # FA-QFormer
 
     if return_sliding_window_out:
         out = (out, sliding_out)
@@ -1977,8 +2100,8 @@ def native_sparse_attend(
     if not return_lse:
         return out
 
-    lse = lse[..., :seq_len]
-    sliding_lse = sliding_lse[..., :seq_len]
+    lse = lse[..., lead:lead + seq_len]
+    sliding_lse = sliding_lse[..., lead:lead + seq_len]
 
     if return_sliding_window_out:
         lse = (lse, sliding_lse)

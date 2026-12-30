@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import importlib
+import importlib.util
 import itertools
 import os
 import re
@@ -26,7 +27,11 @@ from torch import nn
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CODE_DIR = REPO_ROOT / "code" / "gpu-67"
-KERNEL_PACKAGE = "native_sparse_attention_pytorch"
+KERNEL_MODULE = "lavis.models.blip2_models.triton_native_sparse_attention"
+HAS_TRITON = importlib.util.find_spec("triton") is not None
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+if DEVICE == "cpu":
+    os.environ.setdefault("TRITON_INTERPRET", "1")  # read when triton is imported
 
 
 class _BaseModel(nn.Module):
@@ -282,46 +287,164 @@ class SparseAttentionTests(TestCase):
     def test_triton_branch_matches_the_pytorch_path(self):
         calls = []
 
-        def native_sparse_attend(q, k, v, block_size, indices, fmask, sel_scale=None, include_block_causal=True):
-            """Argument checks of native-sparse-attention-pytorch 0.2.2, then its attention one query at a time."""
+        def native_sparse_attend(q, k, v, block_size, indices, fmask, gates, kv_mask):
+            """The kernel's attention one query at a time: its own block up to itself, and the selected blocks, scaled by their gates."""
             calls.append(q.shape[2])
-            self.assertTrue(q.shape == k.shape == v.shape and indices.shape == fmask.shape)
-            self.assertTrue(block_size >= 16 and include_block_causal and sel_scale is None)
-            out = torch.zeros_like(q)
+            self.assertTrue(k.shape == v.shape and indices.shape == fmask.shape and block_size >= 16)
+            offset = k.shape[2] - q.shape[2]
+            gates = torch.ones_like(indices, dtype=q.dtype) if gates is None else gates
+            kv_mask = torch.ones_like(k[:, 0, :, 0], dtype=torch.bool) if kv_mask is None else kv_mask
+            out = []
             for b, h, i in itertools.product(*map(range, q.shape[:3])):
-                tokens = list(range(i - i % block_size, i + 1))
-                for block in indices[b, h, i][fmask[b, h, i]].tolist():
+                position = offset + i
+                tokens = list(range(position - position % block_size, position + 1))
+                log_gates = [q.new_zeros(len(tokens))]
+                for block, gate in zip(indices[b, h, i][fmask[b, h, i]].tolist(), gates[b, h, i][fmask[b, h, i]]):
                     tokens += range(block * block_size, (block + 1) * block_size)
-                sim = k[b, h, tokens] @ q[b, h, i] * q.shape[-1] ** -0.5
-                out[b, h, i] = sim.softmax(dim=-1) @ v[b, h, tokens]
-            return out
+                    log_gates.append(gate.log().expand(block_size))
+                sim = k[b, h, tokens] @ q[b, h, i] * q.shape[-1] ** -0.5 + torch.cat(log_gates)
+                sim = sim.masked_fill(~kv_mask[b, tokens], my_nsa.max_neg_value(sim))
+                out.append(sim.softmax(dim=-1) @ v[b, h, tokens])
+            return torch.stack(out).view(q.shape)
 
-        kernel = types.ModuleType(KERNEL_PACKAGE + ".triton_native_sparse_attention")
+        kernel = types.ModuleType(KERNEL_MODULE)
         kernel.native_sparse_attend = native_sparse_attend
-        modules = {KERNEL_PACKAGE: types.ModuleType(KERNEL_PACKAGE), kernel.__name__: kernel}
         blocks = {"compress_block_size": 8, "compress_block_sliding_stride": 8, "selection_block_size": 16}
+
+        def run(model, train, *args, **kwargs):
+            """The output for real tokens, and every gradient: the scoring MLPs only train through the gates."""
+            model.train(train).zero_grad()
+            output = _seeded(model, *args, **kwargs)
+            output = output[kwargs["mask"][:, -output.shape[1]:]] if "mask" in kwargs else output
+            output.square().sum().backward()
+            return [output] + [p.grad for p in model.parameters() if p.grad is not None]
 
         length = 70
         x = _tokens(length)
         right_padded = torch.arange(length) < torch.tensor([[length], [41]])
-        with mock.patch.dict(sys.modules, modules):
+        # right, left and inner padding, as text padding sits between the text and the queries
+        masks = (torch.ones_like(right_padded), right_padded, right_padded.flip(1), _padding(length))
+        with mock.patch.dict(sys.modules, {KERNEL_MODULE: kernel}):
             plain, triton = (_sparse_attention(use_triton_kernel=flag, **blocks) for flag in (False, True))
+            for train, mask in itertools.product((False, True), masks):
+                for actual, expected in zip(run(triton, train, x, mask=mask), run(plain, train, x, mask=mask), strict=True):
+                    self.assertSame(actual, expected)
+            # a query offset: the memory bank, and cached decoding
+            for mask in masks:
+                for actual, expected in zip(
+                    run(triton, True, x[:, 40:], context=x[:, :40], mask=mask),
+                    run(plain, True, x[:, 40:], context=x[:, :40], mask=mask),
+                    strict=True,
+                ):
+                    self.assertSame(actual, expected)
             with torch.no_grad():
-                for train, mask in itertools.product((False, True), (torch.ones_like(right_padded), right_padded)):
-                    expected = _seeded(plain.train(train), x, mask=mask)
-                    self.assertSame(_seeded(triton.train(train), x, mask=mask)[mask], expected[mask])
-                self.assertEqual(calls, [length] * 4)
+                _, cache = triton.eval()(x[:, :-1], mask=masks[2][:, :-1], return_cache=True)
+                self.assertSame(triton(x[:, -1:], cache=cache, mask=masks[2]), plain.eval()(x, mask=masks[2])[:, -1:])
+            self.assertEqual(calls, [length] * 8 + [length - 40] * 4 + [length - 1, 1])
 
-                # the kernel has neither a query offset nor a token mask, so these calls must not reach it ...
-                _, cache = triton(x, mask=right_padded.flip(1), return_cache=True)
-                triton(x[:, :1], cache=cache)
-                triton(x[:, 40:], context=x[:, :40])
-            triton(x)  # ... nor may one that has to train the block selection
-            self.assertEqual(calls, [length] * 4)
-
-        with mock.patch.dict(sys.modules, {KERNEL_PACKAGE: None}):
+        with mock.patch.dict(sys.modules, {KERNEL_MODULE: None}):
             with self.assertRaisesRegex(ImportError, "use_triton_kernel=False"):
                 _sparse_attention(use_triton_kernel=True)
+
+
+@unittest.skipUnless(HAS_TRITON, "triton is not installed")
+class TritonKernelTests(TestCase):
+    """The vendored kernel against the PyTorch path, compiled on a GPU, else run by Triton's interpreter on the CPU.
+
+    The kernel computes in fp16, hence the tolerance on the relative error of the output and of every gradient: in the
+    PyTorch path, rounding the q, k, v of the selected blocks to fp16 alone moves the scoring MLPs' gradients by up to
+    3.6e-3 from an fp64 run, as those gradients sum terms that cancel; the kernel also rounds its probabilities and
+    score gradients, and is off by up to 1.1e-2 (one query). kernel_fp32_check.py runs these tests with the kernel in
+    fp32, to 1e-4. A wrong mask or gate gradient is off by far more.
+    """
+
+    TOLERANCE = 2e-2
+
+    def _compare(self, length, context=0, padding=None, gates="selection", heads=2, dim_head=16, picks=2):
+        """padding: None, "left", "right" or "inner" (in the second row).
+        gates: None (inference), "selection" (the straight-through gates of training) or "random" (0.5 to 2)."""
+        torch.manual_seed(length + context)
+        options = dict(
+            dim=heads * dim_head, dim_head=dim_head, heads=heads, sliding_window_size=32, compress_block_size=8,
+            compress_block_sliding_stride=8, selection_block_size=16, num_selected_blocks=picks, causal=True,
+        )
+        triton = _randomize_zeros(my_nsa.SparseAttention(use_triton_kernel=True, **options)).to(DEVICE)
+        plain = my_nsa.SparseAttention(**options).to(DEVICE)
+        plain.load_state_dict(triton.state_dict())
+        total = context + length
+        x = 2 * torch.randn(2, total, heads * dim_head, device=DEVICE)
+        position = torch.arange(total, device=DEVICE)
+        mask = {
+            None: None,
+            "left": position >= torch.tensor([[0], [13]], device=DEVICE),
+            "right": position < torch.tensor([[total], [total - 13]], device=DEVICE),
+            "inner": torch.stack((position >= 0, (position < 5) | (position >= 13))),
+        }[padding]
+
+        calls, leaves = [], []
+        attend = triton.native_sparse_attend
+        triton.native_sparse_attend = lambda *args: calls.append(1) or attend(*args)
+
+        results = []
+        for model in (triton, plain):
+            if gates == "random":
+                select = model.select_blocks
+
+                def random_gates(*args, select=select):
+                    indices, picked, _ = select(*args)
+                    values = 0.5 + 1.5 * torch.rand(indices.shape, generator=torch.Generator().manual_seed(0))
+                    leaves.append(values.to(DEVICE).requires_grad_())
+                    return indices, picked, torch.where(picked, leaves[-1], 1.0)
+
+                model.select_blocks = random_gates
+            inputs = x.clone().requires_grad_()
+            torch.manual_seed(1)  # the same Gumbel noise
+            with torch.set_grad_enabled(gates is not None):
+                output = model.train(gates is not None)(
+                    inputs[:, context:], context=inputs[:, :context] if context else None, mask=mask
+                )
+            self.assertTrue(output.isfinite().all())  # padding queries, too
+            output = output[mask[:, context:]] if padding else output
+            if gates is None:
+                results.append([output])
+                continue
+            output.square().sum().backward()
+            scored = leaves[-1] if gates == "random" else model.importance_score_function[0].weight
+            self.assertTrue(scored.grad.any())
+            results.append(
+                [output, inputs.grad]
+                + [p.grad for p in model.parameters() if p.grad is not None]
+                + [leaf.grad for leaf in leaves[-1:]]
+            )
+        self.assertEqual(calls, [1])
+        error = max(((a - b).norm() / b.norm()).item() for a, b in zip(*results, strict=True) if b.any())
+        print(f"\n  {length} queries after {context}, padding {padding}, gates {gates}: {error:.1e}", end=" ", flush=True)
+        self.assertLess(error, self.TOLERANCE)
+
+    def test_kernel_without_offset_padding_or_gates(self):
+        self._compare(17, gates=None)
+        self._compare(64, gates=None)
+
+    def test_kernel_query_offset(self):
+        self._compare(24, context=40)  # the first query inside a block of 16
+        self._compare(32, context=48)
+        self._compare(1, context=69)  # one decoding step
+
+    def test_kernel_padding_mask(self):
+        for padding, context in itertools.product(("left", "right", "inner"), (0, 40)):
+            self._compare(64 - context // 2, context=context, padding=padding)
+
+    def test_kernel_gate_gradient(self):
+        self._compare(64, gates="random")
+        self._compare(40, context=40, padding="inner", gates="random")
+
+    def test_kernel_qformer_config(self):
+        """12 heads of 64, 4 blocks of 16, and a memory bank of 19 frames of 75 tokens."""
+        config = dict(heads=12, dim_head=64, picks=4)
+        self._compare(32, gates=None, **config)
+        self._compare(75, **config)
+        self._compare(75, context=1425, padding="inner", **config)
+        self._compare(75, context=1425, padding="left", gates="random", **config)
 
 
 class QformerTests(TestCase):

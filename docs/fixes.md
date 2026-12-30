@@ -23,7 +23,7 @@
 
 新加的测试在 `6acadb8` 的代码上都会失败：把本次的测试文件放到旧代码上运行，22 项中这 6 项失败（3 个 FAIL、3 个 ERROR），其余通过。
 
-文本放到查询之前后，文本的 padding 夹在文本和查询之间。Triton 0.2.2 不支持 token mask，所以批次中有 padding 的文本时走 PyTorch 路径。LVU 和 Breakfast 每个任务只有一句固定的问题，没有 padding。最后一层文本的前馈层仍然没有梯度：它的输出不交给语言模型，原版 InstructBLIP 也是这样。
+文本放到查询之前后，文本的 padding 夹在文本和查询之间。这种 padding 现在 Triton 路径也支持（见“什么时候用 Triton”）。LVU 和 Breakfast 每个任务只有一句固定的问题，没有 padding。最后一层文本的前馈层仍然没有梯度：它的输出不交给语言模型，原版 InstructBLIP 也是这样。
 
 ### `6acadb8` 的修复
 
@@ -73,17 +73,19 @@
 
 ## 什么时候用 Triton
 
-“选中的块”这条路径有 PyTorch 和 Triton 两种实现，其余部分只有 PyTorch 实现：
+“选中的块”这条路径有 PyTorch 和 Triton 两种实现，其余部分只有 PyTorch 实现。`use_triton_kernel=True`（默认）时，因果注意力里至少有一个可选块的调用都走 Triton：训练和评测、带缓存或 memory bank 的调用、有 padding 的调用都包括在内（`my_nsa.py:327-336`）。`use_triton_kernel=False`、非因果，或还没有可选的块时，走 PyTorch。
 
-| 调用 | 实现 |
+kernel 是 `native-sparse-attention-pytorch==0.2.2`（MIT 许可，lucidrains）里的 `triton_native_sparse_attention.py`，复制到 `code/gpu-67/lavis/models/blip2_models/` 后只改了三处，文件头列出了改动，改动处都标了 `FA-QFormer:`：
+
+| 原来不支持 | 现在 |
 |---|---|
-| 训练，打分 MLP 需要梯度 | PyTorch |
-| 带缓存、带前面各帧的 memory bank，或有 padding 后面还跟着 token（文本放到查询之前后，有 padding 的文本都属于这种） | PyTorch，因为 Triton 0.2.2 不支持查询偏移和 token mask |
-| 其他调用，且 `use_triton_kernel=True`（默认） | Triton |
+| 查询偏移（缓存、memory bank：查询是最后 n 个位置） | 支持。kernel 要求偏移是 16 的倍数，`native_sparse_attend` 在前面补上全零的查询行，算完再去掉 |
+| token mask（padding，包括左侧和中间的 padding） | 支持。padding 的 key 在 q·k 上加 -1e6；整行都是 padding 的查询也不会出现 NaN |
+| 选块的 gates | 支持。与 PyTorch 路径相同，每个选中块的分数加上 log g；反向传播给出 dL/dg = Σ dS/g。没有用 kernel 原有的 `sel_scale` |
 
-训练不用 Triton，是因为它只能把系数乘在 q·k 上。这样得到的梯度在 q·k 接近 0 时消失，在 q·k 为负时方向相反，在下面的小任务上大多学不会选块。
+0.2.2 的 kernel 只能用 `sel_scale` 把系数乘在 q·k 上。这样得到的梯度在 q·k 接近 0 时消失，在 q·k 为负时方向相反，在下面的小任务上大多学不会选块，所以以前训练不用 Triton。
 
-训练脚本都开了 memory bank，所以评测时只有每段视频的第一帧会用到 Triton。没有安装 `native-sparse-attention-pytorch` 时，构造模型会报错并给出提示；加上 `model.use_triton_kernel False` 就能运行。
+现在只需要 triton（测试用的是 3.1.0），不再需要 `native-sparse-attention-pytorch`。没有安装 triton 时，构造模型会报错并给出提示；加上 `model.use_triton_kernel False` 就能运行。
 
 ## 旧 checkpoint 与重训
 
@@ -125,7 +127,7 @@ OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方
 | 打分 MLP 的梯度 | 正确率，2 线程，种子 0–4 | 正确率，1 线程，种子 0–4 |
 |---|---|---|
 | 没有梯度（原训练脚本的设置） | 0.540、0.499、0.470、0.544、0.451 | 与 2 线程相同 |
-| 乘在 q·k 上（Triton 唯一支持的方式） | 0.553、0.498、0.512、0.512、0.672 | 0.804、0.493、0.491、0.473、0.601 |
+| 乘在 q·k 上（0.2.2 版 Triton 唯一支持的方式） | 0.553、0.498、0.512、0.512、0.672 | 0.804、0.493、0.491、0.473、0.601 |
 | 缩放注意力权重（现在的做法） | 0.779、0.993、0.991、0.959、0.990 | 0.721、0.952、0.990、0.959、0.995 |
 
 选对块的头，没有梯度时占 0.12–0.14，与随机相同；现在占 0.27–0.74。线程数相同时结果可以重复，换线程数后舍入误差不同，训练结果也会变。10 组对比里有 1 组（1 线程、种子 0）是乘在 q·k 上更好。
