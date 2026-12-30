@@ -101,7 +101,7 @@ kernel 是 `native-sparse-attention-pytorch==0.2.2`（MIT 许可，lucidrains）
 ```bash
 pip install -r repro/requirements-cpu-test.txt
 python3 repro/tests/test_sparse_attention.py -v
-python3 repro/triton_kernel_check.py    # 另需 requirements 文件末尾注释里的包，约 7 分钟
+python3 repro/tests/kernel_fp32_check.py -v    # 另需 triton==3.1.0；kernel 改为 fp32，约 80 分钟
 OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方式、随机种子、步数
 ```
 
@@ -114,13 +114,20 @@ OMP_NUM_THREADS=2 python3 repro/toy_block_selection.py add 0 2000    # 梯度方
 
   `6acadb8` 时是 20 项：本次删掉 1 项（被删函数的测试），新增 3 项，2 项按新的顺序改写。
 - **测试能否发现错误**（`6acadb8` 时）：把 21 个错误逐个放回代码（例如允许选未来的块、不清空 memory bank），每次都有测试失败。
-- **Triton**：`triton_kernel_check.py` 用 Triton 自带的解释器在 CPU 上运行 0.2.2 版 kernel 的源码。6 种输入下与 PyTorch 路径的相对误差最大为 4.4e-04。kernel 没有在 GPU 上编译运行过。
+- **Triton**：装了 triton 3.1.0 后，单元测试共 27 项，多出的 5 项（`TritonKernelTests`）在 CPU 上由 Triton 自带的解释器运行 kernel，全部通过，约 87 分钟。输出的最后两行：
+
+  ```
+  Ran 27 tests in 5196.399s
+  OK
+  ```
+
+  这 5 项把 kernel 与 PyTorch 路径对照，比较输出、输入和所有参数的梯度，以及 gates 的梯度。覆盖的情况：有无查询偏移（包括偏移不是 16 的倍数和只有 1 个查询）；左侧、右侧、中间的 padding；没有 gates（推理）、训练时的直通 gates、随机的 gates；Q-Former 的尺寸（12 个头，每头 64 维，选 4 块，每块 16 个 token，前面有 19 帧、每帧 75 个 token 的 memory bank，共 1500 个 token）。kernel 用 fp16 计算，所以容差是相对误差 2e-2，实测最大为 1.8e-2（24 个查询，前面有 40 个 token）。`kernel_fp32_check.py` 把 kernel 里的 fp16 改成 fp32 后重跑这 5 项，容差 1e-4，全部通过（`Ran 5 tests in 4677.335s`，`OK`），实测最大为 3.0e-05。gates 梯度的两种情况分别为 1.0e-06 和 5.2e-07。GPU 上的结果见 `docs/smoke_run.md`。
 - **完整尺寸的 Q-Former**（12 层，768 维，32 个查询，20 帧，memory bank 10，真实 BERT 权重，随机视觉输入）：修复前，两个打分 MLP 的 120 个参数张量梯度全部为 0；现在全部不为 0。
 - **多进程训练**：小模型用 2 个进程和 runner 的 DDP 设置训练 3 步，能正常运行，之后两个进程的参数完全相同。
 - **输出目录**：用假的 `torchrun` 运行 11 个训练脚本（不含经调试器启动的 `breakfast/train_debug.sh`），执行真实的 `train.py`，到读取数据前为止。它们全部写入新目录，没有改动旧 checkpoint；两个自动续训脚本再次运行时能找到自己的 checkpoint。
 - **能否学会选块**：见下表。
 
-仓库里只有单元测试、Triton 对照和选块小任务的脚本。其余各项和上面的“修复前后”表用的是临时脚本，没有放进仓库。
+仓库里只有单元测试、Triton 基准、冒烟训练和选块小任务的脚本。其余各项和上面的“修复前后”表用的是临时脚本，没有放进仓库。
 
 小任务是：最后一个 token 指定前面 8 个块中的一个，模型要答出那个块的标签。模型只能通过选块看到它们，4 个头各选一块。随机选块时正确率约为 0.47，选对块的头约占 0.125。训练 2000 步后：
 

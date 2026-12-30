@@ -19,9 +19,41 @@
 
 ### Triton kernel 是否被调用
 
-命令里设了 `model.use_triton_kernel True`，但按 `my_nsa.py:331-333` 的条件，训练时不会调用 kernel：`use_diff_topk=True` 时训练中总有 gates，而 kernel 不支持 gates；带 memory bank 的调用有 query offset，也走 PyTorch 路径。所以这次训练的选块注意力全部走 PyTorch 实现。评测时每次调用走哪条路径没有统计，`未验证`。
+上面这次训练的选块注意力全部走 PyTorch 实现：在 `d54acf9` 的代码里，训练中总有 gates，带 memory bank 的调用有 query offset，kernel 都不支持。
 
-想在 GPU 上单独对照 kernel 和 PyTorch 路径，但训练结束后的 45 分钟里 gpu-67、gpu-68、gpu-138 都没有空闲的卡，没做成：编译后的 kernel 在 GPU 上的正确性仍为 `未验证`（CPU 解释器上的对照见 `docs/fixes.md`）。
+现在 kernel 支持这些情况（`docs/fixes.md`“什么时候用 Triton”）。在 gpu-138 的 1 张 RTX A6000（GPU 2）上，用与 `smoke.sh` 相同的参数，在 `train.py` 前面加上 `repro/smoke/profile_step.py`，各跑了 6 步（不是完整训练）。`use_triton_kernel True` 时每步调用 kernel 1200 次（100 帧 × 12 层），其中 1188 次有 query offset，1200 次都带 gates 和 key mask。每帧 44 个 token（32 个查询加 12 个文本 token），memory bank 满了以后 key 长 924。原始输出见 `repro/smoke/profile_gpu138.txt`。
+
+**编译后的对照**：`TritonKernelTests` 在 A6000 上 5 项全部通过（`Ran 5 tests in 8.368s`，`OK`；triton 3.1.0，torch 2.5.1+cu124）。各种情况的相对误差在 1.7e-4 到 1.1e-2 之间，最大的是只有 1 个查询的情况，原因是 fp16 舍入（同一组测试用 fp32 的 kernel 在 CPU 上运行，误差不超过 1.1e-5，见 `docs/fixes.md`）。gpu-67 的 A100 和 gpu-68 的 RTX 4090 D 上也编译运行过同一组测试，误差与 A6000 上同一数量级，最大也是这个 1.1e-2。当时的容差是 5e-3，所以这一项判为失败，其余全部通过。
+
+**选块路径的基准**（`repro/triton_benchmark.py 44 0`）：输入取自上面的配置，batch 1，前向和反向都在 fp16 autocast 下运行。时间是 20 次的中位数，显存是这条路径运行时的峰值增量：
+
+| memory bank 中的帧数 | q × k | PyTorch：前向 / 前向+反向（ms） | Triton：前向 / 前向+反向（ms） | 峰值显存 PyTorch / Triton（MiB） |
+|---|---|---|---|---|
+| 0 | 44 × 44 | 0.532 / 1.051 | 0.364 / 0.832 | 0.5 / 0.7 |
+| 4 | 44 × 220 | 0.534 / 1.079 | 0.365 / 0.936 | 2.7 / 1.9 |
+| 20 | 44 × 924 | 0.539 / 1.115 | 0.375 / 0.831 | 11.7 / 7.1 |
+
+两条路径的输出以及 q、k、v、gates 的梯度，相对误差都不超过 7.3e-4。每帧最后 10 个 token 是 padding 时（`44 10`），显存相同，时间相差不超过 0.13 ms。
+
+**一步训练的分解**（第 2–5 步的中位数）：
+
+| 部分 | Triton 开 | Triton 关 |
+|---|---|---|
+| 前向（s） | 12.544 | 12.820 |
+| 　ViT（100 帧） | 1.867 | 1.919 |
+| 　Q-Former（100 帧） | 9.506 | 9.816 |
+| 　　其中 SparseAttention（1200 次） | 7.907 | 8.220 |
+| 　LLM | 0.035 | 0.036 |
+| 反向（s） | 0.218 | 0.222 |
+| 　LLM | 0.047 | 0.048 |
+| 　Q-Former 及其余部分 | 0.170 | 0.174 |
+| 　　其中 SparseAttention | 0.099 | 0.102 |
+| 峰值显存（GiB）：ViT / Q-Former / LLM 前向，反向 | 18.40 / 19.37 / 18.58，18.53 | 18.46 / 19.49 / 18.64，18.58 |
+
+- 只有最后一帧的 Q-Former 输出交给 LLM，memory bank 又是 detach 的，所以反向只经过最后一帧，一共只要 0.2 s。
+- 一步的时间主要花在 Q-Former 逐帧的前向上，其中八成多在 SparseAttention：平均每次 6.6 ms，而选块路径只占约 0.4 ms（见上面的基准），其余时间花在 SparseAttention 的其他部分。
+- 打开 Triton 后，每步前向少用 0.28 s（约 2%），峰值显存少 0.1 GiB。
+- 计时前后都调用了 `torch.cuda.synchronize`，每次调用 SparseAttention 也是这样。所以这些时间比不计时的时候长，也不能和上面 A100 上的 15.69 s/步直接比较：机器不同。
 
 ## 数据
 
