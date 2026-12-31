@@ -396,6 +396,19 @@ class AblationSwitchTests(TestCase):
         with mock.patch.object(sa, "select_blocks", side_effect=AssertionError("selection ran")):
             self.assertTrue(sa(_tokens(47)).isfinite().all())
 
+    def test_table7_configs_run(self):
+        # repro/accuracy/ablation.sh rows ld4 ld16 k2 k8 w16 w64 on the Q-Former's sizes; 70 tokens are fewer than 8 blocks
+        base = dict(dim=64, dim_head=16, heads=4, sliding_window_size=32, compress_block_size=8,
+                    compress_block_sliding_stride=8, selection_block_size=16, num_selected_blocks=4, causal=True)
+        for change in ({"compress_block_size": 4, "compress_block_sliding_stride": 4},
+                       {"compress_block_size": 16, "compress_block_sliding_stride": 16},
+                       {"num_selected_blocks": 2}, {"num_selected_blocks": 8},
+                       {"sliding_window_size": 16}, {"sliding_window_size": 64}):
+            sa = my_nsa.SparseAttention(**{**base, **change}).train()
+            out = sa(torch.randn(2, 70, 64))
+            self.assertTrue(out.isfinite().all(), change)
+            out.square().mean().backward()
+
 
 @unittest.skipUnless(HAS_TRITON, "triton is not installed")
 class TritonKernelTests(TestCase):
