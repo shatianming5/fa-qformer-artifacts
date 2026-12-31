@@ -48,7 +48,7 @@
 | LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | 刚启动 | 约 12 h + val |
 | Breakfast | MA-LMM、Dense；MSR-VTT-QA ×2；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用） | 未定 |
 
-两个 MSVD-QA 的 loss 尺度不同（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），是两份代码 loss 计算方式不同，val 指标是同一个评测，可比。
+两个 MSVD-QA 的训练 loss 尺度相差很大（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），原因未查（未验证）；val top-1 的数量级一致。
 
 ## 数据
 
