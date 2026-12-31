@@ -48,7 +48,7 @@ def attend(q, k, v, mask, gates = None):
 
 # classes
 
-PATHWAYS = ('cmp', 'slc', 'win') # compressed G, selected L, sliding S
+PATHWAYS = ('cmp', 'slc', 'win') # compressed = Global, selected = Salient, sliding = Local (paper Sec. 3.1)
 
 class SparseAttention(Module):
     def __init__(

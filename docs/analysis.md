@@ -54,7 +54,7 @@ LVU val 共 1400 个视频（`val.json` 的键，即 7 个子任务 val 的并�
 
 `gate_stats.py collect` 就是 `evaluate.py` 的评测流程，只是在每层 `SparseAttention.gate_mlps[h]` 上挂了 forward hook（`repro/analysis/hooks.py`），不改 `code/`。每个视频的门控权重先在所有 clip、所有帧、32 个 query 上取平均，再在层和头上取平均（每层、每个头的值另存在 `gates_layer_head.npz`）。只统计 query 行，不算排在前面的指令文本 token。消融模型（`pathways` 不全或 `fixed_gates`）会被拒绝。
 
-列的对应关系：`my_nsa.PATHWAYS = ('cmp', 'slc', 'win')` → Global、Salient、Local（`hooks.PATHWAY_NAMES`）。**要核对**：`my_nsa.py:51` 的注释写的是 "compressed G, selected L, sliding S"。如果论文的 Local 指的是选块路径、Salient 指的是滑动窗口，Local 和 Salient 两列要对调。对调只需改 `PATHWAY_NAMES` 再跑一次 `table`，`gates_layer_head.npz` 按 PATHWAYS 顺序存，不用重跑 GPU。
+列的对应关系：`my_nsa.PATHWAYS = ('cmp', 'slc', 'win')` → Global、Salient、Local（`hooks.PATHWAY_NAMES`）。已对照论文第 3.1 节核对：论文写明 Compressed Pathway (Global)、Selected Pathway (Salient)、Sliding Window Pathway (Local)，与 `PATHWAY_NAMES` 一致。`my_nsa.py:51` 原注释 "compressed G, selected L, sliding S" 写错，已改正。
 
 `table` 按类别对每个视频的均值再取平均（表里写 mean ± std 和 n）。平均行和论文一样，是 5 个类别行的平均（论文：31.5 = 25.3、18.7、42.1、38.9、32.5 的平均）。
 

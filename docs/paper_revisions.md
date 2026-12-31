@@ -136,6 +136,7 @@
 
 | 第几行 | 论文 | 代码或实测 | 怎么改 |
 |---|---|---|---|
+| 102 | 贡献列表写 compressed、selected、sliding window 三条路径分别建模 local、global、salient | 第 3.1 节和代码都是 compressed = Global、selected = Salient、sliding = Local | 把第 102 行改成 global、salient、local 的顺序 |
 | 181 | FASA 同时用在 cross-attention 和 self-attention 上 | 只替换了 self-attention。cross-attention 用的还是原来的 `BertSelfAttention`（`Qformer.py:497-498`） | 改成只用在 self-attention 上 |
 | 197 | φ(X) = MLP(块内平均 + PE) | 把整个窗口的 l 个 token 拼起来，加上可学习的块内位置后过 MLP，没有平均（`my_nsa.py:125-141`、`220-225`） | 按代码改写公式 |
 | 224 | s_j = q^T W_ψ r(B_j)，双线性打分 | 把 q 和 r(B_j) 拼起来过 2 层 MLP，最后接 Sigmoid（`my_nsa.py:180-185`）。r(B_j) 由压缩 token 过 2 层 MLP 得到（`171-176`、`239`），每个窗口打分后在块内取平均（`244`） | 按代码改写公式 |
