@@ -7,9 +7,10 @@
 | 项 | 设置 |
 |---|---|
 | 机器 | gpu-94（`73F3-8x4090-94`），4 张 NVIDIA GeForce RTX 4090 D 48 GB（GPU 2–5），驱动 615.71.09 |
+| 单卡机器 | 4 卡排不上时按 owner 的安排用单卡，同一有效 batch（用 accum 补）：gpu-138 的 RTX A6000 48 GB（GPU 1，独占；Pillow 12.3.0，gpu-94 为 12.2.0）；gpu-136（`7443-5x4090-136`）的 RTX 4090 D 48 GB（GPU 1，与另一用户的约 18.7 GB 闲置进程共用，owner 同意；`SHARED_FREE_MIB` 模式只在空闲显存足够时启动，不动别人的进程）。每个结果的 `command.txt` 记录了机器和卡 |
 | 环境 | `faq_smoke` 的 conda 环境（torch 2.5.1+cu124，transformers 4.46，见 `docs/environment.md`），权重同 `docs/smoke_run.md` |
 | FA-QFormer / Dense | 本仓库 `code/gpu-67`，代码自 `be9fb32` 起未变；`model.qformer_attn_type fa_qformer` 或 `dense`，`use_triton_kernel True` |
-| MA-LMM | boheumd/MA-LMM `ffe9fa9`，只改一行使它能在 transformers 4.46 下生成：`blip2_vicuna_instruct.py:472` 的 `max_length=` 改为 `max_new_tokens=`（4.46 把 `inputs_embeds` 也计入 `max_length`，4.28 不会） |
+| MA-LMM | boheumd/MA-LMM `ffe9fa9`，只改一行使它能在 transformers 4.46 下生成：`blip2_vicuna_instruct.py:472` 的 `max_length=` 改为 `max_new_tokens=`（4.46 把 `inputs_embeds` 也计入 `max_length`，4.28 不会）；另按上游 run_scripts 传 `model.arch blip2_vicuna_instruct`（上游的 `config.py` 和 `train.py` 各给 arch 加一次 `_malmm`，这个选项抵掉第一次；不传会建不出模型，`8dff2cc`） |
 | 脚本 | Breakfast：`repro/baselines/train_breakfast.sh`；其余任务：`repro/accuracy/train.sh`；排队与占卡检查：`repro/accuracy/queue.sh`、`guarded.sh`；汇总：`repro/accuracy/summarize.py` |
 
 **与 recipe 的差别**（同一任务里所有方法都一样）：
@@ -43,8 +44,9 @@
 | Breakfast | Google Drive `1jgSoof1AatiDRpGY091qd4TEKF-BUt6I`（`BreakfastII_15fps_qvga_sync.tar.gz`） | 3,930,212,562 B | sha256 `6d1cf94c…0a420` | 0 / 1712（train 1357，val 355） |
 | MSVD | https://www.cs.utexas.edu/users/ml/clamp/videoDescription/YouTubeClips.tar | 1,856,460,800 B（与 ETag、Content-Length 一致） | sha256 `7a52565d3c0ccd251d2ecb03beac021d00316e96a41932a61ff441393044fb7a`（官方未提供，下载后自算） | 0 / 1970；4 个视频抽出的帧数与标注差 1 帧，标注按实际帧数重写 |
 | MSR-VTT | https://www.robots.ox.ac.uk/~maxbain/frozen-in-time/data/MSRVTT.zip | 6,552,768,292 B | sha256 `d8b3a79aee9891edcf9cf36f24b88dfcba596bac25b353e12460de41840c1894`（自算） | 0 / 10000（zip 里多一个非视频条目 `images`，抽帧失败，无影响）；标注 6 个文件全部保留 |
-| LongVideoBench | HF `longvideobench/LongVideoBench`（官方 huggingface.co，owner 的 token，只在 CloudLab 上用） | 33 个文件，161,565,496,814 B | 每个文件的 sha256 和大小都与 HF API 的 `lfs.oid` / `size` 一致 | 传输中 |
+| LongVideoBench | HF `longvideobench/LongVideoBench`（官方 huggingface.co，owner 的 token，只在 CloudLab 上用） | 33 个文件，161,565,496,814 B | 每个文件的 sha256 和大小都与 HF API 的 `lfs.oid` / `size` 一致；到 gpu-94 后再 `sha256sum -c` 全部 OK | 0 / 753 个 val 视频（1337 题），1 fps 抽帧 |
 | HourVideo 标注 | HF `HourVideo/HourVideo`（同上） | 1016 个文件，140,976,898 B | 同上，全部一致 | 视频需要 Ego4D 许可，未下载 |
-| ActivityNet-QA / LVU / YouCook2 | YouTube，yt-dlp 2026.12.12，360p，不用 cookie | 下载中 | — | 下载中。CloudLab 的 IP 在 783 个 ActivityNet 视频后被 YouTube 要求「confirm you're not a bot」，改为 1 个进程、每批 40 个、遇到就停 2 小时（`yt2.sh`）；被拦的视频会重试，不算失效 |
+| LVU | YouTube 被拦（见下一行），改用 HF 上的 Condensed Movies 转存 `FYQ12138/condensed-movies`（revision `77e0d3b`，16 个 tar，246 GB，30,450 个 MovieClips 片段，以 YouTube id 命名），缺的再从 `EQ4You/movieclips` 的 zip 里按成员取（HTTP Range）；都是公开、无需登录的仓库，不用 token | 7,952 个 mp4，60 GB（7,835 + 117） | 16 个 tar 的 sha256 与 HF API 的 `lfs.oid` 一致（`repro/accuracy/results/lvu_data/hf_tars_sha256.txt`）；每个 mp4 在 CloudLab 上算 sha256，到 gpu-67 后 `sha256sum -c` 全部 OK；抽查片段 360p、23.976 fps、135–209 s，是完整片段 | 按视频：train 191/6012，val 28/1400，test 43/1297 缺（`missing_ids.json`）；按任务见 `per_task_counts.json`，例如 scene 508/515、105/108、79/82。**测试集与论文不同**（少 43 个视频，且是转存文件而非原 YouTube 下载），所有 LVU 表格都要注明 |
+| ActivityNet-QA / YouCook2 | YouTube，yt-dlp 2026.12.12，360p，不用 cookie | 下载中 | — | CloudLab 的 IP 在 942 个 ActivityNet 视频后被 YouTube 要求「confirm you're not a bot」，`yt2.sh` 每批遇到就停 2 小时，仍被拦。替代来源：ActivityNet-QA test 796/796 在 HF `lmms-eval/ActivityNetQA`；train/val 只在官方需填申请表的 ActivityNet 全量转存里（`shajiayu1/Activitynet` v1-3_train_val），等 owner 决定，未下载。YouCook2 在 HF 转存里 train 1115/1182、val 395/414（`nguyenminh04/youcook2-videos` + `lccshunli/youcook2-videos-only`），未下载 |
 
 传输路径：CloudLab 下载 → 临时 HTTP（随机路径，只放数据集文件）→ gpu-67 → 局域网 rsync → gpu-94；每一跳之后都对 sha256。gpu-94 直连 CloudLab 只有约 50 KB/s。

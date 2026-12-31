@@ -1,0 +1,23 @@
+{
+ "test.json": {
+  "entries": 1297,
+  "kept": 1254,
+  "no video": 43,
+  "videos": 1297,
+  "videos kept": 1254
+ },
+ "train.json": {
+  "entries": 6012,
+  "kept": 5821,
+  "no video": 191,
+  "videos": 6012,
+  "videos kept": 5821
+ },
+ "val.json": {
+  "entries": 1400,
+  "kept": 1372,
+  "no video": 28,
+  "videos": 1400,
+  "videos kept": 1372
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "director": {
+  "train": {
+   "total": 680,
+   "kept": 636,
+   "missing": 44
+  },
+  "val": {
+   "total": 163,
+   "kept": 162,
+   "missing": 1
+  },
+  "test": {
+   "total": 107,
+   "kept": 107,
+   "missing": 0
+  }
+ },
+ "way_speaking": {
+  "train": {
+   "total": 876,
+   "kept": 851,
+   "missing": 25
+  },
+  "val": {
+   "total": 196,
+   "kept": 192,
+   "missing": 4
+  },
+  "test": {
+   "total": 189,
+   "kept": 184,
+   "missing": 5
+  }
+ },
+ "writer": {
+  "train": {
+   "total": 748,
+   "kept": 734,
+   "missing": 14
+  },
+  "val": {
+   "total": 174,
+   "kept": 169,
+   "missing": 5
+  },
+  "test": {
+   "total": 168,
+   "kept": 155,
+   "missing": 13
+  }
+ },
+ "genre": {
+  "train": {
+   "total": 2810,
+   "kept": 2714,
+   "missing": 96
+  },
+  "val": {
+   "total": 569,
+   "kept": 554,
+   "missing": 15
+  },
+  "test": {
+   "total": 588,
+   "kept": 567,
+   "missing": 21
+  }
+ },
+ "year": {
+  "train": {
+   "total": 726,
+   "kept": 715,
+   "missing": 11
+  },
+  "val": {
+   "total": 163,
+   "kept": 163,
+   "missing": 0
+  },
+  "test": {
+   "total": 141,
+   "kept": 140,
+   "missing": 1
+  }
+ },
+ "scene": {
+  "train": {
+   "total": 515,
+   "kept": 508,
+   "missing": 7
+  },
+  "val": {
+   "total": 108,
+   "kept": 105,
+   "missing": 3
+  },
+  "test": {
+   "total": 82,
+   "kept": 79,
+   "missing": 3
+  }
+ },
+ "relationship": {
+  "train": {
+   "total": 138,
+   "kept": 135,
+   "missing": 3
+  },
+  "val": {
+   "total": 49,
+   "kept": 49,
+   "missing": 0
+  },
+  "test": {
+   "total": 41,
+   "kept": 41,
+   "missing": 0
+  }
+ }
+}
