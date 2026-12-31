@@ -1,0 +1,47 @@
+[
+ {
+  "run": "runs/breakfast_fa_qformer",
+  "sha": "be9fb320d1779bfd3727ee8cda8ac32a796239bc",
+  "host_gpus": "host: 73F3-8x4090-94 gpus: 2,3,4,5",
+  "gpu": "NVIDIA GeForce RTX 4090 D, 615.71.09",
+  "val_per_epoch": [
+   43.38,
+   67.32,
+   83.38,
+   80.28,
+   84.23,
+   84.79,
+   85.63,
+   85.92,
+   87.61,
+   88.73,
+   88.73,
+   87.61,
+   89.86,
+   91.27,
+   89.58,
+   90.14,
+   90.42,
+   91.27,
+   92.11,
+   92.11
+  ],
+  "metric": "top1",
+  "best_epoch": 18,
+  "best_val": {
+   "top1": 92.11,
+   "top5": 99.15
+  },
+  "test": [
+   {
+    "top1": 92.11,
+    "top5": 99.15
+   }
+  ],
+  "peak_mem_gib": 37.5,
+  "s_per_iter": 16.03,
+  "iters_per_epoch": 37,
+  "wall_h": 4.89,
+  "gpu_h": 19.5
+ }
+]

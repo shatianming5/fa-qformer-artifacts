@@ -1,0 +1,50 @@
+# 精度复现（2026-12-31 起）
+
+原始日志、checkpoint 和大部分视频都已丢失，这里的每个数字都是重新训练、重新评测得到的新测量，**没有向论文数字对齐**。没有跑出来的格子写「未验证」，并写明原因。论文的修改见 `docs/paper_revisions.md`。
+
+## 怎么跑的
+
+| 项 | 设置 |
+|---|---|
+| 机器 | gpu-94（`73F3-8x4090-94`），4 张 NVIDIA GeForce RTX 4090 D 48 GB（GPU 2–5），驱动 615.71.09 |
+| 环境 | `faq_smoke` 的 conda 环境（torch 2.5.1+cu124，transformers 4.46，见 `docs/environment.md`），权重同 `docs/smoke_run.md` |
+| FA-QFormer / Dense | 本仓库 `code/gpu-67`，代码自 `be9fb32` 起未变；`model.qformer_attn_type fa_qformer` 或 `dense`，`use_triton_kernel True` |
+| MA-LMM | boheumd/MA-LMM `ffe9fa9`，只改一行使它能在 transformers 4.46 下生成：`blip2_vicuna_instruct.py:472` 的 `max_length=` 改为 `max_new_tokens=`（4.46 把 `inputs_embeds` 也计入 `max_length`，4.28 不会） |
+| 脚本 | Breakfast：`repro/baselines/train_breakfast.sh`；其余任务：`repro/accuracy/train.sh`；排队与占卡检查：`repro/accuracy/queue.sh`、`guarded.sh`；汇总：`repro/accuracy/summarize.py` |
+
+**与 recipe 的差别**（同一任务里所有方法都一样）：
+
+1. **有效 batch 72**。本仓库的 recipe 是 9 卡 × batch 1 × accum 8 = 72；我们只有 4 卡，用 batch 和 accum 凑回 72（Breakfast：4 × 9 × 2；MSVD-QA：4 × 18 × 1）。MA-LMM 上游的 recipe 是 4 × 16 = 64（Breakfast）或 4 × 32 = 128（QA），这里不用，以保证三个方法训练设置一致。
+2. **warmup 按视频数换算**：warmup 只在 epoch 0、按迭代计数。recipe 是 1000 步 × 9 个视频；这里 `WARMUP = 9000 / (卡数 × batch)`，Breakfast 为 250 步。
+3. **只用 val 选 epoch**：recipe 把 test 也放进 `valid_splits`，LAVIS 会在 val 和 test 中取最高的那个 epoch，等于用 test 选模型。这里 `valid_splits=['val']`，训练结束后用 val 最好的 checkpoint 在 test 上评一次。Breakfast 的 test 就是 val（同一组 355 个视频，yaml 如此），所以 Breakfast 只有 val。
+4. 其余（epoch 数、帧数、memory bank、学习率、beam 5、seed 42）与 `code/gpu-67/run_scripts/<任务>/train*.sh` 相同。
+
+## 结果
+
+### Breakfast（Table 1）
+
+20 epoch，100 帧，memory bank 20，lr 1e-4。指标是 val 上的 top-1（5 个 beam 的第一个等于类名）和 top-5。
+
+| 方法 | 最好 epoch | top-1 | top-5 | 峰值显存（GiB/卡） | s/迭代（每卡 9 个视频） | GPU·h | 运行目录 |
+|---|---|---|---|---|---|---|---|
+| FA-QFormer | 18（共 0–19） | 92.11 | 99.15 | 37.5 | 16.0 | 19.5（4.89 h × 4 卡） | `repro/accuracy/results/breakfast_fa_qformer/`；checkpoint 在 `gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_fa_qformer` |
+| MA-LMM（上游） | 排队中 | | | | | | |
+| Dense | 排队中 | | | | | | |
+
+- FA-QFormer 每个 epoch 的 val top-1：43.38, 67.32, 83.38, 80.28, 84.23, 84.79, 85.63, 85.92, 87.61, 88.73, 88.73, 87.61, 89.86, 91.27, 89.58, 90.14, 90.42, 91.27, 92.11, 92.11（`summary.json`）。
+- Breakfast 的 test 就是 val，所以「最好 epoch」是在评测集上挑的，偏乐观；最后一个 epoch（19）也是 92.11，这次没有差别。
+- 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
+- 运行时 `guarded.sh` 被替换过一次（换成修过「自己的进程」判断的版本），这个 run 的 `status.txt` 里的 EXIT 行是手写的，依据是 `train.log` 正常结束。
+
+## 数据
+
+| 数据集 | 来源 | 大小 | 校验 | 缺失 |
+|---|---|---|---|---|
+| Breakfast | Google Drive `1jgSoof1AatiDRpGY091qd4TEKF-BUt6I`（`BreakfastII_15fps_qvga_sync.tar.gz`） | 3,930,212,562 B | sha256 `6d1cf94c…0a420` | 0 / 1712（train 1357，val 355） |
+| MSVD | https://www.cs.utexas.edu/users/ml/clamp/videoDescription/YouTubeClips.tar | 1,856,460,800 B（与 ETag、Content-Length 一致） | sha256 `7a52565d3c0ccd251d2ecb03beac021d00316e96a41932a61ff441393044fb7a`（官方未提供，下载后自算） | 0 / 1970；4 个视频抽出的帧数与标注差 1 帧，标注按实际帧数重写 |
+| MSR-VTT | https://www.robots.ox.ac.uk/~maxbain/frozen-in-time/data/MSRVTT.zip | 6,552,768,292 B | sha256 `d8b3a79aee9891edcf9cf36f24b88dfcba596bac25b353e12460de41840c1894`（自算） | 0 / 10000（zip 里多一个非视频条目 `images`，抽帧失败，无影响）；标注 6 个文件全部保留 |
+| LongVideoBench | HF `longvideobench/LongVideoBench`（官方 huggingface.co，owner 的 token，只在 CloudLab 上用） | 33 个文件，161,565,496,814 B | 每个文件的 sha256 和大小都与 HF API 的 `lfs.oid` / `size` 一致 | 传输中 |
+| HourVideo 标注 | HF `HourVideo/HourVideo`（同上） | 1016 个文件，140,976,898 B | 同上，全部一致 | 视频需要 Ego4D 许可，未下载 |
+| ActivityNet-QA / LVU / YouCook2 | YouTube，yt-dlp 2026.12.12，360p，不用 cookie | 下载中 | — | 下载中。CloudLab 的 IP 在 783 个 ActivityNet 视频后被 YouTube 要求「confirm you're not a bot」，改为 1 个进程、每批 40 个、遇到就停 2 小时（`yt2.sh`）；被拦的视频会重试，不算失效 |
+
+传输路径：CloudLab 下载 → 临时 HTTP（随机路径，只放数据集文件）→ gpu-67 → 局域网 rsync → gpu-94；每一跳之后都对 sha256。gpu-94 直连 CloudLab 只有约 50 KB/s。

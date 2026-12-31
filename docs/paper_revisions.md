@@ -10,6 +10,12 @@
 - **新**：未验证。数据集访问被阻塞（HF gate 未接受），见 `docs/datasets_new.md` §1。拿到数据后，用 `code/gpu-67/run_scripts/longvideobench/test.sh` 在 val（1337 题）上评测，填入 `*_metrics.json` 里的 `agg_metrics`。如果最终拿不到数据，就删掉这一列。
 - 表注替换为："LongVideoBench: accuracy on the official validation split (1,337 questions, without subtitles, `longvideobench_val_v` protocol), 100 uniformly sampled frames; FA-QFormer is evaluated without training on LongVideoBench, which has no training split."
 
+## Table 1：Breakfast 列
+
+- **旧**：Table 1 列出了 Breakfast，但没有对应的数字（`docs/findings.md` 第 5 条）。
+- **新**：FA-QFormer **92.11** top-1（top-5 99.15），MA-LMM 未验证（排队中），Dense 未验证（排队中）。20 epoch，100 帧，memory bank 20，4 × RTX 4090 D，有效 batch 72。来源：`repro/accuracy/results/breakfast_fa_qformer/summary.json`，`docs/accuracy.md`「Breakfast」。
+- 表注加上："Breakfast: top-1 accuracy of the first of 5 beams against the activity name on the 355 validation videos, which the dataset config also uses as the test set; 100 frames, memory bank 20, 20 epochs."
+
 ## Section 4.2：LongVideoBench 的描述
 
 - **旧**：4.2 节说在 LongVideoBench 上做了评测，但没有任何代码或数据定义能支撑这句话。

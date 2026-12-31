@@ -23,9 +23,9 @@ def summarize(run):
     cmd = open(os.path.join(run, 'command.txt')).read().splitlines()
     evals, split, times, mem, iters = [], None, [], 0, 0
     for line in lines:
-        m = re.search(r'Evaluating on split (\w+)', line)
+        m = re.search(r'Evaluating on (?:split (\w+)|(\w+) splits)', line)  # per epoch; the final test on the best
         if m:
-            split = split or m[1]  # every rank logs it; the first metric line after it is rank 0's
+            split = split or m[1] or m[2]  # every rank logs it; the first metric line after it is rank 0's
             continue
         t = TRAIN.search(line)
         if t:

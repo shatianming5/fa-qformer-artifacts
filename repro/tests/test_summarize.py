@@ -17,7 +17,8 @@ INFO:root:Evaluating on split val
 top1: 67.32 top5: 99.15
 INFO:root:Evaluating on split val
 top1: 60.00 top5: 99.00
-INFO:root:Evaluating on split test
+INFO:root:Evaluating on test splits.
+INFO:root:Evaluating on test splits.
 CIDEr: 1.234
 """
 
