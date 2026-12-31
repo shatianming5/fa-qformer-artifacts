@@ -347,6 +347,56 @@ class SparseAttentionTests(TestCase):
                 _sparse_attention(use_triton_kernel=True)
 
 
+class AblationSwitchTests(TestCase):
+    """The Table 6 switches: pathway subsets, fixed gates and random block selection."""
+
+    def _pair(self, **overrides):
+        # the same weights with and without the switches
+        full = _sparse_attention().eval()
+        ablated = _sparse_attention(**overrides).eval()
+        ablated.load_state_dict(full.state_dict())
+        return full, ablated
+
+    def test_fixed_gates_are_the_learned_gates_at_equal_weights(self):
+        x = _tokens(47)
+        for pathways in (my_nsa.PATHWAYS, ("cmp", "win"), ("slc",)):
+            learned, fixed = self._pair(pathways=pathways, fixed_gates=True)
+            learned.pathways = fixed.pathways
+            for mlp in learned.gate_mlps:  # softmax of zeros: equal weights, also after renormalising a subset
+                nn.init.zeros_(mlp[2].weight), nn.init.zeros_(mlp[2].bias)
+            self.assertSame(fixed(x), learned(x))
+
+    def test_a_pathway_subset_is_the_gated_sum_of_its_pathways(self):
+        x = _tokens(47)
+        _, both = self._pair(pathways=("win", "cmp"), fixed_gates=True)
+        self.assertEqual(both.pathways, ("cmp", "win"))
+        outputs = [self._pair(pathways=(p,))[1](x) for p in both.pathways]
+        self.assertSame(both(x), (outputs[0] + outputs[1]) / 2)
+        self.assertDiffer(outputs[0], outputs[1])
+
+    def test_random_selection_ignores_the_scores_and_the_future(self):
+        x = _tokens(47)
+        _, sa = self._pair(random_selection=True)
+        sa.train()
+        sa(x).square().mean().backward()
+        untrained = _untrained(sa)
+        self.assertTrue(untrained and all("block_representation_mlp" in n or "importance_score" in n for n in untrained))
+        for cut in (8, 24, 46):
+            changed = torch.cat((x[:, :cut], 3 * _tokens(47 - cut)), dim=1)
+            self.assertSame(_seeded(sa, changed)[:, :cut], _seeded(sa, x)[:, :cut])
+        sa.eval()
+        self.assertDiffer(_seeded(sa, x), sa(x))  # inference picks change with the seed
+        default = _sparse_attention().eval()
+        self.assertSame(_seeded(default, x), default(x))
+
+    def test_only_the_named_pathways_run(self):
+        with self.assertRaises(AssertionError):
+            _sparse_attention(pathways=("cmp", "dense"))
+        _, sa = self._pair(pathways=("win",))
+        with mock.patch.object(sa, "select_blocks", side_effect=AssertionError("selection ran")):
+            self.assertTrue(sa(_tokens(47)).isfinite().all())
+
+
 @unittest.skipUnless(HAS_TRITON, "triton is not installed")
 class TritonKernelTests(TestCase):
     """The vendored kernel against the PyTorch path, compiled on a GPU, else run by Triton's interpreter on the CPU.
@@ -594,7 +644,7 @@ class MemoryBankTests(TestCase):
 class VideoModelTests(TestCase):
     """The real Blip2VicunaInstruct_MALMM and init_Qformer, with a tiny BERT, ViT and language model."""
 
-    def _model(self, memory_bank_length):
+    def _model(self, memory_bank_length, **kwargs):
         torch.manual_seed(0)
         words = "[PAD] [UNK] [CLS] [SEP] [MASK] what is this a cat dog runs".split()
         tokenizer = transformers.BertTokenizer
@@ -616,6 +666,7 @@ class VideoModelTests(TestCase):
                     llm_model="bert-base-uncased",
                     memory_bank_length=memory_bank_length,
                     use_triton_kernel=False,
+                    **kwargs,
                 )
             os.chdir(REPO_ROOT)
         return model
@@ -686,6 +737,15 @@ class VideoModelTests(TestCase):
             model({**video, "text_input": [question] * 2})
             features.append(model.llm_model.inputs[:, :20])  # the query features of the one frame
         self.assertDiffer(*features)  # one frame, so no memory bank can carry the question
+
+    def test_attention_options_reach_every_layer(self):
+        def settings(model):
+            return {(a.pathways, a.fixed_gates, a.random_selection, a.sliding_window_size)
+                    for a in (layer.attention.self for layer in model.Qformer.bert.encoder.layer)}
+
+        options = {"pathways": "cmp,slc", "fixed_gates": True, "random_selection": True, "sliding_window_size": 16}
+        self.assertEqual(settings(self._model(2, qformer_attn_options=options)), {(("cmp", "slc"), True, True, 16)})
+        self.assertEqual(settings(self._model(2)), {(my_nsa.PATHWAYS, False, False, 32)})
 
     def test_an_image_input_is_refused(self):
         model = self._model(memory_bank_length=2)

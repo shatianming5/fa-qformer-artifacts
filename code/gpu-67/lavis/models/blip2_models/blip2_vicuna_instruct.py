@@ -41,6 +41,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         max_num_frames=120,
         use_triton_kernel=True,
         qformer_attn_type="fa_qformer",
+        qformer_attn_options=None,
     ):
         super().__init__()
         transformers_version = version.parse(transformers.__version__)
@@ -63,6 +64,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         self.Qformer, self.query_tokens = self.init_Qformer(
             num_query_token, self.visual_encoder.num_features, memory_bank_length=memory_bank_length,
             use_triton_kernel=use_triton_kernel, qformer_attn_type=qformer_attn_type,
+            qformer_attn_options=qformer_attn_options,
         )
 
         if not qformer_text_input:
@@ -863,6 +865,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
         max_num_frames = cfg.get("max_num_frames", 120)
         use_triton_kernel = cfg.get("use_triton_kernel", True)
         qformer_attn_type = cfg.get("qformer_attn_type", "fa_qformer")
+        qformer_attn_options = dict(cfg.get("qformer_attn_options", {}))
 
         drop_path_rate = cfg.get("drop_path_rate", 0)
         use_grad_checkpoint = cfg.get("use_grad_checkpoint", False)
@@ -897,6 +900,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
             max_num_frames=max_num_frames,
             use_triton_kernel=use_triton_kernel,
             qformer_attn_type=qformer_attn_type,
+            qformer_attn_options=qformer_attn_options,
         )
 
         # 如果启用了Flash Attention，将参数传递给LLM模型

@@ -511,7 +511,10 @@ class BertAttention(nn.Module):
                 selection_block_size = getattr(config, 'selection_block_size', 16),
                 num_selected_blocks = getattr(config, 'num_selected_blocks', 4),
                 causal = True,
-                use_triton_kernel = getattr(config, 'use_triton_kernel', True)
+                use_triton_kernel = getattr(config, 'use_triton_kernel', True),
+                pathways = tuple(str(getattr(config, 'pathways', 'cmp,slc,win')).split(',')),
+                fixed_gates = getattr(config, 'fixed_gates', False),
+                random_selection = getattr(config, 'random_selection', False)
         )
         self.output = BertSelfOutput(config)
         self.pruned_heads = set()

@@ -48,6 +48,8 @@ def attend(q, k, v, mask, gates = None):
 
 # classes
 
+PATHWAYS = ('cmp', 'slc', 'win') # compressed G, selected L, sliding S
+
 class SparseAttention(Module):
     def __init__(
         self,
@@ -64,9 +66,17 @@ class SparseAttention(Module):
         use_diff_topk = True, # False is for ablation only: ψ and rep(B_j) then get no gradient
         use_triton_kernel = False,
         compress_mlp: Module | None = None,
-        compress_mlp_expand_factor = 1.
+        compress_mlp_expand_factor = 1.,
+        pathways = PATHWAYS, # ablations (Table 6): a subset of PATHWAYS; the gate is renormalised over it
+        fixed_gates = False, # ablation: equal weights over the pathways instead of the gate MLPs
+        random_selection = False # ablation: pick valid blocks at random instead of by score
     ):
         super().__init__()
+
+        assert set(pathways) <= set(PATHWAYS) and len(pathways) > 0, f'pathways must be a subset of {PATHWAYS}'
+        self.pathways = tuple(p for p in PATHWAYS if p in pathways)
+        self.fixed_gates = fixed_gates
+        self.random_selection = random_selection
 
         self.heads = heads
         self.dim_head = dim_head
@@ -232,6 +242,8 @@ class SparseAttention(Module):
             repeat(reps, 'b h w d -> b h n w d', n = q.shape[-2])
         ), dim = -1)
         scores = reduce(self.importance_score_function(pairs), 'b h n (j w) 1 -> b h n j', 'mean', w = windows_per_block)
+        if self.random_selection:
+            scores = torch.rand_like(scores)
 
         # future and all-padding blocks must never be picked, and a query's own block is always attended to anyway
         blocks = arange(num_blocks, device = q.device)
@@ -314,19 +326,22 @@ class SparseAttention(Module):
             cmask = cmask & has_token[:, None, None]
         cmask = F.pad(cmask, (self.num_mem_compress_kv, 0), value = True)
 
+        outs = {}
         mem_ck, mem_cv = repeat(self.compress_mem_kv, 'kv ... -> kv b ...', b = batch)
-        compressed_attn_out = attend(q, cat((mem_ck, ck), dim = -2), cat((mem_cv, cv), dim = -2), cmask)
+        if 'cmp' in self.pathways:
+            outs['cmp'] = attend(q, cat((mem_ck, ck), dim = -2), cat((mem_cv, cv), dim = -2), cmask)
 
         # 2. 论文训练感知重要性块选择路径: the selected blocks plus the query's own block
 
-        indices, picked, gates = self.select_blocks(q, ck, q_pos, horizon, mask)
+        if 'slc' in self.pathways:
+            indices, picked, gates = self.select_blocks(q, ck, q_pos, horizon, mask)
 
         q, k = self.rotate(q, offset), self.rotate(k, past_len)
         k, v = cat((past_k, k), dim = -2), cat((past_v, v), dim = -2)
 
         # the kernel is causal only, and wants at least one selection
-        if self.use_triton_kernel and self.causal and indices.shape[-1] > 0:
-            fine_attn_out = self.native_sparse_attend(
+        if 'slc' in self.pathways and self.use_triton_kernel and self.causal and indices.shape[-1] > 0:
+            outs['slc'] = self.native_sparse_attend(
                 q, k, v,
                 self.selection_block_size,
                 indices.masked_fill(~picked, 0),
@@ -334,7 +349,7 @@ class SparseAttention(Module):
                 gates,
                 mask
             )
-        else:
+        elif 'slc' in self.pathways:
             # shortcut: dense similarity to all tokens, gather only the picked blocks once sequences pass about 5000 tokens
             position = arange(total_len, device = device)
             block = position // self.selection_block_size
@@ -347,24 +362,31 @@ class SparseAttention(Module):
             if exists(gates):
                 gates = gates.new_ones(per_block).scatter(-1, indices, gates)[..., block]
 
-            fine_attn_out = attend(q, k, v, fmask, gates)
+            outs['slc'] = attend(q, k, v, fmask, gates)
 
         # 3. 滑动窗口路径: LocalAttention wants as many queries as keys, so blank queries stand in for the earlier tokens
 
         lead = min(offset, self.sliding_window_size)
-        sliding_window_attn_out = self.sliding_window(
-            F.pad(q, (0, 0, lead, 0)),
-            k[:, :, offset - lead:],
-            v[:, :, offset - lead:],
-            mask = mask[:, offset - lead:] if exists(mask) else None
-        )[:, :, lead:]
+        if 'win' in self.pathways:
+            outs['win'] = self.sliding_window(
+                F.pad(q, (0, 0, lead, 0)),
+                k[:, :, offset - lead:],
+                v[:, :, offset - lead:],
+                mask = mask[:, offset - lead:] if exists(mask) else None
+            )[:, :, lead:]
 
         # 论文门控融合机制：通过可学习的门控机制 $g_{t}^{c}$ 动态权衡三个路径的信息
         # 实现公式：$o_{t}^{*} = \Sigma_{c \in \{cmp, slc, win\}} g_{t}^{c} \text{Attn}(q_{t}, \tilde{K}_{t}^{c}, \tilde{V}_{t}^{c})$
 
-        gate_weights = stack([mlp(q[:, h]) for h, mlp in enumerate(self.gate_mlps)], dim = 1)
-        three_pathway_outputs = stack((compressed_attn_out, fine_attn_out, sliding_window_attn_out))
-        out = einsum(gate_weights, three_pathway_outputs, 'b h n s, s b h n d -> b h n d')
+        if self.fixed_gates:
+            gate_weights = q.new_full((*q.shape[:-1], len(self.pathways)), 1. / len(self.pathways))
+        else:
+            gate_weights = stack([mlp(q[:, h]) for h, mlp in enumerate(self.gate_mlps)], dim = 1)
+            if len(self.pathways) < len(PATHWAYS):
+                gate_weights = gate_weights[..., [PATHWAYS.index(p) for p in self.pathways]]
+                gate_weights = gate_weights / gate_weights.sum(dim = -1, keepdim = True)
+        pathway_outputs = stack([outs[p] for p in self.pathways])
+        out = einsum(gate_weights, pathway_outputs, 'b h n s, s b h n d -> b h n d')
 
         # merge heads and combine them
 

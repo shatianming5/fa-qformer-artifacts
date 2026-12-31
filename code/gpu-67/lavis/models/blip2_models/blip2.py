@@ -98,7 +98,7 @@ class Blip2Base(BaseModel):
 
     @classmethod
     def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2, memory_bank_length=0, use_triton_kernel=True,
-                     qformer_attn_type="fa_qformer"):
+                     qformer_attn_type="fa_qformer", qformer_attn_options=None):
         encoder_config = BertConfig.from_pretrained("bert-base-uncased")
         encoder_config.encoder_width = vision_width
         # insert cross-attention layer every other block
@@ -108,6 +108,9 @@ class Blip2Base(BaseModel):
         encoder_config.memory_bank_length = memory_bank_length
         encoder_config.use_triton_kernel = use_triton_kernel
         encoder_config.qformer_attn_type = qformer_attn_type
+        # SparseAttention sizes and ablation switches (Qformer.BertAttention); none set keeps the defaults
+        for key, value in (qformer_attn_options or {}).items():
+            setattr(encoder_config, key, value)
         Qformer = BertLMHeadModel.from_pretrained(
             "bert-base-uncased", config=encoder_config
         )
