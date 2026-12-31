@@ -5,8 +5,9 @@
 #   TASK: msvd_qa | msvd_cap | msrvtt_qa | msrvtt_cap | activitynet_qa | youcook2_cap | lvu_<genre|director|...>
 #         (Breakfast: repro/baselines/train_breakfast.sh)
 #   METHOD: fa_qformer | dense | performer | ... (docs/baselines.md), or upstream with CODE=<boheumd/MA-LMM clone>
-#   FRAMES: one folder of frame%06d.jpg per video (code/gpu-67/data/extract_frames.py); annotations come from
-#           $CODE/data (cache_root), so an upstream clone needs code/gpu-67/data there.
+#   FRAMES: one folder of frame%06d.jpg per video (repro/accuracy/extract.sh); ANN: annotations for them
+#           (prepare_annotations.py). The caption ground truth and the QA answer list come from $CODE/data
+#           (cache_root), so an upstream clone needs code/gpu-67/data there.
 #   Effective batch = GPUs x BS x ACCUM; WARMUP (iterations, epoch 0 only) defaults to 9000 / (GPUs x BS), the
 #   videos the 1000 steps of the 9 x batch-1 recipes warm up over. EXTRA: more --options; OUT: output folder.
 set -eo pipefail
@@ -16,23 +17,26 @@ CODE=$(realpath ${CODE:-$(dirname $0)/../../code/gpu-67})
 GPUS=${GPUS:-0}
 NPROC=$(tr ',' '\n' <<<"$GPUS" | wc -l)
 BS=${BS:-1}
-# cfg  builder  frames  memory-bank  lr  epochs   (run_scripts/<task>/train*.sh)
+# cfg  builder  frames  memory-bank  lr  epochs  annotation-prefix   (run_scripts/<task>/train*.sh)
 # The recipes list test in valid_splits, so the best epoch could be picked on test; here val picks it and test is
 # scored once, on that checkpoint.
 case $TASK in
-  msvd_qa)        R=(qa_msvd msvd_qa 20 10 1e-4 5);;
-  msrvtt_qa)      R=(qa_msrvtt msrvtt_qa 20 10 1e-4 5);;
-  activitynet_qa) R=(qa_activitynet activitynet_qa 20 10 1e-4 5);;
-  msvd_cap)       R=(cap_msvd msvd_caption 80 40 1e-5 10);;
-  msrvtt_cap)     R=(cap_msrvtt msrvtt_caption 80 40 1e-5 10);;
-  youcook2_cap)   R=(cap_youcook2 youcook2_caption 80 40 1e-4 10);;
-  lvu_*)          R=(cls_lvu lvu_cls 100 20 1e-4 50); EXTRA="datasets.lvu_cls.task ${TASK#lvu_} $EXTRA";;
+  msvd_qa)        R=(qa_msvd msvd_qa 20 10 1e-4 5 qa_);;
+  msrvtt_qa)      R=(qa_msrvtt msrvtt_qa 20 10 1e-4 5 qa_);;
+  activitynet_qa) R=(qa_activitynet activitynet_qa 20 10 1e-4 5 qa_);;
+  msvd_cap)       R=(cap_msvd msvd_caption 80 40 1e-5 10 cap_);;
+  msrvtt_cap)     R=(cap_msrvtt msrvtt_caption 80 40 1e-5 10 cap_);;
+  youcook2_cap)   R=(cap_youcook2 youcook2_caption 80 40 1e-4 10 cap_);;
+  lvu_*)          R=(cls_lvu lvu_cls 100 20 1e-4 50 ""); EXTRA="datasets.lvu_cls.task ${TASK#lvu_} $EXTRA";;
   *) echo "unknown TASK $TASK"; exit 1;;
 esac
 mkdir -p $OUT
+# ANN: annotations rebuilt for the frames on disk (prepare_annotations.py); default: the originals in $CODE/data
+[ -n "$ANN" ] && for s in train val test; do EXTRA="datasets.${R[1]}.build_info.annotations.$s.storage $ANN/${R[6]}$s.json $EXTRA"; done
 export PYTHONNOUSERSITE=1 CUDA_VISIBLE_DEVICES=$GPUS TORCH_HOME=$S/weights/torch HF_HOME=$S/weights/hf
 export HF_HUB_OFFLINE=1  # bert-base-uncased comes from the $HF_HOME cache; no network, no token
 export PYTHONPATH=${PDEPS:-}  # performer-pytorch for METHOD=performer
+export PATH=$S/jre/bin:$PATH  # java for the caption metrics (pycocoevalcap: tokenizer, METEOR, SPICE)
 cd $CODE
 { echo "repo sha: ${REPO_SHA:-$(git rev-parse HEAD)}"; echo "host: $(hostname) gpus: $GPUS"; nvidia-smi --query-gpu=name,driver_version --format=csv,noheader -i $GPUS; } | tee $OUT/command.txt
 ATTN=(model.use_triton_kernel True model.qformer_attn_type $METHOD)
