@@ -23,6 +23,9 @@
 | `repro/` | CPU 单元测试（含 Triton kernel 与 PyTorch 路径的对照）、Triton 基准、冒烟训练和选块小任务的脚本，以及依赖列表 |
 | `docs/environment.md` | 远端 conda 环境、依赖与缺失项 |
 | `docs/provenance.md` | 远端路径、git 信息、快照方法及哈希 |
+| `docs/baselines.md` | Q-Former 注意力基线（`qformer_attn_type`）的来源、改动和测试 |
+| `docs/baseline_sources.md` | 论文中各基线数字的出处（自跑、引用或未知） |
+| `docs/efficiency.md` | 1k / 10k / 32k 帧的效率实测、加速比、Video-LLaMA 和基线精度的说明 |
 
 ## 修复状态
 

@@ -55,7 +55,8 @@
 本节只讲显存和 OOM，上一节讲精度，两节互不替代。
 
 - **旧**：Performer 135.8 GB、Longformer 142.3 GB 等显存值，设置写的是 80 GB 的卡（checklist 2.2）。超过 80 GB 却仍然报了精度，前后矛盾，也没有脚本或硬件记录。
-- **新**：在 RTX 4090 D 48 GB 上测（`docs/efficiency.md`「10,000 帧和 32,000 帧」一节）。FA-QFormer 在 10k 帧时峰值 21,782 MiB，32k 帧时峰值 34,417 MiB，都没有 OOM。其余方法正在测，在那之前为未验证。
+- **新**：在 RTX 4090 D 48 GB 上测（`docs/efficiency.md`「10,000 帧和 32,000 帧」一节）。7 个方法在 10k 帧和 32k 帧时都**没有 OOM**。峰值显存在 10k 帧时为 21.1–21.3 GiB，32k 帧时为 33.4–33.6 GiB（`torch.cuda.max_memory_allocated`，已包含 5.6 / 17.9 GiB 的输入视频），各方法相差不到 0.2 GiB。Performer 32k 帧时 34,332 MiB，Longformer 34,412 MiB。
+- 表注替换为："Peak GPU memory (torch.cuda.max_memory_allocated, input video included) of one video at 10,000 and 32,000 frames on one RTX 4090 D 48 GB; no method runs out of memory, since the Q-Former attention spans at most the 20-frame memory bank."
 - 论文的 80 GB 设置无法复现：我们能用到的 GPU 里没有 80 GB 的卡（A100-SXM 64 GB、RTX 4090 D 48 GB、RTX A6000 48 GB）。正文要写明 GPU 型号和显存大小。
 
 ## Table 9：超参数
@@ -84,7 +85,7 @@
 ## 摘要和 Table 4 的加速比（checklist 2.3）
 
 - **旧**：摘要 5.7×，Table 4 7.7×。找不到脚本，也看不出测的是完整模型还是只有 Q-Former。
-- **新**：这两个数**没有复现**。实测相对 Dense 的倍数（Dense 时间 ÷ FA-QFormer 时间，RTX 4090 D）：1,000 帧时全模型 0.45×、Q-Former 0.30×、自注意力 0.15×；10k / 32k 帧为未验证（运行中）。 小于 1× 表示比 Dense 慢。来源：`docs/efficiency.md`「加速比」一节。
+- **新**：这两个数**没有复现**。实测 FA-QFormer 相对 Dense 的倍数（Dense 时间 ÷ FA-QFormer 时间，RTX 4090 D）：1,000 帧时全模型 0.45×、Q-Former 0.30×、自注意力 0.15×；10k 帧时为 0.50× / 0.34× / 0.18×；32k 帧时为 0.45× / 0.30× / 0.16×。小于 1× 表示比 Dense 慢。来源：`docs/efficiency.md`「加速比」一节。
 - 摘要和正文里的 5.7×、7.7× 要删掉，或者换成上面的实测值并写明测量范围。
 
 ## 精度表中的自跑基线（checklist 5.2）
