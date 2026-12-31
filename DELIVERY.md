@@ -65,15 +65,15 @@
 
 ## 6. 门控统计和图（Table 8、Figure 2、3、5）
 
-对照论文原文后的结论：这几项论文里只有成品，没有数据，也没有画图脚本。其中 Figure 3 和 Figure 5 可以用真实模型重画，其余几项只能换成新的实验，或者删掉。
+对照论文原文后的结论：这几项论文里只有成品，没有数据，也没有画图脚本。owner 已同意重做 Table 8：按事先登记的公开规则给 LVU val 视频分类，再用真实 checkpoint 统计门控权重；Figure 2(a)、3、5 也用真实运行重画。脚本和运行命令见 [docs/analysis.md](docs/analysis.md)，**数字都要等 GPU 上的 checkpoint，在那之前一律是「未验证」**。
 
 | 条目 | 论文里是什么 | 状态 | 说明 |
 |---|---|---|---|
-| 6.1 Table 8 | 五类视频（Action-heavy、Dialog-heavy、Scene-transition、Static-scene、Mixed-content）在三条路径上的平均门控权重，再加一行平均。每行加起来是 100%，平均行也算得对 | ❌ | 论文没写五类视频从哪个数据集来、怎么分类。LVU 和 Breakfast 都没有这种标签。统计脚本可以补写：读出每个视频的 `gate_weights`（`my_nsa.py:378-389`）按路径取平均，但分类标准只有作者知道。建议请作者提供分类方法，否则删掉 Table 8 和第 540 行的分析 |
-| 6.2 Figure 2(a) | `figure_a.png`：基线模型在 1、10、30、50、70、100 分钟长的视频上的平均准确率，从约 93% 降到约 51%。没写数据集和模型 | ⚠ | 只有 PNG，没有数据，也不知道用的是哪个数据集。可以换成 LongVideoBench 按时长分组（15 s、60 s、600 s、3600 s）的准确率重画，要等那边的评测跑完 |
+| 6.1 Table 8 | 五类视频（Action-heavy、Dialog-heavy、Scene-transition、Static-scene、Mixed-content）在三条路径上的平均门控权重，再加一行平均。每行加起来是 100%，平均行也算得对 | ✅ 脚本 / ⏳ 结果 | 论文没写五类视频从哪个数据集来、怎么分类，改为重做。分类：[repro/analysis/classify_videos.py](repro/analysis/classify_videos.py)，按运动量、镜头切换率和语音占比分类，规则事先登记在 [classification_rules.json](repro/analysis/classification_rules.json)（阈值为 LVU val 上的 P75/P25）。门控统计：[repro/analysis/gate_stats.py](repro/analysis/gate_stats.py)，在每层 `gate_mlps` 上挂 hook，读出 `gate_weights`（`my_nsa.py:384`），按视频、路径取平均，输出 Table 8 格式的表。CPU 测试 `repro/tests/test_analysis.py` 通过。⏳ LVU 视频还在下载（CloudLab `yt2.sh`，排在 ActivityNet 之后），LVU 的 FA-QFormer checkpoint 排在精度队列第 4 位。⚠ 论文的规律不一定能复现；复现不出来时，第 540 行对 Table 8 的解读要按实测重写。⚠ Local 和 Salient 两列对应哪条路径要对照论文再核对一次（`docs/analysis.md` 第 2 节） |
+| 6.2 Figure 2(a) | `figure_a.png`：基线模型在 1、10、30、50、70、100 分钟长的视频上的平均准确率，从约 93% 降到约 51%。没写数据集和模型 | ✅ 脚本 / ⏳ 结果 | 只有 PNG，没有数据，也不知道用的是哪个数据集。换成 LongVideoBench 按时长分组（15 s、60 s、600 s、3600 s）的准确率：[repro/analysis/fig_duration_accuracy.py](repro/analysis/fig_duration_accuracy.py) 读取评测的 `*_metrics.json`。分组准确率已由选择题评分器 `mcq_metrics` 算出，评分器不用改。要等 LongVideoBench 评测跑完 |
 | 6.2 Figure 2(b) | `figure_c.png`：标准注意力和优化后注意力的归一化柱状图。准确率 80→88，显存 100→12.5，计算时间 100→60 | ⚠ | 都是整数，像是示意图；而且和论文自己的 Table 4 也对不上，Table 4 里的延迟比是 13%。按实测重画会得到相反的结论：FA-QFormer 的显存和 Dense 差不多，时间是 Dense 的约 2.2 倍（`docs/efficiency.md`）。建议删掉，或者用实测值重画 |
-| 6.2 Figure 3 | `att_map_visualization.pdf`：三张 32 个 query × 256、256、512 个 key 的注意力热图，看起来是 Q-Former 的 32 个查询 | ⏳ 可重画 | 这个 PDF 是用 WPS 演示从截图拼出来的（PDF 元数据显示 2025-11-13 创建），没有原始数据。可以写脚本：在 Dense 基线的 Q-Former 自注意力上取出真实视频的注意力概率，存成 .npy 再画图。要等精度复现训出 checkpoint |
-| 6.2 Figure 5 | `average sliding.pdf`：滑动窗口注意力的平均热图，3 个头，45×45 | ⚠ 可重画 | 同样是 WPS 拼的截图（2025-11-12 创建）。图的上三角有亮点，但代码里的窗口是因果的，上三角应该全是 0，所以这张图不是这份代码画出来的。可以用 FA-QFormer 的滑动窗口路径重画 |
+| 6.2 Figure 3 | `att_map_visualization.pdf`：三张 32 个 query × 256、256、512 个 key 的注意力热图，看起来是 Q-Former 的 32 个查询 | ✅ 脚本 / ⏳ 结果 | 这个 PDF 是用 WPS 演示从截图拼出来的（PDF 元数据显示 2025-11-13 创建），没有原始数据。[repro/analysis/attn_maps.py](repro/analysis/attn_maps.py) `fig3`：从 Dense 基线的 Q-Former 自注意力取出真实视频的注意力概率（32 个 query × memory bank 加当前帧的 key），存 .npz 再画图。要等 LVU 的 Dense checkpoint |
+| 6.2 Figure 5 | `average sliding.pdf`：滑动窗口注意力的平均热图，3 个头，45×45 | ✅ 脚本 / ⏳ 结果 | 同样是 WPS 拼的截图（2025-11-12 创建）。图的上三角有亮点，但代码里的窗口是因果的，上三角应该全是 0，所以这张图不是这份代码画出来的。[repro/analysis/attn_maps.py](repro/analysis/attn_maps.py) `fig5`：用 FA-QFormer 滑动窗口路径的 q、k 重算因果窗口内的 softmax，按层、按头存 .npy 再画图。测试验证了重算结果与 `LocalAttention` 的输出一致。要等 LVU 的 FA-QFormer checkpoint |
 
 ## 7. Table 1 其余数据集
 
@@ -86,7 +86,7 @@
 
 ## 需要作者或 owner 提供
 
-1. Table 8 的五类视频分类方法，或者书面同意删掉 Table 8。
+1. ~~Table 8 的五类视频分类方法，或者书面同意删掉 Table 8。~~ owner 已同意按公开规则重做（[docs/analysis.md](docs/analysis.md)）。
 2. Figure 2(a) 用的是哪个数据集和模型；Figure 2(b) 是删掉还是按实测重画。
 3. 书面确认从 Table 1 删掉 EPIC-Kitchens-100。
 4. Ego4D 许可：填表并完成 HelloSign 签字。HourVideo 的视频要等这一步。

@@ -21,3 +21,7 @@ packaging==24.2
 # also need triton; without it they are skipped. The kernel itself is vendored
 # from native-sparse-attention-pytorch==0.2.2, which is not needed.
 # triton==3.1.0
+# repro/analysis (docs/analysis.md): video classification and figures, tested 2026-12-31 on CloudLab
+av==14.0.1
+webrtcvad-wheels==2.0.14
+matplotlib==3.9.2

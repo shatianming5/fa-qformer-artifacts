@@ -77,6 +77,15 @@
 - 表注替换为："Peak GPU memory (torch.cuda.max_memory_allocated, input video included) of one video at 10,000 and 32,000 frames on one RTX 4090 D 48 GB; no method runs out of memory, since the Q-Former attention spans at most the 20-frame memory bank."
 - 论文的 80 GB 设置无法复现：我们能用到的 GPU 里没有 80 GB 的卡（A100-SXM 64 GB、RTX 4090 D 48 GB、RTX A6000 48 GB）。正文要写明 GPU 型号和显存大小。
 
+## Table 8：各类视频的门控权重
+
+- **旧**：五类视频（Action-heavy、Dialog-heavy、Scene-transition、Static-scene、Mixed-content）在 Global / Local / Salient 三条路径上的平均门控权重（%）：25.3/45.2/29.5、18.7/35.8/45.5、42.1/28.3/29.6、38.9/41.2/19.9、32.5/36.8/30.7，平均 31.5/37.5/31.0。论文没写视频从哪个数据集来、怎么分类，也没有数据。
+- **新**：未验证，等 GPU 上的运行。owner 同意重做：按事先登记的规则（`repro/analysis/classification_rules.json`：运动量、镜头切换率、语音占比，阈值取 LVU val 上的分位数）给 LVU val 视频分类，再用 LVU 上训练的 FA-QFormer checkpoint 统计每个视频的门控权重（`repro/analysis/gate_stats.py`）。方法和命令见 `docs/analysis.md`。
+- 表注改为："Mean gate weight (%) of each pathway on LVU val, averaged over the 32 queries, all frames, layers and heads of each video, then over the videos of each type. Video types are assigned by fixed rules on frame-difference motion, shot-cut rate and voice activity (thresholds: quartiles over LVU val); Mixed-content means no rule or more than one rule applies. Average: mean of the five rows."
+- 分类规则要写进正文或附录（与 json 一致）。
+- **风险**：论文的规律（对话类偏 Salient、转场类偏 Global 等）不一定能复现。复现不出来时，第 540 行对 Table 8 的解读要按实测重写，不能为了贴近论文去调分类规则。
+- Local 和 Salient 两列对应哪条路径要按论文第 3 节的定义核对一次：代码里 `my_nsa.py:51` 的注释是 "compressed G, selected L, sliding S"，脚本目前按 Global = 压缩、Salient = 选块、Local = 滑动窗口来对应。
+
 ## Table 9：超参数
 
 代码里实际生效的值是 Q-Former 自注意力层 `SparseAttention` 的默认值。没有任何 yaml 或运行脚本覆盖这些值（`model.qformer_attn_type` 默认就是 `fa_qformer`，即这条路径）：在 `code/gpu-67` 下 grep，除了 Qformer.py 没有其他地方设置它们。
@@ -136,4 +145,4 @@
 | 349、350、353 | LVU 表的平均分：MA-LMM 63.0，LongVU 62.1，FASMM 66.1 | 用表里 7 项算平均：MA-LMM 63.4，LongVU 61.9，FASMM 66.5。MA-LMM 的 Relation 如果按 58.2 算，平均正好是 63.0（还要对照 MA-LMM 原论文再核对一次） | 重新抄写并计算 |
 | 353 | FASMM 的年份写的是 2026 | — | 改成投稿年份 |
 | 617 | "+3.1% on LVU ... vs. SeerAttention" | 66.1 − 61.5 = 4.6；3.1 是相对 MA-LMM（63.0）的差 | 改正 |
-| 204–205（Figure 5） | 滑动窗口注意力的平均热图 | 图的上三角（query 看后面的 key）有亮点。代码里的窗口是因果的（`my_nsa.py:102-108`，`Qformer.py` 里 `causal = True`），上三角应该全是 0。所以这张图不是这份代码的滑动窗口画出来的 | 用真实模型重画，或者删掉 |
+| 204–205（Figure 5） | 滑动窗口注意力的平均热图 | 图的上三角（query 看后面的 key）有亮点。代码里的窗口是因果的（`my_nsa.py:102-108`，`Qformer.py` 里 `causal = True`），上三角应该全是 0。所以这张图不是这份代码的滑动窗口画出来的 | 用真实模型重画（`repro/analysis/attn_maps.py fig5`，见 `docs/analysis.md`），或者删掉 |

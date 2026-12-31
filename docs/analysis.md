@@ -1,0 +1,119 @@
+# 门控统计与注意力图（Table 8、Figure 2(a)、3、5）
+
+论文里这几项只有成品，没有数据和脚本（`DELIVERY.md` 第 6 节）。owner 同意**重做** Table 8：用事先登记、公开的规则给视频分类，再用真实 checkpoint 的门控权重统计。Figure 2(a)、3、5 也用真实运行重画。脚本在 `repro/analysis/`，测试在 `repro/tests/test_analysis.py`。
+
+**这里还没有任何数字。** 下表的「结果」一栏要等 GPU 上的 checkpoint 和 LVU 视频；在那之前，论文里的 Table 8、Figure 2(a)、3、5 一律视为「未验证」。
+
+| 条目 | 脚本 | 输入 | 结果 | 状态 |
+|---|---|---|---|---|
+| 视频分类 | `classify_videos.py` + `classification_rules.json` | LVU val 视频（带音轨） | `repro/analysis/results/video_categories.csv`、`category_counts.json`、`classification_thresholds.json` | ⏳ LVU 视频还在下载队列里（CloudLab `yt2.sh`，排在 ActivityNet 之后） |
+| Table 8 | `gate_stats.py collect` → `gate_stats.py table` | LVU 上训练好的 FA-QFormer checkpoint + 上面的分类 | `gates.csv`、`gates_layer_head.npz`、`table8.md`、`table8.tex` | ⏳ 等 checkpoint（精度复现队列第 4 位） |
+| Figure 3 | `attn_maps.py fig3` | LVU 上训练好的 Dense checkpoint | `fig3_<video>.npz`、`.png` | ⏳ 等 checkpoint |
+| Figure 5 | `attn_maps.py fig5` | LVU 上训练好的 FA-QFormer checkpoint | `fig5_<video>.npy`、`.png` | ⏳ 等 checkpoint |
+| Figure 2(a) | `fig_duration_accuracy.py` | LongVideoBench 评测的 `*_metrics.json` | `fig2a_duration_accuracy.csv`、`.png` | ⏳ 等 LongVideoBench 评测 |
+
+## 1. 视频分类（预先登记的规则）
+
+规则写在 `repro/analysis/classification_rules.json`（version 1），与脚本在同一个提交里登记。登记时还没有任何 checkpoint 的门控统计，可以用 `git log -- repro/analysis/classification_rules.json` 核对。以后只能升版本号改规则，旧版本的结果要保留。
+
+每个视频测三个量，都用低分辨率、低帧率：
+
+| 量 | 怎么测 |
+|---|---|
+| motion | 每秒取 2 帧，缩到 128×72 的灰度图，相邻两帧逐像素差的绝对值取平均（灰度范围 0–1）。判为镜头切换的那一对不算 |
+| cut_rate | 相邻两帧的 HSV 直方图（H 16 × S 4 × V 4 格，归一化），0.5 × L1 距离大于 0.5 就算一次切换。按视频时长换算成每分钟次数 |
+| speech_ratio | 音轨转成 16 kHz 单声道，每 30 ms 一帧，用 webrtcvad（mode 3）判断，取判为语音的帧所占比例。没有音轨时留空，`audio = 0` |
+
+阈值取 LVU val 这批视频的分位数（P75 / P25），由脚本算出后写进 `classification_thresholds.json`，与分类结果一起提交：
+
+| 类别 | 条件 |
+|---|---|
+| Action-heavy | motion ≥ P75(motion) |
+| Scene-transition | cut_rate ≥ P75(cut_rate) |
+| Dialog-heavy | speech_ratio ≥ P75(speech_ratio)，分位数只在有音轨的视频里算；没有音轨就不可能是这一类 |
+| Static-scene | motion ≤ P25(motion) 且 cut_rate ≤ P25(cut_rate) |
+| Mixed-content | 上面的条件一条都不满足，或者满足了不止一条（论文的说法：没有哪一类占主导） |
+
+理由和已知局限见 json 里的 `rationale`。主要有三点：webrtcvad 对音乐也会报语音，所以 Dialog-heavy 实际上是「人声类声音多」；2 fps 会漏掉不到 0.5 s 的镜头；多条条件同时满足时不排先后，一律算 Mixed，不偏向任何一类。
+
+试跑（不是 LVU）：CloudLab 上已下载的 40 个 ActivityNet 视频全部能读，8 个进程 15 s 跑完，40 个都有音轨。`yt2.sh` 的 `bv*[height<=360]` 会选 YouTube 的 360p 音视频合流格式，所以同一队列下载的 LVU 视频应该也有音轨。没有音轨的视频，可以单独下载音频（`yt-dlp -f ba`），用 `--audio-dir` 传给脚本。
+
+在 CloudLab 上运行（LVU 下载完之后）：
+
+```bash
+cd /data/gaoy31/faq_analysis/repo && git pull --rebase
+export PYTHONPATH=/data/gaoy31/faq_repro_test/deps:/data/gaoy31/faq_analysis/deps PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1
+python3 repro/analysis/classify_videos.py --videos /data/gaoy31/faq_acc/lvu/videos \
+  --ids code/gpu-67/data/lvu/annotation/val.json --out repro/analysis/results --workers 16
+# 提交 video_categories.csv、category_counts.json、classification_thresholds.json、missing_videos.txt
+```
+
+LVU val 共 1400 个视频（`val.json` 的键，即 7 个子任务 val 的并集）。下载不到的视频列在 `missing_videos.txt` 里，不参与分位数计算。
+
+## 2. Table 8：门控权重
+
+`gate_stats.py collect` 就是 `evaluate.py` 的评测流程，只是在每层 `SparseAttention.gate_mlps[h]` 上挂了 forward hook（`repro/analysis/hooks.py`），不改 `code/`。每个视频的门控权重先在所有 clip、所有帧、32 个 query 上取平均，再在层和头上取平均（每层、每个头的值另存在 `gates_layer_head.npz`）。只统计 query 行，不算排在前面的指令文本 token。消融模型（`pathways` 不全或 `fixed_gates`）会被拒绝。
+
+列的对应关系：`my_nsa.PATHWAYS = ('cmp', 'slc', 'win')` → Global、Salient、Local（`hooks.PATHWAY_NAMES`）。**要核对**：`my_nsa.py:51` 的注释写的是 "compressed G, selected L, sliding S"。如果论文的 Local 指的是选块路径、Salient 指的是滑动窗口，Local 和 Salient 两列要对调。对调只需改 `PATHWAY_NAMES` 再跑一次 `table`，`gates_layer_head.npz` 按 PATHWAYS 顺序存，不用重跑 GPU。
+
+`table` 按类别对每个视频的均值再取平均（表里写 mean ± std 和 n）。平均行和论文一样，是 5 个类别行的平均（论文：31.5 = 25.3、18.7、42.1、38.9、32.5 的平均）。
+
+对照用的论文 Table 8（Global / Local / Salient，%）：Action-heavy 25.3/45.2/29.5，Dialog-heavy 18.7/35.8/45.5，Scene-transition 42.1/28.3/29.6，Static-scene 38.9/41.2/19.9，Mixed-content 32.5/36.8/30.7，平均 31.5/37.5/31.0。
+
+**风险**：论文的规律（对话类偏 Salient、转场类偏 Global 等）不一定能复现。如果复现不出来，就报实测表，论文里解读 Table 8 的那段（第 540 行）要按实测重写，或者删掉。不能为了贴近论文去改分类规则。
+
+## 3. Figure 3 和 Figure 5
+
+- **Figure 3**（Dense 基线）：`DenseAttention` 继承自 `BertSelfAttention`，它的 `dropout` 只作用在注意力概率上，所以在它的输入上挂 hook，取到的就是 softmax 之后的概率。保存 32 个 query 对全部 key（memory bank 加当前帧）的概率，按头取平均，每层都存，帧由 `--frames` 指定（默认第 1、10、50、100 帧）。PNG 画 `--layer` 那一层（默认最后一层）。
+- **Figure 5**（FA-QFormer 滑动窗口路径）：用 `LocalAttention` 的输入 q、k 重算 softmax(q kᵀ/√d)，只在因果窗口 0 ≤ i − j ≤ W 内（W = 32）。测试验证了重算的概率乘以 v 等于 `LocalAttention` 的输出。按层、按头保存当前帧 token 对「前 W 个 token 加本帧」的概率，在第 2 帧及以后取平均（第 1 帧前面没有 token）。因果窗口意味着对本帧之后的 token 概率全为 0，论文原图上三角有亮点，与此矛盾（`docs/paper_revisions.md`）。
+
+两个都只评测给定视频的 clip 0，batch size 为 1。
+
+## 4. Figure 2(a)：按时长分组的准确率
+
+LongVideoBench 的选择题评分已经按 `duration_group` 分组（`mcq_video_datasets.py` 里的 `mcq_metrics` 写出 `acc/duration_group/{15,60,600,3600}`），评分器不用改。`fig_duration_accuracy.py` 读每个方法评测输出的 `*_metrics.json`，画准确率随时长分组的折线。四组的时长范围是 8–15 s、15–60 s、3–10 min、15–60 min。
+
+## 5. GPU 上的命令（精度复现那边跑；这里不启动 GPU 任务）
+
+在 gpu-94 上，用和 `repro/accuracy/train.sh` 相同的环境。`RUN` 是 LVU 训练的输出目录。训练时的 `--options` 从 `$RUN/command.txt` 原样取出，后面追加的选项会覆盖前面的同名选项。
+
+```bash
+S=/mnt/HDD3_2TB/zechuan/faq_acc; REPO=<本仓库在 gpu-94 上的副本，提交不早于加入 repro/analysis 的那个>   # $S/repo 是 be9fb32 的副本，没有这些脚本
+export PYTHONNOUSERSITE=1 TORCH_HOME=$S/weights/torch HF_HOME=$S/weights/hf HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=<空闲卡>
+opts() { set -f; OPTS=($(sed -n 's/.* --options //p' $1/command.txt)); set +f; }   # 训练时的 --options
+ckpt() { find $1 -name checkpoint_best.pth | head -1; }   # LAVIS: $RUN/<数据集>/<模型>/train/<配置>/
+
+# Table 8：FA-QFormer 的 LVU checkpoint（例如 RUN=$S/runs/lvu_genre_fa_qformer）
+RUN=<FA-QFormer LVU 运行目录>; opts $RUN; G=$S/analysis/gates_$(basename $RUN)
+$S/env/py310/bin/python -m torch.distributed.run --nproc_per_node=1 --master_port=34691 \
+  $REPO/repro/analysis/gate_stats.py collect --out $G --cfg-path lavis/projects/malmm/cls_lvu.yaml --options "${OPTS[@]}" \
+  model.load_finetuned True model.finetuned $(ckpt $RUN) run.evaluate True run.valid_splits "['val']" run.output_dir $G
+$S/env/py310/bin/python $REPO/repro/analysis/gate_stats.py table --gates $G/gates.csv \
+  --categories $REPO/repro/analysis/results/video_categories.csv --out $G
+# 核对：$G 下 LAVIS 打出的 val 指标应等于该运行的最好 val 指标，否则 checkpoint 没加载对
+
+# Figure 5：同一个 FA-QFormer checkpoint；Figure 3：Dense 的 LVU checkpoint（RUN=<Dense LVU 运行目录>）
+V=<3 个 LVU val 视频 id，逗号分隔，从 video_categories.csv 里挑，例如 Action、Dialog、Static 各一个>
+$S/env/py310/bin/python -m torch.distributed.run --nproc_per_node=1 --master_port=34692 \
+  $REPO/repro/analysis/attn_maps.py fig5 --out $S/analysis/fig5 --videos $V --cfg-path lavis/projects/malmm/cls_lvu.yaml \
+  --options "${OPTS[@]}" model.load_finetuned True model.finetuned $(ckpt $RUN) run.evaluate True \
+  run.valid_splits "['val']" run.batch_size_eval 1 run.output_dir $S/analysis/fig5 --no-png
+#   fig3：把 fig5 换成 fig3、RUN 换成 Dense 的运行目录（它的 command.txt 里是 qformer_attn_type dense）、--out 换成 .../fig3
+#   PNG：GPU 环境没有 matplotlib，把 $S/analysis/fig5、fig3 拷到 CloudLab 后运行
+#   python3 repro/analysis/attn_maps.py fig5 --out <拷过来的目录> --plot-from（fig3 同理）
+
+# Figure 2(a)：LongVideoBench 评测（run_scripts/longvideobench/test.sh）跑完之后，每个方法一个 metrics 文件
+# （在 CloudLab 上运行，需要 matplotlib；metrics 文件很小，拷过去即可）
+python3 repro/analysis/fig_duration_accuracy.py --out <输出目录> \
+  FA-QFormer=<.../result/val_epochbest_metrics.json> Dense=<...> MA-LMM=<...>
+```
+
+GPU 环境（`$S/env/py310`，`PYTHONNOUSERSITE=1`）没有 matplotlib：`gate_stats.py` 不需要它；`attn_maps.py` 加 `--no-png` 只存数组，PNG 在 CPU 上用 `--plot-from` 画。`classify_videos.py` 只在 CPU 上跑，额外依赖见 `repro/requirements-cpu-test.txt` 末尾。
+
+## 6. 测试
+
+```bash
+python3 repro/tests/test_analysis.py -v   # CPU，约 3 s
+```
+
+测试内容：用 PyAV 合成的视频（静止、平移、每秒切换一次、带静音音轨）验证三个特征；用构造的特征表验证分类规则；在随机初始化的小模型上，把门控 MLP 固定成 (0.2, 0.3, 0.5)，验证它落在 Global、Salient、Local 三列；验证重算的滑动窗口概率与 `LocalAttention` 的输出一致，并且是因果的；Figure 3 和 Figure 5 的 dry-run；读取 metrics 文件。`gate_stats.py collect --dry-run`、`attn_maps.py fig3|fig5 --dry-run` 也可以单独运行。

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "registered": "2026-12-31, before any gate statistic of any checkpoint existed; change only with a new version number",
+  "population": "LVU val videos: the keys of code/gpu-67/data/lvu/annotation/val.json that have a video file",
+  "features": {
+    "sample_fps": 2,
+    "frame_size": [128, 72],
+    "motion": "mean |gray(t+1) - gray(t)| over consecutive sampled frames (gray in [0, 1]), pairs that are cuts left out",
+    "cut_hist_bins": [16, 4, 4],
+    "cut_threshold": 0.5,
+    "cut": "0.5 * L1 distance of consecutive HSV histograms (H 16 x S 4 x V 4 bins, normalised) > cut_threshold",
+    "cut_rate": "cuts per minute of video",
+    "vad_aggressiveness": 3,
+    "vad_frame_ms": 30,
+    "speech_ratio": "share of 30 ms frames of the 16 kHz mono audio that webrtcvad (mode 3) calls speech; empty if the video has no audio stream"
+  },
+  "high_percentile": 75,
+  "low_percentile": 25,
+  "rules": {
+    "Action-heavy": "motion >= P75(motion)",
+    "Scene-transition": "cut_rate >= P75(cut_rate)",
+    "Dialog-heavy": "speech_ratio >= P75(speech_ratio), percentile over the videos with audio; never true without audio",
+    "Static-scene": "motion <= P25(motion) and cut_rate <= P25(cut_rate)"
+  },
+  "assignment": "exactly one rule true -> that category; no rule or several rules true -> Mixed-content",
+  "rationale": [
+    "The paper names five video types but not their source or criteria, so the classes are redefined here from three measurable signals, one per type: frame-difference motion (Action), shot-cut rate (Scene-transition), voice activity (Dialog); Static is low motion and few cuts.",
+    "Thresholds are population percentiles, not absolute values, because LVU clips are re-encoded YouTube movie excerpts whose absolute motion and loudness levels have no meaning of their own; top / bottom quartile is the conventional split and leaves each single-signal class at most a quarter of the videos.",
+    "Mixed-content is what the paper calls it: no single type dominates, i.e. none or more than one rule fires. No tie-breaking order is imposed, so no class is favoured.",
+    "The cut detector threshold (0.5 of the maximum histogram distance) is a fixed, absolute rule: a hard cut replaces most of the colour distribution, camera motion within a shot rarely does at 2 fps.",
+    "Known limits: webrtcvad also fires on some music and effects, so Dialog-heavy means 'much voice-like audio'; videos downloaded without an audio track cannot be Dialog-heavy (column audio = 0); 2 fps misses cuts shorter than 0.5 s."
+  ]
+}
