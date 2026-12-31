@@ -19,6 +19,7 @@
 2. **warmup 按视频数换算**：warmup 只在 epoch 0、按迭代计数。recipe 是 1000 步 × 9 个视频；这里 `WARMUP = 9000 / (卡数 × batch)`，Breakfast 为 250 步。
 3. **只用 val 选 epoch**：recipe 把 test 也放进 `valid_splits`，LAVIS 会在 val 和 test 中取最高的那个 epoch，等于用 test 选模型。这里 `valid_splits=['val']`，训练结束后用 val 最好的 checkpoint 在 test 上评一次。Breakfast 的 test 就是 val（同一组 355 个视频，yaml 如此），所以 Breakfast 只有 val。
 4. 其余（epoch 数、帧数、memory bank、学习率、beam 5、seed 42）与 `code/gpu-67/run_scripts/<任务>/train*.sh` 相同。
+5. **LVU 只训 10 个 epoch（recipe 50），所有 LVU 表格都标「10 epoch，短于 recipe」**。LVU 在 gpu-67 的两张与他人共用的 A100 64 GB 上单卡跑（有效 batch 4 = 1 卡 × batch 4，与 recipe 的 4 卡 × batch 1 相同；warmup 1000 步，同 recipe）。实测 scene 每步（4 个视频）Dense 13 s、FA-QFormer 24 s，50 epoch 要约 55 h 和 100 h，单 scene 就超出 7 天预算的可用卡时。学习率按 10 epoch 的 cosine 走完，不是 50 epoch 中途截断。batch 1 × accum 4 的同等设置更慢（每视频 10–21 s），已停（`gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/failed/lvu_scene_*_bs1`、`*_bs4_e50`，都只到 epoch 0，没有结果）。
 
 ## 结果
 
@@ -36,6 +37,18 @@
 - Breakfast 的 test 就是 val，所以「最好 epoch」是在评测集上挑的，偏乐观；最后一个 epoch（19）也是 92.11，这次没有差别。
 - 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
 - 运行时 `guarded.sh` 被替换过一次（换成修过「自己的进程」判断的版本），这个 run 的 `status.txt` 里的 EXIT 行是手写的，依据是 `train.log` 正常结束。
+
+### 进行中（2027-01-01 07:10 CST）
+
+| 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
+|---|---|---|---|---|---|
+| MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 3 × 24 = 72，5 epoch | epoch 0 的 val top-1 59.27（中间值，非最终） | 约 2027-01-01 22:00 |
+| MSVD-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 3 × 24 = 72，5 epoch | epoch 0 的 val top-1 59.73（中间值，非最终） | 约 2027-01-01 18:00 |
+| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | 刚启动 | 约 22 h + val |
+| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | 刚启动 | 约 12 h + val |
+| Breakfast | MA-LMM、Dense；MSR-VTT-QA ×2；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用） | 未定 |
+
+两个 MSVD-QA 的 loss 尺度不同（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），是两份代码 loss 计算方式不同，val 指标是同一个评测，可比。
 
 ## 数据
 
