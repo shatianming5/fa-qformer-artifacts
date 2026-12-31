@@ -9,7 +9,7 @@
 #           (prepare_annotations.py). The caption ground truth and the QA answer list come from $CODE/data
 #           (cache_root), so an upstream clone needs code/gpu-67/data there.
 #   Effective batch = GPUs x BS x ACCUM; WARMUP (iterations, epoch 0 only) defaults to 9000 / (GPUs x BS), the
-#   videos the 1000 steps of the 9 x batch-1 recipes warm up over. EXTRA: more --options; OUT: output folder.
+#   videos the 1000 steps of the 9 x batch-1 recipes warm up over. LVU: 4000 / (GPUs x BS) (its recipe is 4 x batch 1, effective batch 4). EXTRA: more --options; OUT: output folder.
 set -eo pipefail
 : "${TASK:?set TASK}" "${METHOD:?set METHOD}" "${FRAMES:?set FRAMES}" "${OUT:?set OUT}"
 S=${S:-/mnt/HDD3_2TB/zechuan/faq_acc}
@@ -27,7 +27,8 @@ case $TASK in
   msvd_cap)       R=(cap_msvd msvd_caption 80 40 1e-5 10 cap_);;
   msrvtt_cap)     R=(cap_msrvtt msrvtt_caption 80 40 1e-5 10 cap_);;
   youcook2_cap)   R=(cap_youcook2 youcook2_caption 80 40 1e-4 10 cap_);;
-  lvu_*)          R=(cls_lvu lvu_cls 100 20 1e-4 50 ""); EXTRA="datasets.lvu_cls.task ${TASK#lvu_} $EXTRA";;
+  lvu_*)          R=(cls_lvu lvu_cls 100 20 1e-4 50 ""); W0=4000  # run_scripts/lvu/train.sh: 4 GPUs x batch 1, history 100, stride 20
+                  EXTRA="datasets.lvu_cls.task ${TASK#lvu_} datasets.lvu_cls.history 100 datasets.lvu_cls.stride 20 $EXTRA";;
   *) echo "unknown TASK $TASK"; exit 1;;
 esac
 mkdir -p $OUT
@@ -51,7 +52,7 @@ CMD=($S/env/py310/bin/python -m torch.distributed.run --nproc_per_node=$NPROC --
   datasets.${R[1]}.build_info.videos.storage $FRAMES
   run.init_lr ${R[4]} run.max_epoch ${EPOCHS:-${R[5]}} run.num_beams 5 run.valid_splits "['val']" run.test_splits "['test']" run.report_metric True
   run.batch_size_train $BS run.batch_size_eval ${BS_EVAL:-$BS} run.accum_grad_iters ${ACCUM:-1}
-  run.warmup_steps ${WARMUP:-$((9000 / (NPROC * BS)))} run.num_workers 8 run.seed 42 run.log_freq 50
+  run.warmup_steps ${WARMUP:-$((${W0:-9000} / (NPROC * BS)))} run.num_workers 8 run.seed 42 run.log_freq 50
   run.prefix train run.output_dir $OUT $EXTRA)
 echo "${CMD[*]}" >> $OUT/command.txt
 "${CMD[@]}" 2>&1 | tee $OUT/train.log
