@@ -5,8 +5,10 @@
 # Runs the lines in order, skipping names whose status already says EXIT 0. Before each one, its GPUs must show no
 # process, <=50 MiB and 0% on two checks a minute apart (guarded.sh checks once more and watches them during the
 # run); otherwise it waits 15 minutes and checks again. A job that does not exit 0 stops the queue.
+# With SHARED_FREE_MIB set (shared GPUs), only guarded.sh's free-memory check gates each launch.
 J=$1; LOGDIR=${LOGDIR:-$PWD/logs}; mkdir -p $LOGDIR
 idle() {
+  [ -n "$SHARED_FREE_MIB" ] && return 0
   for i in ${1//,/ }; do
     read mem util <<<$(nvidia-smi -i $i --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits | tr -d ',')
     [ "$mem" -le 50 ] && [ "$util" -eq 0 ] || return 1

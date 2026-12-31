@@ -27,7 +27,8 @@ export PYTHONPATH=$B/pdeps  # performer-pytorch 1.1.4
 cd $CODE
 { echo "repo sha: ${REPO_SHA:-$(git rev-parse HEAD)}"; echo "host: $(hostname) gpus: $GPUS"; nvidia-smi --query-gpu=name,driver_version --format=csv,noheader -i $GPUS; } | tee $OUT/command.txt
 ATTN=(model.use_triton_kernel True model.qformer_attn_type $METHOD)
-[ "$METHOD" = upstream ] && ATTN=()
+# as boheumd/MA-LMM run_scripts do: its config.py and train.py each append _malmm, and this option undoes the first
+[ "$METHOD" = upstream ] && ATTN=(model.arch blip2_vicuna_instruct)
 CMD=($S/env/py310/bin/python -m torch.distributed.run --nproc_per_node=$NPROC --master_port=${PORT:-34681} train.py
   --cfg-path lavis/projects/malmm/cls_breakfast.yaml
   --options
