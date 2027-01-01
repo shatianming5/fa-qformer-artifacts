@@ -20,7 +20,7 @@
 3. **只用 val 选 epoch**：recipe 把 test 也放进 `valid_splits`，LAVIS 会在 val 和 test 中取最高的那个 epoch，等于用 test 选模型。这里 `valid_splits=['val']`，训练结束后用 val 最好的 checkpoint 在 test 上评一次。Breakfast 的 test 就是 val（同一组 355 个视频，yaml 如此），所以 Breakfast 只有 val。
 4. 其余（epoch 数、帧数、memory bank、学习率、beam 5、seed 42）与 `code/gpu-67/run_scripts/<任务>/train*.sh` 相同。
 5. **LVU 只训 10 个 epoch（recipe 50），所有 LVU 表格都标「10 epoch，短于 recipe」**。LVU 在 gpu-67 的两张与他人共用的 A100 64 GB 上单卡跑（有效 batch 4 = 1 卡 × batch 4，与 recipe 的 4 卡 × batch 1 相同；warmup 1000 步，同 recipe）。实测 scene 每步（4 个视频）Dense 13 s、FA-QFormer 24 s，50 epoch 要约 55 h 和 100 h，单 scene 就超出 7 天预算的可用卡时。学习率按 10 epoch 的 cosine 走完，不是 50 epoch 中途截断。batch 1 × accum 4 的同等设置更慢（每视频 10–21 s），已停（`gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/failed/lvu_scene_*_bs1`、`*_bs4_e50`，都只到 epoch 0，没有结果）。
-6. **MSR-VTT-QA 只训 1 个 epoch（recipe 5），所有 MSR-VTT-QA 表格都标「1 epoch，短于 recipe」**。有效 batch 按本仓库 `run_scripts/msrvtt/train_qa.sh` 的 4 卡 × 32 = 128（不是第 1 条的 72），warmup 按 recipe 的 1000 步 × 128 = 12.8 万个样本换算。训练集 14.9 万题，单卡实测速度（MSVD-QA：A6000 上 FA-QFormer 每样本约 0.46 s，4090 D 上 MA-LMM 约 0.33 s）下 5 epoch 要约 95 h 和 70 h（不含 7.3 万题 test），超出预算；1 epoch 约 19 h 和 14 h。学习率按 1 epoch 走，不是 5 epoch 中途截断。
+6. **MSR-VTT-QA 只训 1 个 epoch（recipe 5），所有 MSR-VTT-QA 表格都标「1 epoch，短于 recipe」**。有效 batch 按本仓库 `run_scripts/msrvtt/train_qa.sh` 的 4 卡 × 32 = 128（不是第 1 条的 72），warmup 按 recipe 的 1000 步 × 128 = 12.8 万个样本换算。训练集 14.9 万题，单卡实测速度（MSVD-QA：A6000 上 FA-QFormer 每样本约 0.46 s，4090 D 上 MA-LMM 约 0.33 s）下 5 epoch 要约 95 h 和 70 h（不含 7.3 万题 test），超出预算；1 epoch 约 19 h 和 14 h。学习率按 1 epoch 走，不是 5 epoch 中途截断。owner 于 2027-01-01 批准这一缩短。
 
 ## 结果
 
