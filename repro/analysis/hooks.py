@@ -195,6 +195,8 @@ def run_lavis_eval(cfg_path, options, install, select=None):
     ev.setup_seeds(cfg)
     # evaluate.py's own main() predates this fork's logger and runner: set what train.py sets before them
     cfg.run_cfg.log_dir = cfg.run_cfg.output_dir
+    for d in cfg.datasets_cfg.values():  # train.py:103; without it LVU loads the yaml's 10 frames, not the model's
+        d['num_frames'] = cfg.model_cfg.num_frames
     ev.setup_logger(cfg.run_cfg.output_dir)
     task = ev.tasks.setup_task(cfg)
     datasets = task.build_datasets(cfg)
