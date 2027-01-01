@@ -1,0 +1,1 @@
+70ac01440aae75f252dde866e006b5f70461e41edd32b3f8961baf592ef28de6  ckpt/msvd_qa_fa_qformer/checkpoint_best.pth

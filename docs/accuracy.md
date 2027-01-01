@@ -64,6 +64,18 @@
 - Dense 每个 epoch 的 val top-1：74.43, 77.48, 74.05, 77.10, 77.48, 80.53, 77.10, 80.53, 80.53, 80.92。
 - 共用卡上另一个任务的负载在运行中变过（每步从约 13 s 变成 20–23 s），s/迭代只能说明这次跑了多久，不是效率数据。
 
+### LongVideoBench（Table 1 列；只评测）
+
+val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy，最多 32 个新 token，取回答里第一个选项字母（`run_scripts/longvideobench/test.sh`，`qa_longvideobench.yaml`）。LongVideoBench 没有训练集，所以用别的任务训出的 checkpoint 直接评测。
+
+| 模型 | overall | 15 s / 60 s / 600 s / 3600 s 组 | 解析不出选项字母 | 随机猜 | 机器 | 运行目录 |
+|---|---|---|---|---|---|---|
+| FA-QFormer，MSVD-QA 最好 checkpoint（epoch 3） | **20.72** | 26.46 / 15.70 / 20.87 / 20.21（189 / 172 / 412 / 564 题） | 749 / 1337 | 21.33 | gpu-94 RTX 4090 D（GPU 4，独占），3.7 h | `repro/accuracy/results/lvb_msvdqa_fa_qformer/` |
+
+- **结果与随机猜持平**：随机猜的期望是每题 1 / 选项数的平均（983 题 5 个选项、353 题 4 个、1 题 3 个），为 21.33%。56% 的回答是开放式描述（MSVD-QA 训练的是开放式短答案，没有学过按字母作答），按评分规则算错。这个数不能说明长视频能力，只说明这个 checkpoint 不会做选择题格式。
+- checkpoint 从 gpu-138 经内网传到 gpu-94，sha256 两端一致（`checkpoint_sha256.txt`）。`test.sh` 在这次评测前改为 `python -m torch.distributed.run`（`4e5fcb8`，拷贝过的环境里 `torchrun` 的 shebang 失效），参数没有变。
+- 零样本（不加载 checkpoint，从 InstructBLIP 权重起；FA-QFormer 的稀疏注意力参数没有训练过）在同一张卡上接着跑。
+
 ### 进行中（2027-01-02 03:40 CST）
 
 速度都来自共用卡（gpu-67/138/134 上都有他人任务或高占用），只用来估计完成时间，不是效率数据。

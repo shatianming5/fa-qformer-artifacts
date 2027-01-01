@@ -9,7 +9,7 @@
 ## Table 1：LongVideoBench 列
 
 - **旧**：论文里没有 LongVideoBench 的任何数值。它只出现在两处：被注释掉的数据集表（第 281 行，规模一栏写的是「...」），以及 4.2 节的一句话（第 268 行）："We validate our claims on modern long-video benchmarks, including HourVideo and LongVideoBench"。原仓库里也没有对应的代码、配置或日志（checklist 7.1）。
-- **新**：未验证。HF 下载条款已经同意，val 视频正在传到 GPU 机器；要等问答 checkpoint 训出来才能评测（`docs/datasets_new.md` §1 记的是当时的阻塞状态）。评测用 `code/gpu-67/run_scripts/longvideobench/test.sh`，在 val（1337 题）上跑，数字取 `*_metrics.json` 里的 `agg_metrics`。如果最终拿不到结果，就删掉第 268 行里的 "and LongVideoBench"。
+- **新**：FA-QFormer（MSVD-QA 训练的 checkpoint，不在 LongVideoBench 上训练）**20.72**，随机猜 21.33，1337 题里 749 个回答没有选项字母。也就是说这个 checkpoint 在选择题格式上与随机猜相同，不能支持第 268 行的说法。来源：`repro/accuracy/results/lvb_msvdqa_fa_qformer/val_epoch0_metrics.json`，`docs/accuracy.md`「LongVideoBench」。建议：要么删掉第 268 行里的 "and LongVideoBench"，要么在报这个数时如实写明它是随机水平；零样本结果（未验证，正在跑）出来后再定。
 - 如果要在表里报这个数，加进 Table 2 的 Long-Video QA 一组，表注写："LongVideoBench: accuracy on the official validation split (1,337 questions, without subtitles, `longvideobench_val_v` protocol), 100 uniformly sampled frames; FA-QFormer is evaluated without training on LongVideoBench, which has no training split."
 
 ## Table 1：Breakfast 列
