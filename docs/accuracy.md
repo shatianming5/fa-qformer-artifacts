@@ -39,17 +39,30 @@
 - 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
 - 运行时 `guarded.sh` 被替换过一次（换成修过「自己的进程」判断的版本），这个 run 的 `status.txt` 里的 EXIT 行是手写的，依据是 `train.log` 正常结束。
 
-### 进行中（2027-01-01 13:30 CST）
+### MSVD-QA（Table 2）
+
+5 epoch，20 帧，memory bank 10，lr 1e-4，有效 batch 72。val（6415 题）选 epoch，再用 val 最好的 checkpoint 在 test（13157 题）上评一次。指标是 5 个 beam 的第一个与答案完全相同的比例（top-1），top-5 是前 5 个里有答案。
+
+| 方法 | 最好 epoch（val） | val top-1 | **test top-1** | test top-5 | 峰值显存（GiB） | s/迭代 | GPU·h | 运行目录 |
+|---|---|---|---|---|---|---|---|---|
+| FA-QFormer | 进行中 | | | | | | | gpu-138 A6000，1 × 9 × 8 |
+| MA-LMM（上游 `ffe9fa9`） | 1（共 0–4） | 61.45 | **60.31** | 84.13 | 20.6 | 1.04（每步 3 题） | 19.4（1 × RTX 4090 D，与他人共用） | `repro/accuracy/results/msvd_qa_upstream/`；checkpoint 在 `gpu-136:~/faq_acc/runs/msvd_qa_upstream` |
+
+- MA-LMM 每个 epoch 的 val top-1：59.73, 61.45, 61.18, 60.30, 60.36（`summary.json`）。
+- MA-LMM 用上游代码 `ffe9fa9` 加 `upstream_compat.patch`（只有一处：`generate` 的 `max_length` 改成 `max_new_tokens`，因为 transformers 4.46 在用 `inputs_embeds` 时把输入也算进 `max_length`，4.28 不算），启动参数 `model.arch blip2_vicuna_instruct` 与上游 run_scripts 相同（见 `command.txt`），1 × 3 × 24 = 72。
+- 上游日志没有 `batch_time`，s/迭代是它打印的 `time`（含读数据）；`summarize.py` 已能读两种日志。
+
+### 进行中（2027-01-01 21:10 CST）
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
 | MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 9 × 8 = 72，5 epoch | val top-1 e0 59.27、e1 60.41（中间值，非最终）；epoch 2 | 约 2027-01-01 22:00 |
-| MSVD-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 3 × 24 = 72，5 epoch | val top-1 e0 59.73、e1 61.45、e2 61.18（中间值，非最终）；epoch 3 | 约 2027-01-01 18:00 |
 | MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1，接在 MSVD-QA 后） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 排队 | 约 27 h（含 7.3 万题 test） |
-| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSVD-QA 后） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 排队；帧在 gpu-136 上重抽 | 约 20 h |
-| ActivityNet-QA | 两个方法 | 未定（先到 gpu-136） | 1 × · × · = 72，5 epoch | 视频从 CloudLab 传到 gpu-136（约 8 MB/s，约 5 h），再用同一版 ffmpeg 抽帧 | — |
+| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 2027-01-01 20:32 开始 | 约 2027-01-02 18:00（含 test） |
+| ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用，接在 LVU scene Dense 后） | 1 × 8 × 16 = 128，5 epoch | 排队；帧已到 | 约 30 h |
+| ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队；帧已到 | 约 25 h |
 | LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | val top-1 e0 74.05、e1 75.95（中间值）；epoch 2 | 约 2027-01-02 05:00 |
-| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | val top-1 e0 74.43、e1 77.48、e2 74.05（中间值）；epoch 4 | 约 2027-01-01 20:00 |
+| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | epoch 8；共用卡的另一个任务变大后每步从 13 s 变成约 20–23 s | 约 2027-01-02 02:00 |
 | Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用）；`jobs1.txt` 里的 MSR-VTT-QA 两行已注释掉，由上面两行代替 | 未定 |
 
 两个 MSVD-QA 的训练 loss 尺度相差很大（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），原因未查（未验证）；val top-1 的数量级一致。
@@ -64,7 +77,7 @@
 | LongVideoBench | HF `longvideobench/LongVideoBench`（官方 huggingface.co，owner 的 token，只在 CloudLab 上用） | 33 个文件，161,565,496,814 B | 每个文件的 sha256 和大小都与 HF API 的 `lfs.oid` / `size` 一致；到 gpu-94 后再 `sha256sum -c` 全部 OK | 0 / 753 个 val 视频（1337 题），1 fps 抽帧 |
 | HourVideo 标注 | HF `HourVideo/HourVideo`（同上） | 1016 个文件，140,976,898 B | 同上，全部一致 | 视频需要 Ego4D 许可，未下载 |
 | LVU | YouTube 被拦（见下一行），改用 HF 上的 Condensed Movies 转存 `FYQ12138/condensed-movies`（revision `77e0d3b`，16 个 tar，246 GB，30,450 个 MovieClips 片段，以 YouTube id 命名），缺的再从 `EQ4You/movieclips` 的 zip 里按成员取（HTTP Range）；都是公开、无需登录的仓库，不用 token | 7,952 个 mp4，60 GB（7,835 + 117） | 16 个 tar 的 sha256 与 HF API 的 `lfs.oid` 一致（`repro/accuracy/results/lvu_data/hf_tars_sha256.txt`）；每个 mp4 在 CloudLab 上算 sha256，到 gpu-67 后 `sha256sum -c` 全部 OK；抽查片段 360p、23.976 fps、135–209 s，是完整片段 | 按视频：train 191/6012，val 28/1400，test 43/1297 缺（`missing_ids.json`）；按任务见 `per_task_counts.json`，例如 scene 508/515、105/108、79/82。**测试集与论文不同**（少 43 个视频，且是转存文件而非原 YouTube 下载），所有 LVU 表格都要注明 |
-| ActivityNet-QA | HF 第三方转存 `shajiayu1/Activitynet`（train/val 5000）+ `YimuWang/ActivityNet`（test 800，其中 145 个替换了最初的 YouTube 副本），owner 同意；没有用 YouTube 副本 | 5800 个视频，约 145 GB；帧 6.72 M 张，164 GB（CloudLab） | 128 段 sha256 全部与 HF API 一致，见 `docs/datasets_new.md` §7 | 对官方划分（MILVLG/activitynet-qa @ 2cf80ae）train 0/3200、val 0/1800、test 0/800 缺。**视频来自转存**，结果要注明 |
+| ActivityNet-QA | HF 第三方转存 `shajiayu1/Activitynet`（train/val 5000）+ `YimuWang/ActivityNet`（test 800，其中 145 个替换了最初的 YouTube 副本），owner 同意；没有用 YouTube 副本 | 5800 个视频，约 145 GB；帧 6.72 M 张，164 GB（CloudLab；gpu-136 重抽、gpu-67 拷贝，帧数逐个一致） | 128 段 sha256 全部与 HF API 一致，见 `docs/datasets_new.md` §7 | 对官方划分（MILVLG/activitynet-qa @ 2cf80ae）train 0/3200、val 0/1800、test 0/800 缺。**视频来自转存**，结果要注明 |
 | YouCook2 | YouTube，yt-dlp 2026.12.12，360p，不用 cookie | 未下载（`yt2.sh` 一直被拦，2027-01-01 已停） | — | CloudLab 的 IP 在 942 个 ActivityNet 视频后被 YouTube 要求「confirm you're not a bot」，`yt2.sh` 每批遇到就停 2 小时，仍被拦。替代来源：ActivityNet-QA test 796/796 在 HF `lmms-eval/ActivityNetQA`；train/val 只在官方需填申请表的 ActivityNet 全量转存里（`shajiayu1/Activitynet` v1-3_train_val），等 owner 决定，未下载。YouCook2 在 HF 转存里 train 1115/1182、val 395/414（`nguyenminh04/youcook2-videos` + `lccshunli/youcook2-videos-only`），未下载 |
 
 传输路径：CloudLab 下载 → 临时 HTTP（随机路径，只放数据集文件）→ gpu-67 → 局域网 rsync → gpu-94；每一跳之后都对 sha256。gpu-94 直连 CloudLab 只有约 50 KB/s。

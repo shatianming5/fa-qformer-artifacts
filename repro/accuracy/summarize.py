@@ -15,7 +15,8 @@ METRIC = [  # what each task prints when it scores a split (lavis/tasks/*.py)
     (re.compile(r'^CIDEr: ([\d.]+)'), lambda m: {'CIDEr': float(m[1])}),
     (re.compile(r'^(\{"overall".*\})$'), lambda m: json.loads(m[1])),
 ]
-TRAIN = re.compile(r'Train: data epoch: \[(\d+)\]\s+\[\s*(\d+)/(\d+)\].*batch_time: ([\d.]+)s.*max mem: (\d+)')
+# this repo logs batch_time; upstream MA-LMM only the per-iteration time (data loading included)
+TRAIN = re.compile(r'Train: data epoch: \[(\d+)\]\s+\[\s*(\d+)/(\d+)\].*?(?:batch_time: ([\d.]+)s|  time: ([\d.]+)).*max mem: (\d+)')
 
 
 def summarize(run):
@@ -23,15 +24,17 @@ def summarize(run):
     cmd = open(os.path.join(run, 'command.txt')).read().splitlines()
     evals, split, times, mem, iters = [], None, [], 0, 0
     for line in lines:
-        m = re.search(r'Evaluating on (?:split (\w+)|(\w+) splits)', line)  # per epoch; the final test on the best
+        # per epoch; the final test on the best. Upstream logs "Evaluating on val." and nothing before its final test,
+        # so the result file name ("<split>_epoch<n>.json") also names the split.
+        m = re.search(r'Evaluating on (?:split (\w+)|(\w+) splits|(\w+)\.$)|result file saved to .*/(\w+?)_epoch\w*\.json', line)
         if m:
-            split = split or m[1] or m[2]  # every rank logs it; the first metric line after it is rank 0's
+            split = split or m[1] or m[2] or m[3] or m[4]  # every rank logs it; the first metric line after it is rank 0's
             continue
         t = TRAIN.search(line)
         if t:
-            mem, iters = max(mem, int(t[5])), int(t[3])
+            mem, iters = max(mem, int(t[6])), int(t[3])
             if int(t[2]) > 0:
-                times.append(float(t[4]))
+                times.append(float(t[4] or t[5]))
             continue
         for pat, parse in METRIC:
             m = pat.search(line.strip())

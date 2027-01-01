@@ -146,4 +146,6 @@ owner 同意用 HF 上的 ActivityNet 全量转存取 train/val 视频（YouTube
 | 下载量 | 转存 1 流式读了 396.6 GB，转存 2 读了 2 × 129.8 GB，再加 zip 成员约 6.4 GB；落盘约 145 GB 视频 |
 | 抽帧 | CloudLab 上 `repro/accuracy/extract.sh`，10 fps，高 256，与其余数据集相同。ffmpeg 是 6.1.1（Ubuntu 24.04 官方 apt 源，为此新装的）；LVU 用的是 gpu-67 的 4.4.2。抽完后用 `an_check.py` 把每个视频的帧数和 ffprobe 时长 × 10 对比 |
 | 帧 | 5800 个视频全部有帧，共 6,720,022 张，164 GB。帧数与容器时长 × 10 相差超过 2% 的有 6 个（`frame_check.json`），逐个查过：都是视频流比容器短（音轨更长），帧数等于视频流时长 × 10（误差 1 帧以内），不是抽帧失败 |
-| 状态 | 视频和帧齐了。训练前还要跑 `prepare_annotations.py activitynet`，并把帧拷到训练机 |
+| 标注 | CloudLab 上 `repro/accuracy/prepare_annotations.py activitynet`：按盘上帧数重写 `frame_length`，仓库标注的 31940 / 17970 / 7960 题**全部保留**（`counts.json`） |
+| 到训练机 | 帧有 670 万个小文件，CloudLab 的机械盘读它们只有约 4 MB/s，所以传视频：gpu-136 经 HTTP 取 5800 个视频（`repro/accuracy/pull.sh`，8 路并行），**5800 个 sha256 全部与 `videos_sha256.txt` 一致**；再用同一版 ffmpeg（6.1.1-3ubuntu5）和同一个 `extract.sh` 重抽，**每个视频的帧数都与 CloudLab 相同**（逐个比对，共 6,720,022 张）；视频随后从 gpu-136 删掉。gpu-67 的副本是 gpu-136 的帧和标注经局域网 `tar | nc` 传过去的，两端 tar 流的 sha256 相同（`c9104f37…`），帧数 6,720,022 |
+| 状态 | 齐了：gpu-136 `~/faq_acc/data/activitynet/`（MA-LMM），gpu-67 `/mnt/SSD2_8TB/zechuan/faq_acc/data/activitynet/`（FA-QFormer） |
