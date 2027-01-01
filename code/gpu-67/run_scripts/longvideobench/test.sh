@@ -10,7 +10,7 @@ export PYTHONNOUSERSITE=1 CUDA_VISIBLE_DEVICES=${GPU:-0} TORCH_HOME=$S/weights/t
 cd "$(dirname "$0")/../.."
 git rev-parse HEAD
 ckpt=(); [ -n "$CKPT" ] && ckpt=(model.load_finetuned True model.finetuned "$CKPT")
-$S/env/py310/bin/torchrun --nproc_per_node=1 --master_port=${PORT:-34681} train.py \
+$S/env/py310/bin/python -m torch.distributed.run --nproc_per_node=1 --master_port=${PORT:-34681} train.py \
   --cfg-path lavis/projects/malmm/qa_longvideobench.yaml \
   --options \
   model.llm_model $S/weights/vicuna-7b-v1.1 \
