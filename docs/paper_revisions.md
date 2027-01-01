@@ -95,7 +95,7 @@
 | A8 随机选块 | `a8_random_blocks` | `random_selection True` |
 | 完整模型 | `full` | 无改动（w=32、l=8、d=8、块大小 16、k=4） |
 
-- 表注写："Ablations on Breakfast (substituting LVU), 100 frames, memory bank 20, **5 epochs** (the main Breakfast run uses 20), one RTX 4090 D node with 4 GPUs; accuracy is val top-1, memory is peak allocated GiB per GPU during training, speed is training iterations per second." 论文原写的是 LVU；LVU 全部 7 个任务排在第 4 位，时间不够在 LVU 上再跑 10 行，所以换成 Breakfast。
+- 表注写："Ablations on Breakfast (substituting LVU), 100 frames, memory bank 20, **5 epochs** (the main Breakfast run uses 20), one RTX 4090 D node with 4 GPUs; accuracy is val top-1, memory is the peak GPU memory per GPU during training (the "max mem" of the training log), speed is training seconds per iteration (9 videos per GPU)." 论文原写的是 LVU；LVU 全部 7 个任务排在第 4 位，时间不够在 LVU 上再跑 10 行，所以换成 Breakfast。
 - 精度、峰值显存、速度都从同一个 run 的 `log.txt` 取（`repro/accuracy/summarize.py`）。
 
 ## Table 7：超参数敏感性（按代码默认值重新设计）
