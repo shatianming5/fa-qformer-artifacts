@@ -62,7 +62,7 @@
 | scene | FA-QFormer | 6（共 0–9） | 84.35 | **80.19** | 92.92 | 26.1 | 22.9（共用卡） | 24.5（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_fa_qformer/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_fa_qformer` |
 | scene | Dense | 9（共 0–9） | 80.92 | **82.55** | 94.34 | 23.3 | 15.61（共用卡） | 17.1（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_dense/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_dense` |
 
-- FA-QFormer 每个 epoch 的 val top-1：74.05, 75.95, 76.72, 77.48, 83.59, 79.39, 84.35, 82.82, 82.44, 82.44。val（105 个视频）选出的 epoch 6 在 test（79 个视频）上比 Dense 低 2.36 个点；两个集合都很小（1 个 test 视频的多个窗口约合 1 个点以上），差别未做显著性检验。
+- FA-QFormer 每个 epoch 的 val top-1：74.05, 75.95, 76.72, 77.48, 83.59, 79.39, 84.35, 82.82, 82.44, 82.44。val（105 个视频）选出的 epoch 6 在 test（79 个视频）上比 Dense 低 2.36 个点；两个集合都很小，差别未做显著性检验。
 - Dense 每个 epoch 的 val top-1：74.43, 77.48, 74.05, 77.10, 77.48, 80.53, 77.10, 80.53, 80.53, 80.92。
 - 共用卡上另一个任务的负载在运行中变过（每步从约 13 s 变成 20–23 s），s/迭代只能说明这次跑了多久，不是效率数据。
 
