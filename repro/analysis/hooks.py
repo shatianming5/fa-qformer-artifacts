@@ -193,7 +193,7 @@ def run_lavis_eval(cfg_path, options, install, select=None):
     cfg = ev.Config(types.SimpleNamespace(cfg_path=cfg_path, options=options))
     ev.init_distributed_mode(cfg.run_cfg)
     ev.setup_seeds(cfg)
-    ev.setup_logger()
+    ev.setup_logger(cfg.run_cfg.output_dir)  # evaluate.py's own main() calls it without the argument logger.py needs
     task = ev.tasks.setup_task(cfg)
     datasets = task.build_datasets(cfg)
     if select is not None:
