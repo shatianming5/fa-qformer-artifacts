@@ -52,18 +52,31 @@
 - MA-LMM 用上游代码 `ffe9fa9` 加 `upstream_compat.patch`（只有一处：`generate` 的 `max_length` 改成 `max_new_tokens`，因为 transformers 4.46 在用 `inputs_embeds` 时把输入也算进 `max_length`，4.28 不算），启动参数 `model.arch blip2_vicuna_instruct` 与上游 run_scripts 相同（见 `command.txt`），1 × 3 × 24 = 72。
 - 上游日志没有 `batch_time`，s/迭代是它打印的 `time`（含读数据）；`summarize.py` 已能读两种日志。
 
-### 进行中（2027-01-01 21:10 CST）
+### 进行中（2027-01-02 01:35 CST）
+
+速度都来自共用卡（gpu-67/138/134 上都有他人任务或高占用），只用来估计完成时间，不是效率数据。
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
-| MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 9 × 8 = 72，5 epoch | val top-1 e0 59.27、e1 60.41（中间值，非最终）；epoch 2 | 约 2027-01-01 22:00 |
+| MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 9 × 8 = 72，5 epoch | 训练完；val top-1 59.27 / 60.41 / 60.89 / 61.23 / 60.94，最好 epoch 3；test 进行中 | 约 2027-01-02 03:30 |
 | MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1，接在 MSVD-QA 后） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 排队 | 约 27 h（含 7.3 万题 test） |
-| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 2027-01-01 20:32 开始 | 约 2027-01-02 18:00（含 test） |
-| ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用，接在 LVU scene Dense 后） | 1 × 8 × 16 = 128，5 epoch | 排队；帧已到 | 约 30 h |
-| ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队；帧已到 | 约 25 h |
-| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | val top-1 e0 74.05、e1 75.95（中间值）；epoch 2 | 约 2027-01-02 05:00 |
-| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | epoch 8；共用卡的另一个任务变大后每步从 13 s 变成约 20–23 s | 约 2027-01-02 02:00 |
-| Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用）；`jobs1.txt` 里的 MSR-VTT-QA 两行已注释掉，由上面两行代替 | 未定 |
+| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 18300 / 74537 | 约 2027-01-02 17:00，再加 test |
+| ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 0，950 / 3992，约 5.5 s/步 | 约 2027-01-03 夜 |
+| ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
+| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | epoch 7 | 约 2027-01-02 07:00 |
+| LVU relationship → director → year | FA-QFormer | gpu-67 A100（GPU 0，接在 scene 后） | 1 × 4 × 1 = 4，10 epoch | 排队 | 未定 |
+| LVU writer → way_speaking | FA-QFormer | gpu-67 A100（GPU 2，共用，他人 100% 占用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | writer epoch 0 开始 | 未定 |
+| LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | epoch 0，约 6.4 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-03 02:00 |
+| LVU relationship → director → year → writer | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship epoch 0 开始（285 步/epoch）；后面任务的帧还在从 gpu-67 传 | 未定 |
+| Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡；GPU 3/4/5 只剩约 13.5 GB，装不下 7B 模型 | 未定 |
+
+已完成、待整理：LVU scene Dense（gpu-67 GPU 3）test top-1 82.55、top-5 94.34，结果文件还没拷进 `repro/accuracy/results/`。
+
+**字幕（MSVD / MSR-VTT caption，YouCook2）在共用单卡上做不完。** 在 gpu-134 GPU 4 上各试了 50 步（recipe 80 帧、memory bank 40、有效 batch 128）：
+- FA-QFormer batch 1 × accum 128：峰值 21.3 GB，约 11.4 s/步，日志估计一个 epoch 6 天 8 小时（主线程 CPU 约 94%，GPU 11–19%）；batch 2 在该卡上 OOM。
+- MA-LMM batch 2 × accum 64：峰值 21.4 GB，约 5.2 s/步，一个 epoch 约 37 h。
+
+recipe 是 10 epoch，所以超出 7 天预算，没有启动，需要 owner 决定（标注的短 schedule，或独占的多卡节点）。两次试跑的日志在 gpu-134 `/mnt/HDD_6TB/zechuan-faq_acc/failed/`。
 
 两个 MSVD-QA 的训练 loss 尺度相差很大（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），原因未查（未验证）；val top-1 的数量级一致。
 
