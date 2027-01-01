@@ -1,0 +1,37 @@
+[
+ {
+  "run": "runs/lvu_scene_fa_qformer",
+  "sha": "be9fb32+scripts181fe17",
+  "host_gpus": "host: 7T83-8xA100-67 gpus: 0",
+  "gpu": "NVIDIA A100-SXM-64GB, 580.178.04",
+  "val_per_epoch": [
+   74.05,
+   75.95,
+   76.72,
+   77.48,
+   83.59,
+   79.39,
+   84.35,
+   82.82,
+   82.44,
+   82.44
+  ],
+  "metric": "top1",
+  "best_epoch": 6,
+  "best_val": {
+   "top1": 84.35,
+   "top5": 92.75
+  },
+  "test": [
+   {
+    "top1": 80.19,
+    "top5": 92.92
+   }
+  ],
+  "peak_mem_gib": 26.1,
+  "s_per_iter": 22.9,
+  "iters_per_epoch": 296,
+  "wall_h": 24.5,
+  "gpu_h": 24.5
+ }
+]

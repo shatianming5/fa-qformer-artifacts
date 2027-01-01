@@ -59,8 +59,10 @@
 
 | 任务 | 方法 | 最好 epoch（val） | val top-1 | **test top-1** | test top-5 | 峰值显存（GiB） | s/迭代（每步 4 个视频） | GPU·h | 运行目录 |
 |---|---|---|---|---|---|---|---|---|---|
+| scene | FA-QFormer | 6（共 0–9） | 84.35 | **80.19** | 92.92 | 26.1 | 22.9（共用卡） | 24.5（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_fa_qformer/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_fa_qformer` |
 | scene | Dense | 9（共 0–9） | 80.92 | **82.55** | 94.34 | 23.3 | 15.61（共用卡） | 17.1（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_dense/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_dense` |
 
+- FA-QFormer 每个 epoch 的 val top-1：74.05, 75.95, 76.72, 77.48, 83.59, 79.39, 84.35, 82.82, 82.44, 82.44。val（105 个视频）选出的 epoch 6 在 test（79 个视频）上比 Dense 低 2.36 个点；两个集合都很小（1 个 test 视频的多个窗口约合 1 个点以上），差别未做显著性检验。
 - Dense 每个 epoch 的 val top-1：74.43, 77.48, 74.05, 77.10, 77.48, 80.53, 77.10, 80.53, 80.53, 80.92。
 - 共用卡上另一个任务的负载在运行中变过（每步从约 13 s 变成 20–23 s），s/迭代只能说明这次跑了多久，不是效率数据。
 
@@ -86,7 +88,6 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 18300 / 74537 | 约 2027-01-02 17:00，再加 test |
 | ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 0，950 / 3992，约 5.5 s/步 | 约 2027-01-03 夜 |
 | ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
-| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | epoch 7 | 约 2027-01-02 07:00 |
 | LVU relationship → director → year | FA-QFormer | gpu-67 A100（GPU 0，接在 scene 后） | 1 × 4 × 1 = 4，10 epoch | 排队 | 未定 |
 | LVU writer → way_speaking | FA-QFormer | gpu-67 A100（GPU 2，共用，他人 100% 占用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | writer epoch 0 开始 | 未定 |
 | LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | epoch 0，约 6.4 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-03 02:00 |
