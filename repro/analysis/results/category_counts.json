@@ -1,0 +1,13 @@
+{
+ "rules_version": 1,
+ "counts": {
+  "Action-heavy": 117,
+  "Dialog-heavy": 116,
+  "Scene-transition": 134,
+  "Static-scene": 132,
+  "Mixed-content": 873
+ },
+ "classified": 1372,
+ "missing": 28,
+ "unreadable": 0
+}

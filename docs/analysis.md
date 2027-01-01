@@ -6,7 +6,7 @@
 
 | 条目 | 脚本 | 输入 | 结果 | 状态 |
 |---|---|---|---|---|
-| 视频分类 | `classify_videos.py` + `classification_rules.json` | LVU val 视频（带音轨） | `repro/analysis/results/video_categories.csv`、`category_counts.json`、`classification_thresholds.json` | ⏳ LVU 视频还在下载队列里（CloudLab `yt2.sh`，排在 ActivityNet 之后） |
+| 视频分类 | `classify_videos.py` + `classification_rules.json` | LVU val 视频（带音轨） | `repro/analysis/results/video_categories.csv`、`category_counts.json`、`classification_thresholds.json`、`missing_videos.txt` | ✅ 2027-01-01 在 gpu-67 上跑完（CPU）：1372 个分类，28 个缺视频，规则 v1 未改 |
 | Table 8 | `gate_stats.py collect` → `gate_stats.py table` | LVU 上训练好的 FA-QFormer checkpoint + 上面的分类 | `gates.csv`、`gates_layer_head.npz`、`table8.md`、`table8.tex` | ⏳ 等 checkpoint（精度复现队列第 4 位） |
 | Figure 3 | `attn_maps.py fig3` | LVU 上训练好的 Dense checkpoint | `fig3_<video>.npz`、`.png` | ⏳ 等 checkpoint |
 | Figure 5 | `attn_maps.py fig5` | LVU 上训练好的 FA-QFormer checkpoint | `fig5_<video>.npy`、`.png` | ⏳ 等 checkpoint |
@@ -49,6 +49,10 @@ python3 repro/analysis/classify_videos.py --videos /data/gaoy31/faq_acc/lvu/vide
 ```
 
 LVU val 共 1400 个视频（`val.json` 的键，即 7 个子任务 val 的并集）。下载不到的视频列在 `missing_videos.txt` 里，不参与分位数计算。
+
+**实测（2027-01-01）**：实际在 gpu-67 上跑，没有用 CloudLab，因为 LVU 视频已经拷到 gpu-67 的 `/mnt/SSD2_8TB/zechuan/faq_acc/data/lvu/videos`。同一台机器上 GPU 训练在跑，所以用了 `nice -n 19`、`--workers 4`、`OMP_NUM_THREADS=1`。脚本和规则取自 main 0d7ecfe 的拷贝。CPU 依赖装在 `PYTHONPATH` 目录里：av 14.0.1、webrtcvad-wheels 2.0.14、numpy 2.2.6、matplotlib 3.9.2，从 pypi.tuna.tsinghua.edu.cn 镜像下载，没有用任何凭据。那台机器的系统 python 没有 torch，所以 `repro/tests/test_analysis.py` 没在那里跑。
+
+结果：1400 个视频里 1372 个分完类，28 个没有视频文件（全部是 `no file`），0 个读不出来。1372 个都有音轨。类别：Action-heavy 117，Dialog-heavy 116，Scene-transition 134，Static-scene 132，Mixed-content 873。阈值：motion P75 0.0565、P25 0.0304；cut_rate P75 9.59、P25 2.24 次/分钟；speech_ratio P75 0.785。原始数据在 `classification_thresholds.json`。单类样本偏少（每类约 120–130），主要原因是多条条件同时满足时一律算 Mixed。
 
 ## 2. Table 8：门控权重
 
