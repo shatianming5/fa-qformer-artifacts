@@ -20,6 +20,7 @@
 3. **只用 val 选 epoch**：recipe 把 test 也放进 `valid_splits`，LAVIS 会在 val 和 test 中取最高的那个 epoch，等于用 test 选模型。这里 `valid_splits=['val']`，训练结束后用 val 最好的 checkpoint 在 test 上评一次。Breakfast 的 test 就是 val（同一组 355 个视频，yaml 如此），所以 Breakfast 只有 val。
 4. 其余（epoch 数、帧数、memory bank、学习率、beam 5、seed 42）与 `code/gpu-67/run_scripts/<任务>/train*.sh` 相同。
 5. **LVU 只训 10 个 epoch（recipe 50），所有 LVU 表格都标「10 epoch，短于 recipe」**。LVU 在 gpu-67 的两张与他人共用的 A100 64 GB 上单卡跑（有效 batch 4 = 1 卡 × batch 4，与 recipe 的 4 卡 × batch 1 相同；warmup 1000 步，同 recipe）。实测 scene 每步（4 个视频）Dense 13 s、FA-QFormer 24 s，50 epoch 要约 55 h 和 100 h，单 scene 就超出 7 天预算的可用卡时。学习率按 10 epoch 的 cosine 走完，不是 50 epoch 中途截断。batch 1 × accum 4 的同等设置更慢（每视频 10–21 s），已停（`gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/failed/lvu_scene_*_bs1`、`*_bs4_e50`，都只到 epoch 0，没有结果）。
+6. **MSR-VTT-QA 只训 1 个 epoch（recipe 5），所有 MSR-VTT-QA 表格都标「1 epoch，短于 recipe」**。有效 batch 按本仓库 `run_scripts/msrvtt/train_qa.sh` 的 4 卡 × 32 = 128（不是第 1 条的 72），warmup 按 recipe 的 1000 步 × 128 = 12.8 万个样本换算。训练集 14.9 万题，单卡实测速度（MSVD-QA：A6000 上 FA-QFormer 每样本约 0.46 s，4090 D 上 MA-LMM 约 0.33 s）下 5 epoch 要约 95 h 和 70 h（不含 7.3 万题 test），超出预算；1 epoch 约 19 h 和 14 h。学习率按 1 epoch 走，不是 5 epoch 中途截断。
 
 ## 结果
 
@@ -38,15 +39,18 @@
 - 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
 - 运行时 `guarded.sh` 被替换过一次（换成修过「自己的进程」判断的版本），这个 run 的 `status.txt` 里的 EXIT 行是手写的，依据是 `train.log` 正常结束。
 
-### 进行中（2027-01-01 07:10 CST）
+### 进行中（2027-01-01 13:30 CST）
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
-| MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 3 × 24 = 72，5 epoch | epoch 0 的 val top-1 59.27（中间值，非最终） | 约 2027-01-01 22:00 |
-| MSVD-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 3 × 24 = 72，5 epoch | epoch 0 的 val top-1 59.73（中间值，非最终） | 约 2027-01-01 18:00 |
-| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | 刚启动 | 约 22 h + val |
-| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | 刚启动 | 约 12 h + val |
-| Breakfast | MA-LMM、Dense；MSR-VTT-QA ×2；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用） | 未定 |
+| MSVD-QA | FA-QFormer | gpu-138 A6000（GPU 1，独占） | 1 × 9 × 8 = 72，5 epoch | val top-1 e0 59.27、e1 60.41（中间值，非最终）；epoch 2 | 约 2027-01-01 22:00 |
+| MSVD-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 3 × 24 = 72，5 epoch | val top-1 e0 59.73、e1 61.45、e2 61.18（中间值，非最终）；epoch 3 | 约 2027-01-01 18:00 |
+| MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1，接在 MSVD-QA 后） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 排队 | 约 27 h（含 7.3 万题 test） |
+| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSVD-QA 后） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 排队；帧在 gpu-136 上重抽 | 约 20 h |
+| ActivityNet-QA | 两个方法 | 未定（先到 gpu-136） | 1 × · × · = 72，5 epoch | 视频从 CloudLab 传到 gpu-136（约 8 MB/s，约 5 h），再用同一版 ffmpeg 抽帧 | — |
+| LVU scene | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | val top-1 e0 74.05、e1 75.95（中间值）；epoch 2 | 约 2027-01-02 05:00 |
+| LVU scene | Dense | gpu-67 A100（GPU 3，共用） | 1 × 4 × 1 = 4，10 epoch（短于 recipe） | val top-1 e0 74.43、e1 77.48、e2 74.05（中间值）；epoch 4 | 约 2027-01-01 20:00 |
+| Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡（GPU 2–5 被他人占用）；`jobs1.txt` 里的 MSR-VTT-QA 两行已注释掉，由上面两行代替 | 未定 |
 
 两个 MSVD-QA 的训练 loss 尺度相差很大（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），原因未查（未验证）；val top-1 的数量级一致。
 
