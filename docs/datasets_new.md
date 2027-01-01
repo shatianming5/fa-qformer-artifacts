@@ -126,3 +126,22 @@ HourVideo 的步骤相同，但要换成 `hourvideo`、`dev_v1.0_annotations.jso
 | gpu-67 `/mnt/SSD2_8TB/zechuan/faq_datasets/` | `repo/` 代码 checkout，作为默认数据目录 |
 | gpu-68 `/mnt/HDD2_4TB/zechuan/faq_datasets/` | `repo/`，`dummy/` 里的假样本、日志和预测（共 440K，checkpoint 已删），`watch.sh` 和 `dummy_run.sh` |
 | CloudLab `/data/gaoy31/faq_ds_test/` | 测试用的 checkout，以及补装的 deps（105 MB，在 faq_repro_test 之外） |
+
+## 7. ActivityNet-QA 的视频（第三方转存，2027-01-01）
+
+owner 同意用 HF 上的 ActivityNet 全量转存取 train/val 视频（YouTube 在 942 个视频后就拦 CloudLab 的 IP）。下载和抽帧都在 CloudLab（`/data/gaoy31/faq_acc/activitynet/`）上做。用到的仓库都**不是 gated**，走的是官方 `https://huggingface.co` 端点，没带 token，也没经过镜像。
+
+**所有 ActivityNet-QA 结果都要注明：视频来自第三方转存（以及 145 个自己从 YouTube 下的），不是原作者当年下载的文件。**
+
+| 项 | 内容 |
+|---|---|
+| 官方划分 | github.com/MILVLG/activitynet-qa @ `2cf80ae`，`dataset/{train,val,test}_q.json`。sha256 分别为 `a9db856c…`、`810299378…`、`54d72956…`。视频数 3200 / 1800 / 800，题数 32000 / 18000 / 8000 |
+| 与仓库标注的差别 | `code/gpu-67/data/activitynet/annotation` 是 MA-LMM 的标注，视频数 3194 / 1797 / 796，是官方的子集（多出 0 个，少 6 / 3 / 4 个）。下载按官方的 5800 个来 |
+| 转存 1 | HF `shajiayu1/Activitynet` @ `fcaf3e0849c1f1e3cc21731918663d5f65b6f2f7`：`v1-2_train.tar.gz_*`（29 段，119.4 GB）、`v1-2_val.tar.gz_*`（14 段，57.2 GB）、`v1-3_train_val.tar.gz_*`（53 段，220.0 GB）。按 README，这是 ActivityNet 1.2 + 1.3 的 train/val 视频 |
+| 转存 2 | HF `YimuWang/ActivityNet` @ `1a20776262cc1fe3761588843cad26b62c2b7125`：`v1-2_test.tar.gz.*`（14 段，58.1 GB）和 `v1-3_test.tar.gz.*`（18 段，71.7 GB）；另有 `missing_files.zip`、`missing_files_v1-{2,3}_test.zip`，只按 HTTP Range 取了需要的成员 |
+| 怎么下的 | `an_fetch.py` 按顺序流式读取各段，同时算每段的 sha256，与 HF API 的 `lfs.sha256` 和大小对比，再用 `tarfile` 流式解包，只留 5800 个 id 里的视频（`v_<id>.*`），整包不落盘。zip 用 `an_zip.py` 读中央目录，只取需要的成员，由 zipfile 校验 CRC-32 |
+| 校验 | 128 段 sha256 和大小**全部一致**（`repro/accuracy/results/activitynet_data/hf_parts_sha256.json`）。留下的 5918 个文件（含 zip 里与 tar 重复的成员）各自的 sha256 在 `videos_sha256.txt` |
+| 缺失 | train 0 / 3200，val 0 / 1800，test 0 / 800。test 的 655 个来自转存 2 的 test 包，其余 145 个 test 视频用的是之前 yt-dlp 从 YouTube 下的（360p）。train/val 的 5000 个全部来自转存 1 |
+| 下载量 | 转存 1 流式读了 396.6 GB，转存 2 读了 129.8 GB，再加 zip 成员约 6.4 GB；落盘 143 GB 视频 |
+| 抽帧 | CloudLab 上 `repro/accuracy/extract.sh`，10 fps，高 256，与其余数据集相同。ffmpeg 是 6.1.1（Ubuntu 24.04 官方 apt 源，为此新装的）；LVU 用的是 gpu-67 的 4.4.2。抽完后用 `an_check.py` 把每个视频的帧数和 ffprobe 时长 × 10 对比 |
+| 状态 | 视频齐了；抽帧进行中。训练前还要跑 `prepare_annotations.py activitynet`，并把帧拷到训练机 |

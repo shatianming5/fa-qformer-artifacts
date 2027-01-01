@@ -1,0 +1,898 @@
+[
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.00",
+"size": 4194304000,
+"sha256": "f361c3f201745f1951b7f6dd22069085db04736c3d19eeb4c72ac35ebd9cf482",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.01",
+"size": 4194304000,
+"sha256": "6577c76853b0e25a8cc0144ee867c62f4c9f229be76458b15e7f242a1e6f78f2",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.02",
+"size": 4194304000,
+"sha256": "bf7fef61c7c8e4d202cfa5702b0ade27fa203685598501337da00bba62725723",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.03",
+"size": 4194304000,
+"sha256": "5c839e73be8fe894b8e21356a62cb3fcba8fbf0766bd88b3ce953d0c851ec269",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.04",
+"size": 4194304000,
+"sha256": "a4e76629544143b504593b993ea67cb5a014fa391e0ad3d5e455342c6fc1c767",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.05",
+"size": 4194304000,
+"sha256": "45840394be695f15478c47e682428598a540a33e800ad5903bd84c3a5dda8692",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.06",
+"size": 4194304000,
+"sha256": "1170e038959c78333ba85b309ae8b8bd0881296f51949d61342b880991d880bc",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.07",
+"size": 4194304000,
+"sha256": "7ffb1751ec8bd443faebabedf17a7e5312d59e58200fd8b53b18bc81072126fd",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.08",
+"size": 4194304000,
+"sha256": "f04b66acab5f8451659c9db4bd322601ba54cbda5012b3eaabd74f6ee2807208",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.09",
+"size": 4194304000,
+"sha256": "2a52e93082da25b6bec812e26e99085e326004e7278bc2d880313806c86d72ed",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.10",
+"size": 4194304000,
+"sha256": "59c396b070db0df6af456088f0b83081b1d60c72cc71d49e86cc2100850852d8",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.11",
+"size": 4194304000,
+"sha256": "c9a829bea0e3cf26e83e9e80c4d1d7a5cf07576af91c695188f88aa7fadffbea",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.12",
+"size": 4194304000,
+"sha256": "c49eeec20519d95a0956cbe0f85d15c96e4ce3898e0576ff04bb276d334e0b7e",
+"ok": true
+},
+{
+"source": "v1-2_test",
+"part": "v1-2_test.tar.gz.13",
+"size": 3543497960,
+"sha256": "4155fcf720960e4f35769d1a117382e3b9f05df0d9ad583637a46f3c140a082e",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_aa",
+"size": 4194304000,
+"sha256": "14c7d31d3d34e6d2c27240a69d6734528295bd497f7d6aed67f6f7f3a4ac83ab",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ab",
+"size": 4194304000,
+"sha256": "d6a3a6bc2369b450b08e911306e0780f6dad11d8090c3143f26dd4453ee50ee9",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ac",
+"size": 4194304000,
+"sha256": "d4cf214623928c4dae110887bcc978a210de96777f7c14a8a661e5e4c9ae417f",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ad",
+"size": 4194304000,
+"sha256": "89d3b7b6ad10bda6894b001768763de1e08ee69e28b08de0795d93b7a6107643",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ae",
+"size": 4194304000,
+"sha256": "876e9c01fe9dc6d5bf868f2e3760af2eed9e08a2dd08eb90230fab79657460ae",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_af",
+"size": 4194304000,
+"sha256": "edee3fff13ea5ecba52c7ed9783ceff179dc8598de07cd23b18c6fabd1d3fb66",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ag",
+"size": 4194304000,
+"sha256": "8602441bd94107267cb97ffaa2be62be474edda59c2ec1e638a0867fd4dbe796",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ah",
+"size": 4194304000,
+"sha256": "a89792fb4aea0fbeade48de320c6e36bb8c352b87766f4996730605823725be2",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ai",
+"size": 4194304000,
+"sha256": "a52ac47c177ca2668a1f05ef06393ec2445ad743e5200945df1d9bbe6bc13ed9",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_aj",
+"size": 4194304000,
+"sha256": "f2a91408eed8a206b5660aaec9ede6fbbecd1fc94a434edb5537403f03def26d",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ak",
+"size": 4194304000,
+"sha256": "7935b6b56fbcfcc7fb74cbabb6e859c1c11d01c2581d2f2ad52734fd039953c5",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_al",
+"size": 4194304000,
+"sha256": "9bb85c04f2e7ad06605ce6c7e1d56fb61f4860386994870c91c99851c6c62f83",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_am",
+"size": 4194304000,
+"sha256": "9dc08886befd6e09d800b9ca0eac973d79c03ec87908425a0af9d03a62faa9ae",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_an",
+"size": 4194304000,
+"sha256": "b7bcec5818adca6022245a89ba55218ec9ee23d2c0fd77718b38d7258bc30e43",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ao",
+"size": 4194304000,
+"sha256": "09cf2292e6e4899da1ebcec28155f196364b501cd503dfd22ada285369994d44",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ap",
+"size": 4194304000,
+"sha256": "0cadf8631e09ec1c6bd1f5629534d926420a504151b1760dee46767ddc9d1479",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_aq",
+"size": 4194304000,
+"sha256": "10d66edb2eb8e9879739107230978c7cd0a6a3165295c08b8e489026a11baeb7",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ar",
+"size": 4194304000,
+"sha256": "3c589cc57e15ab245627632aa5cee5ae2862cb5b789e7f4cf3342db6a5be4984",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_as",
+"size": 4194304000,
+"sha256": "287dd3754090f2d81c0098da19aa0c17602f12f5a978076644b3f87c8f992ab7",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_at",
+"size": 4194304000,
+"sha256": "bffd6a06e6b7279d53306b24bac3f80c300d444f0bd50757243e6eeea79a1ed3",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_au",
+"size": 4194304000,
+"sha256": "47fe3575bf8a830d05786bc1e36bf49d8205e0ce5a0aaa0120b15f009a0c49e4",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_av",
+"size": 4194304000,
+"sha256": "d0371d7a2cab0ca8d9a7a272f076f5697d8831e45ee0ac621d0042e07885f369",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_aw",
+"size": 4194304000,
+"sha256": "9f0d37f3776d3245da42b46d3256abf36b7e75ebc557eb518d161c46bd35e45c",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ax",
+"size": 4194304000,
+"sha256": "a9f08ae5d3edae43ce716cdfb66e4b5642c6e430120227ac2ba7b4ac0c63637c",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ay",
+"size": 4194304000,
+"sha256": "e060900a8cf4e4c64496b819dfd44a642eb22b52443815af94ba030ca4fd865f",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_az",
+"size": 4194304000,
+"sha256": "9678c4f67d6c622f39c47789f2d4c67fcb859bb4bc77c72e569e544432c68387",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_ba",
+"size": 4194304000,
+"sha256": "a2ea90034768dd84e1c13d33f8ee312709ad41ad28a32496b16bf17d8ddf4985",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_bb",
+"size": 4194304000,
+"sha256": "9c3cdae0bcc0e86de471dc27372a73323e20fb6ec22edeba9b9d89c51e32403c",
+"ok": true
+},
+{
+"source": "v1-2_train",
+"part": "v1-2_train.tar.gz_bc",
+"size": 1948087923,
+"sha256": "1bf6a3a13e05fd4bd2073fb5e4cead9def30852b173a2edfa889b74833a064d6",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_aa",
+"size": 4194304000,
+"sha256": "1af584683ea22154f0b888c412bb5cc0f1b862f83675a730629be6256af11604",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ab",
+"size": 4194304000,
+"sha256": "7654bec93be687695db7fc03b51b4d8bf4b10b86e610a64e40733fecd8e2d243",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ac",
+"size": 4194304000,
+"sha256": "d62b6ecb8d31358300b18e0979186c6ad8aaeba6cb15f8f053264fa8ab3eddf5",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ad",
+"size": 4194304000,
+"sha256": "5ab9ec8f1de86f77042134096da9b50211bdb477d72f8de736c7dbc9c7e9da35",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ae",
+"size": 4194304000,
+"sha256": "75a83d3157cf4a096919adf82516874dea79b7dd1f4c98b5dac250733dd843b6",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_af",
+"size": 4194304000,
+"sha256": "2ee6eacaf60df7fa708da36869bddd31b999c19cccaf72e571d1b3cb0c3f7db6",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ag",
+"size": 4194304000,
+"sha256": "73d45b93be01a0f15b3e7b4bc86d97a797abbd98cf80d9028063992cc7bef4d4",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ah",
+"size": 4194304000,
+"sha256": "c3865eca7d6c17bb8fa123b7f36cf0fe5423fbe71a036b507232dcc4d8dd8838",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ai",
+"size": 4194304000,
+"sha256": "5ba3041faf5431b60fd3ed38fe9c8d61cc9627d8184837f6ad010b78c86b4162",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_aj",
+"size": 4194304000,
+"sha256": "f060b7abfc8acf8b1f6af09b20c4de5677d1e51115f75b2f8a2fef03bb3c50a5",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_ak",
+"size": 4194304000,
+"sha256": "ee43ad67d3af3d368f4b72565dc5d2c4ae02cf54545ee54d9e54248c0e4f8d49",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_al",
+"size": 4194304000,
+"sha256": "741bba6243d23e036db24d8bf934a9f544a302082d49048718c06b250fbb7934",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_am",
+"size": 4194304000,
+"sha256": "e346aa679887717e2f7b867b873d096073d5eb306a9e393bdf592cff511ab193",
+"ok": true
+},
+{
+"source": "v1-2_val",
+"part": "v1-2_val.tar.gz_an",
+"size": 2704037512,
+"sha256": "134e99d0ec1994616baa1e9533bf3609cfb9ca801b9c7c08abc5e7ab1f0b9dbc",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.00",
+"size": 4194304000,
+"sha256": "6f9676628b3390deae1eb88b06ee27366bfbd2819503b58b235227cce4b07803",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.01",
+"size": 4194304000,
+"sha256": "f2cab315bf264085b1190d0f6d1cc6875f96c9e4845e8abe804df4f2652c1c64",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.02",
+"size": 4194304000,
+"sha256": "d6cd1a38eb91ed77fbf3184e0193474dd98941e875b65d5a136ee616e7f51fab",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.03",
+"size": 4194304000,
+"sha256": "963256b48ab36beb7be7a25ccc9b9bd9389e29c87b40d267666476833323fc6f",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.04",
+"size": 4194304000,
+"sha256": "90d008cdeb05909e396e5de032d2ba2ca3c0b722ccdf83158e571cd061ca74a7",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.05",
+"size": 4194304000,
+"sha256": "d1f4914399c041c7ce4206a29dfe3392253c14d0e59758195afdc7155f11d364",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.06",
+"size": 4194304000,
+"sha256": "eecd8f5f1c7e45ce2b337a6635f8ee53ad676fecee37d2ee21fc34a588313c82",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.07",
+"size": 4194304000,
+"sha256": "3eceedfa86271d0965b276f45ca97645ce5ad5fe4c9e52b35e07831b3f68798d",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.08",
+"size": 4194304000,
+"sha256": "1b83472777ebf48cc79ff7abc093a10a62a8c141405352c19be07363b115814b",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.09",
+"size": 4194304000,
+"sha256": "e7dbf34d15c7572dd6b425aaa54cb78925b0af70bb1872e6255ea4abfe687155",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.10",
+"size": 4194304000,
+"sha256": "47e81053d6d73b27e86c4571b114c4da5eaea4af88364c5ad103386d036f352b",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.11",
+"size": 4194304000,
+"sha256": "8d1ec25cb94bea86eb2ad478aeb1ddf869889c52455e82c2609087c2dbfcf48f",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.12",
+"size": 4194304000,
+"sha256": "28d36c02505c7b59ba3bba0f003ae65a12771ce25c2afea617f9615bdf9a9d26",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.13",
+"size": 4194304000,
+"sha256": "58ae45933b0f274872cbf4ab88500381f3d49f945ee2f39d4c64e55bc58496c1",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.14",
+"size": 4194304000,
+"sha256": "a4256e8aae6540481fc05d5b3711fe37cd6ae68fb9a50dc74c296e6e6203c1eb",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.15",
+"size": 4194304000,
+"sha256": "249bc6a13ecd4c2ba089523524d350cd91c11deb7d6d1d7c154eabc445c17b41",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.16",
+"size": 4194304000,
+"sha256": "0b907fdc0814f754e231edf61fb8e5d1cd5d8ee5309835f46489b830bf75f41c",
+"ok": true
+},
+{
+"source": "v1-3_test",
+"part": "v1-3_test.tar.gz.17",
+"size": 370774553,
+"sha256": "26b3336b71cc3924ab2a54fb4f17ce5de695013d3e9f35bdb506f7a27250827d",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_aa",
+"size": 4194304000,
+"sha256": "82d134c3771f5307e76138ba914e1ea76d7db9962a7e132c8666717b47cfd93c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ab",
+"size": 4194304000,
+"sha256": "318c0b2047af84184a0e5a1879cfa3cf667916171895ed18640b4b673fd7ce22",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ac",
+"size": 4194304000,
+"sha256": "8a5def8bf936acf8737f46e3bc361681cc082dcb314fed36c2776834d5dd060c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ad",
+"size": 4194304000,
+"sha256": "185056f7219b0bd40ae78aa8635a8ad471bf1f9ac1586b2c1599e743d3c09801",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ae",
+"size": 4194304000,
+"sha256": "b67582835e4346efdce8a1eb8af02877d143fbf62eb4182852eacf4c73c3613a",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_af",
+"size": 4194304000,
+"sha256": "6e67a54b94fcb638b23cc5c153eed1178f95148db2b56f9d3df341f3b54d8bf0",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ag",
+"size": 4194304000,
+"sha256": "5ef797695e9a8da71e1bab61f06393f1b2f2da47ae33f3ae5f2b2f566db806f1",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ah",
+"size": 4194304000,
+"sha256": "f606b3793d7dd98dd9c94a586cec0a15584e8ec906b948913637f4954e66a8b1",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ai",
+"size": 4194304000,
+"sha256": "1b114821ab81f436a90f2f84c455021a5fd104a6bb541a480d000403dcb8c0ae",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_aj",
+"size": 4194304000,
+"sha256": "7c5c4788096042f51f7dd1ea2d0bbca5ffd8a0f8b8392190a2ce50c474f9601e",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ak",
+"size": 4194304000,
+"sha256": "fd1e7a1ed998368292878b025fcee750145f24b04a9e3f7ec22da55ec2db1ec4",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_al",
+"size": 4194304000,
+"sha256": "687a3ebec7c418370007cbe345dbbedc9130e5c287ad417d786e1690309c2f45",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_am",
+"size": 4194304000,
+"sha256": "a8ae5132b2c103dda7decceea3cbcbda430002225be84bb98684ddcbe6bf206d",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_an",
+"size": 4194304000,
+"sha256": "c4074db707cb09234c7d01bb5f223bcccb5d322ff32dfd0611a98f205c684ec8",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ao",
+"size": 4194304000,
+"sha256": "706ee6b3fdb14d763d243d628ff63ead2a96bede4cc05c5e82a4c74fdb97f69e",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ap",
+"size": 4194304000,
+"sha256": "9e0b8556364f77dd214193bafba0a9e4d7967f590b028d2905b76c2d6b4d9e3c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_aq",
+"size": 4194304000,
+"sha256": "8e7ce2895be6937fbba9231419c0113894f2cba29f4d4761de9f92076c9de86b",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ar",
+"size": 4194304000,
+"sha256": "b81696fcad1ecf4dc6208f4547a2540f3c45f1080b92eeac5d341f00afbb8554",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_as",
+"size": 4194304000,
+"sha256": "fad24d6471963de4c7732ce843ff7a7a14ff59c771dfcfadf45a75d957519c52",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_at",
+"size": 4194304000,
+"sha256": "34f6992b3cfe45aca4358ae9f1265a30effb709c674e62dfd242bfd4c17b78cc",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_au",
+"size": 4194304000,
+"sha256": "494c9fac1ae44547f067c8c8f9b2557949ea24fa8292b9cd9558669b78e1a252",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_av",
+"size": 4194304000,
+"sha256": "b14bd183184edb645fb2e1e06809ea74908c397688e43d5011904f2b85857833",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_aw",
+"size": 4194304000,
+"sha256": "134f5d0c19dce7f32a7411ed2b01aedfcedd5e00ab8e739d6c1cddc7a4269e62",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ax",
+"size": 4194304000,
+"sha256": "1f3e6b0e6ec0d51810d2e4105f5325b2ed0f25677cab07e9e7f913b7e3a755a7",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ay",
+"size": 4194304000,
+"sha256": "5d978d3852f25a6a025fc456dd4e247fd137530e17392e6ed810c487ca52c2ba",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_az",
+"size": 4194304000,
+"sha256": "4a52ffc8267f803a23a047b2bbfadc54d8268c015892cdec115bd72aeccee9bb",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ba",
+"size": 4194304000,
+"sha256": "15d1a4792d70bc4b001a101aab2261cdaa06c7305875e87b9b48498443a64097",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bb",
+"size": 4194304000,
+"sha256": "82f075cf1af57d272c0d1e8e5ca73e5b07fda8dc563ac0a7a433fc21c5dc30f9",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bc",
+"size": 4194304000,
+"sha256": "8f1b72925a3b74b668e5e11cb8e7d89934be5efd095aed743abcf1964ab63d6e",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bd",
+"size": 4194304000,
+"sha256": "45ed778234b7a7bc9f55b21896609a09aeb246ce505b829e14342140d88607dd",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_be",
+"size": 4194304000,
+"sha256": "b3b1210233af547e14ea9878ab57bbf31308c912d32df8b40ceb20af894c2c89",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bf",
+"size": 4194304000,
+"sha256": "f45c0e1bde08aaf19f332dc26c1fea3ed1c4d4eedb895b6c84810f237b2ec3aa",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bg",
+"size": 4194304000,
+"sha256": "b2297402cb12da2e08558b7a4a327795a9e909fd28f40c0e3d2072d7d6ebca84",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bh",
+"size": 4194304000,
+"sha256": "06e41f688417492a7c3e555c486249f65500468232d8a1d04950261b5402b56c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bi",
+"size": 4194304000,
+"sha256": "7c692986dc49ce39de4e78d9a15bd6459be7c9f4c55ad8ea23ad023aa890acd4",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bj",
+"size": 4194304000,
+"sha256": "529a0ca14a86ff674aa01e956d74e84c8eb844d7296868a74e04f991a5ce4998",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bk",
+"size": 4194304000,
+"sha256": "4121ff8583c82334e18e9207a30afa1687a3289672dab076ffad3c7c2a5a2964",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bl",
+"size": 4194304000,
+"sha256": "ec03bf490526b554ae6b9beaf8c43200bfcfabc14fe99692f864146f7fa9e276",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bm",
+"size": 4194304000,
+"sha256": "b5c2c42b6e155b6e0c71769e61583c1273a5d8946eaf0f942cf2dcd8996adca0",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bn",
+"size": 4194304000,
+"sha256": "05b1df39e53a27f6c0d8210f98cb76f3aacb86b5bf0b47f783421839457c83ef",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bo",
+"size": 4194304000,
+"sha256": "79015605d50ca6144e35b92f3e3ba1f447aeef821a2af0f42ce6c740db20d3cc",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bp",
+"size": 4194304000,
+"sha256": "c25b48ff20683609b39d1aa628da3b857cbf03dca6eea96705ec1f76d956a123",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bq",
+"size": 4194304000,
+"sha256": "738de2208e772b62c12a38fa5174a8c02cccea0c5db1a7a00129a174460ac04c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_br",
+"size": 4194304000,
+"sha256": "96b91d28bdcdded132ebd87e83fa9814d90f569af2a46c5a11fdfb7ad25a8f25",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bs",
+"size": 4194304000,
+"sha256": "cc020a124301a1b2ee03e48c1ba4719a93ff2725537e21e1b100029cd2ed9c48",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bt",
+"size": 4194304000,
+"sha256": "1ecfd6bb168cb2f554e9aa328aaab44d9c09ed1ffa53f01c6166711a6d15de34",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bu",
+"size": 4194304000,
+"sha256": "b4543dd103731ee434830e170e693a4e5527d3ae76af51ed1070dab639d135de",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bv",
+"size": 4194304000,
+"sha256": "e21eb6e35e0615363de21b3422655a1a508a64980cd8c2f8e6737886be28d6c3",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bw",
+"size": 4194304000,
+"sha256": "cff9a9ae9eb59f3878de4a9da5643367108b4d00e50643f152de5e147a916338",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bx",
+"size": 4194304000,
+"sha256": "8b796640aab14fb3b928b95e2a4cdb89837cd680c4a5fdbdb44529b145a88d2e",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_by",
+"size": 4194304000,
+"sha256": "c9ee8cff89808c2d076481758062ac82695d48d27556265222dfaaaf5e6ac08c",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_bz",
+"size": 4194304000,
+"sha256": "d239908389a77eb07950e79a5fa6f9c2d884df75e6187e66c44ac8c11b710494",
+"ok": true
+},
+{
+"source": "v1-3_train_val",
+"part": "v1-3_train_val.tar.gz_ca",
+"size": 1872819189,
+"sha256": "966b5643c2d73250b983d0362f16e4c78703369d8db68e17a77525f909f6a602",
+"ok": true
+}
+]
