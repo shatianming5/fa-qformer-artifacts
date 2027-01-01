@@ -27,7 +27,7 @@
 ## Table 2：MSVD-QA
 
 - **旧**：未验证（论文的这一格没有在本仓库里核过，需要对照 Overleaf 源文件补上行号和数值）。
-- **新**：FA-QFormer **59.03** test top-1（top-5 83.73），MA-LMM（上游 `ffe9fa9`，同设置重跑）**60.31**（top-5 84.13）。5 epoch，20 帧，memory bank 10，有效 batch 72，val 选 epoch（FA-QFormer epoch 3，MA-LMM epoch 1），再在 test（13157 题）上评一次。这次 FA-QFormer 比 MA-LMM 低 1.28 个点，正文里说 FA-QFormer 在 MSVD-QA 上更好的句子要改。来源：`repro/accuracy/results/msvd_qa_fa_qformer/summary.json`、`repro/accuracy/results/msvd_qa_upstream/summary.json`，`docs/accuracy.md`「MSVD-QA」。
+- **新**：FA-QFormer **59.03** test top-1（top-5 83.73），MA-LMM（上游 `ffe9fa9`，同设置重跑）**60.31**（top-5 84.13）。5 epoch，20 帧，memory bank 10，有效 batch 72，val 选 epoch（FA-QFormer epoch 3，MA-LMM epoch 1），再在 test（13157 题）上评一次。这次 FA-QFormer 比 MA-LMM 低 1.28 个点；正文若有 FA-QFormer 在 MSVD-QA 上更好的说法，要随之改（未核）。来源：`repro/accuracy/results/msvd_qa_fa_qformer/summary.json`、`repro/accuracy/results/msvd_qa_upstream/summary.json`，`docs/accuracy.md`「MSVD-QA」。
 - 表注加上："MSVD-QA: top-1 accuracy (first of 5 beams equals the answer) on the 13,157 test questions, using the checkpoint with the best validation accuracy; 20 frames, memory bank 10, 5 epochs, effective batch 72."
 
 ## Table 2：HourVideo
