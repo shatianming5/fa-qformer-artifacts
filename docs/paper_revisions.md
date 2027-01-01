@@ -77,6 +77,41 @@
 - 表注替换为："Peak GPU memory (torch.cuda.max_memory_allocated, input video included) of one video at 10,000 and 32,000 frames on one RTX 4090 D 48 GB; no method runs out of memory, since the Q-Former attention spans at most the 20-frame memory bank."
 - 论文的 80 GB 设置无法复现：我们能用到的 GPU 里没有 80 GB 的卡（A100-SXM 64 GB、RTX 4090 D 48 GB、RTX A6000 48 GB）。正文要写明 GPU 型号和显存大小。
 
+## Table 6：三条路径的消融
+
+- **旧**：10 行（Dense、A1–A8、完整模型）的精度、显存和速度都无法溯源（`docs/findings.md` 第 1 条：没有 profiling 输出，也没有对应日志）。
+- **新**：未验证，已排队（`gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/jobs1.txt` 的 `abl_*` 行，等 GPU 2–5）。每行用 `repro/accuracy/ablation.sh`，行名与开关对应如下（开关在 `my_nsa.py:70-71`，默认值等于完整模型）：
+
+| 行 | `ROW` | 设置 |
+|---|---|---|
+| Dense | `dense` | `model.qformer_attn_type dense` |
+| A1 G | `a1_G` | `pathways cmp` |
+| A2 L | `a2_L` | `pathways win` |
+| A3 S | `a3_S` | `pathways slc` |
+| A4 G+L | `a4_GL` | `pathways cmp,win` |
+| A5 G+S | `a5_GS` | `pathways cmp,slc` |
+| A6 L+S | `a6_LS` | `pathways slc,win` |
+| A7 固定门控 | `a7_fixed_gate` | `fixed_gates True`（三路等权） |
+| A8 随机选块 | `a8_random_blocks` | `random_selection True` |
+| 完整模型 | `full` | 无改动（w=32、l=8、d=8、块大小 16、k=4） |
+
+- 表注写："Ablations on Breakfast (substituting LVU), 100 frames, memory bank 20, **5 epochs** (the main Breakfast run uses 20), one RTX 4090 D node with 4 GPUs; accuracy is val top-1, memory is peak allocated GiB per GPU during training, speed is training iterations per second." 论文原写的是 LVU；LVU 全部 7 个任务排在第 4 位，时间不够在 LVU 上再跑 10 行，所以换成 Breakfast。
+- 精度、峰值显存、速度都从同一个 run 的 `log.txt` 取（`repro/accuracy/summarize.py`）。
+
+## Table 7：超参数敏感性（按代码默认值重新设计）
+
+- **旧**：论文的取值（l = 32–128，w = 256–1024）与代码对不上。Q-Former 每次注意力的 key 最多约 924 个，w = 1024 已经比整个序列还长；清单写「7 组」，论文 Table 7 实际有 9 行（3 条路径各 3 组）。显存序列无法溯源（`docs/findings.md` 第 1 条）。
+- **新**：未验证，已排队（同上，`abl_ld4`、`abl_ld16`、`abl_k2`、`abl_k8`、`abl_w16`、`abl_w64`）。围绕代码默认值（w=32、l=8、d=8、块大小 16、k=4；`Qformer.py:508-512`）一次只改一个因素，其余保持默认，默认值那一行就是 Table 6 的「完整模型」：
+
+| 因素 | 取值（粗体为默认） | `ROW` |
+|---|---|---|
+| 压缩块 (l, d) | (4, 4)，**(8, 8)**，(16, 16) | `ld4`、`full`、`ld16` |
+| 选中块数 k（块大小 16） | 2，**4**，8 | `k2`、`full`、`k8` |
+| 滑动窗口 w | 16，**32**，64 | `w16`、`full`、`w64` |
+
+- 共 7 个不同配置（9 格里 3 个默认格是同一个 run）。设置同 Table 6：Breakfast，5 epoch，表注同上。
+- 正文里描述 Table 7 的句子（「w 取 256–1024」之类）要一起改成上面的取值。
+
 ## Table 8：各类视频的门控权重
 
 - **旧**：五类视频（Action-heavy、Dialog-heavy、Scene-transition、Static-scene、Mixed-content）在 Global / Local / Salient 三条路径上的平均门控权重（%）：25.3/45.2/29.5、18.7/35.8/45.5、42.1/28.3/29.6、38.9/41.2/19.9、32.5/36.8/30.7，平均 31.5/37.5/31.0。论文没写视频从哪个数据集来、怎么分类，也没有数据。
