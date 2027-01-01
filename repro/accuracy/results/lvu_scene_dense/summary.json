@@ -1,0 +1,37 @@
+[
+ {
+  "run": "runs/lvu_scene_dense",
+  "sha": "be9fb32+scripts181fe17",
+  "host_gpus": "host: 7T83-8xA100-67 gpus: 3",
+  "gpu": "NVIDIA A100-SXM-64GB, 580.178.04",
+  "val_per_epoch": [
+   74.43,
+   77.48,
+   74.05,
+   77.1,
+   77.48,
+   80.53,
+   77.1,
+   80.53,
+   80.53,
+   80.92
+  ],
+  "metric": "top1",
+  "best_epoch": 9,
+  "best_val": {
+   "top1": 80.92,
+   "top5": 92.75
+  },
+  "test": [
+   {
+    "top1": 82.55,
+    "top5": 94.34
+   }
+  ],
+  "peak_mem_gib": 23.3,
+  "s_per_iter": 15.61,
+  "iters_per_epoch": 296,
+  "wall_h": 17.15,
+  "gpu_h": 17.1
+ }
+]

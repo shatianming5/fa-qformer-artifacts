@@ -1,0 +1,1298 @@
+/mnt/HDD_14TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:19: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_fwd(orig_func)  # type: ignore
+/mnt/HDD_14TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:30: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_bwd(orig_func)  # type: ignore
+0
+| distributed init (rank 0, world 1): env://
+[rank0]:[W101 00:28:31.180342488 ProcessGroupNCCL.cpp:4115] [PG ID 0 PG GUID 0 Rank 0]  using GPU 0 to perform barrier as devices used by this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping is incorrect.Specify device_ids in barrier() to force use of a particular device,or call init_process_group() with a device_id.
+INFO:root:
+=====  Running Parameters    =====
+INFO:root:{
+    "accum_grad_iters": 8,
+    "amp": true,
+    "batch_size_eval": 9,
+    "batch_size_train": 9,
+    "device": "cuda",
+    "dist_backend": "nccl",
+    "dist_url": "env://",
+    "distributed": true,
+    "evaluate": false,
+    "gpu": 0,
+    "inference_method": "generate",
+    "init_lr": 0.0001,
+    "log_dir": "/mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit",
+    "log_freq": 50,
+    "lr_sched": "linear_warmup_cosine_lr",
+    "max_epoch": 5,
+    "max_len": 10,
+    "min_len": 1,
+    "min_lr": 0,
+    "num_beams": 5,
+    "num_workers": 8,
+    "output_dir": "/mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer",
+    "prefix": "train",
+    "prompt": "Question: {} Short answer:",
+    "rank": 0,
+    "report_metric": true,
+    "resume_ckpt_path": null,
+    "seed": 42,
+    "shuffle_buffer": 10000,
+    "suffix": null,
+    "task": "vqa",
+    "test_splits": [
+        "test"
+    ],
+    "train_splits": [
+        "train"
+    ],
+    "valid_splits": [
+        "val"
+    ],
+    "warmup_lr": 1e-08,
+    "warmup_steps": 1000,
+    "weight_decay": 0.05,
+    "world_size": 1
+}
+INFO:root:
+======  Dataset Attributes  ======
+INFO:root:
+======== msvd_qa =======
+INFO:root:{
+    "build_info": {
+        "annotations": {
+            "ans2label": {
+                "storage": "msvd/annotation/qa_ans2label.json",
+                "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/train_ans2label.json"
+            },
+            "test": {
+                "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_test.json",
+                "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_test.json"
+            },
+            "train": {
+                "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_train.json",
+                "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_train.json"
+            },
+            "val": {
+                "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_val.json",
+                "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_val.json"
+            }
+        },
+        "instance_id_key": "question_id",
+        "videos": {
+            "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/frames"
+        }
+    },
+    "data_type": "videos",
+    "num_frames": 20,
+    "text_processor": {
+        "eval": {
+            "name": "blip_question",
+            "prompt": ""
+        },
+        "train": {
+            "name": "blip_question",
+            "prompt": "Question: {} Short answer:"
+        }
+    },
+    "vis_processor": {
+        "eval": {
+            "image_size": 224,
+            "name": "blip2_video_eval"
+        },
+        "train": {
+            "image_size": 224,
+            "name": "blip2_video_train"
+        }
+    }
+}
+INFO:root:
+======  Model Attributes  ======
+INFO:root:{
+    "arch": "blip2_vicuna_instruct_malmm",
+    "drop_path_rate": 0,
+    "finetuned": "",
+    "freeze_vit": true,
+    "image_size": 224,
+    "llm_model": "/mnt/HDD_14TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+    "load_finetuned": false,
+    "load_pretrained": true,
+    "max_num_frames": 120,
+    "memory_bank_length": 10,
+    "model_type": "vicuna7b",
+    "num_frames": 20,
+    "num_query_token": 32,
+    "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+    "prompt": "",
+    "qformer_attn_type": "fa_qformer",
+    "use_grad_checkpoint": false,
+    "use_triton_kernel": true,
+    "vit_precision": "fp16"
+}
+Using downloaded and verified file: /mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_train.json
+Using downloaded and verified file: /mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_val.json
+Using downloaded and verified file: /mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_test.json
+Using downloaded and verified file: /mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/../data/msvd/annotation/qa_ans2label.json
+INFO:root:Building datasets...
+INFO:lavis.models.blip2_models.modeling_llama:Flash Attention未安装，将使用标准注意力机制
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/eva_vit.py:440: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(cached_file, map_location="cpu")
+INFO:root:freeze vision encoder
+/mnt/HDD_14TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:568: UserWarning: `pad_token_id` should be positive but got -1. This will cause errors when batch generating, if there is padding. Please set `pad_token_id` explicitly as `model.generation_config.pad_token_id=PAD_TOKEN_ID` to avoid errors in generation
+  warnings.warn(
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.12it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.38it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.15it/s]
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:171: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(cached_file, map_location="cpu")
+INFO:root:load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+--------------------------------------------------
+训练加速配置:
+混合精度训练: True
+数据加载workers: 8
+Batch大小: 9
+梯度累积: 8
+有效批大小: 72
+
+数据加载优化配置:
+使用WebDataset: False
+锁页内存: False
+GPU数据预处理: False
+持久化工作进程: False
+--------------------------------------------------
+Evaluate mode-----------------------------------------------------------------
+False
+Get Runner-----------------------------------------------------------------
+<lavis.runners.runner_base.RunnerBase object at 0x75e7af6abdf0>
+INFO:root:Training config:
+{
+    "run": {
+        "task": "vqa",
+        "lr_sched": "linear_warmup_cosine_lr",
+        "init_lr": 0.0001,
+        "min_lr": 0,
+        "warmup_lr": 1e-08,
+        "warmup_steps": 1000,
+        "weight_decay": 0.05,
+        "max_epoch": 5,
+        "batch_size_train": 9,
+        "batch_size_eval": 9,
+        "num_workers": 8,
+        "accum_grad_iters": 8,
+        "max_len": 10,
+        "min_len": 1,
+        "num_beams": 5,
+        "inference_method": "generate",
+        "prompt": "Question: {} Short answer:",
+        "seed": 42,
+        "output_dir": "/mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer",
+        "amp": true,
+        "resume_ckpt_path": null,
+        "evaluate": false,
+        "train_splits": [
+            "train"
+        ],
+        "valid_splits": [
+            "val"
+        ],
+        "test_splits": [
+            "test"
+        ],
+        "device": "cuda",
+        "world_size": 1,
+        "dist_url": "env://",
+        "distributed": true,
+        "report_metric": true,
+        "suffix": null,
+        "log_freq": 50,
+        "prefix": "train",
+        "shuffle_buffer": 10000,
+        "rank": 0,
+        "gpu": 0,
+        "dist_backend": "nccl",
+        "log_dir": "/mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit"
+    },
+    "model": {
+        "arch": "blip2_vicuna_instruct_malmm",
+        "load_finetuned": false,
+        "load_pretrained": true,
+        "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+        "finetuned": "",
+        "image_size": 224,
+        "drop_path_rate": 0,
+        "use_grad_checkpoint": false,
+        "vit_precision": "fp16",
+        "freeze_vit": true,
+        "num_query_token": 32,
+        "llm_model": "/mnt/HDD_14TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+        "prompt": "",
+        "memory_bank_length": 10,
+        "num_frames": 20,
+        "max_num_frames": 120,
+        "model_type": "vicuna7b",
+        "use_triton_kernel": true,
+        "qformer_attn_type": "fa_qformer"
+    },
+    "preprocess": {
+        "vis_processor": {
+            "train": {
+                "name": "blip2_video_train",
+                "image_size": 224
+            },
+            "eval": {
+                "name": "blip2_video_eval",
+                "image_size": 224
+            }
+        },
+        "text_processor": {
+            "train": {
+                "name": "blip_caption",
+                "prompt": ""
+            },
+            "eval": {
+                "name": "blip_caption",
+                "prompt": ""
+            }
+        }
+    },
+    "datasets": {
+        "msvd_qa": {
+            "data_type": "videos",
+            "build_info": {
+                "annotations": {
+                    "train": {
+                        "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_train.json",
+                        "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_train.json"
+                    },
+                    "val": {
+                        "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_val.json",
+                        "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_val.json"
+                    },
+                    "test": {
+                        "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/qa_test.json",
+                        "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/annotation/qa_test.json"
+                    },
+                    "ans2label": {
+                        "url": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msvd/train_ans2label.json",
+                        "storage": "msvd/annotation/qa_ans2label.json"
+                    }
+                },
+                "videos": {
+                    "storage": "/mnt/HDD_14TB/zechuan/faq_acc/data/msvd/frames"
+                },
+                "instance_id_key": "question_id"
+            },
+            "vis_processor": {
+                "train": {
+                    "name": "blip2_video_train",
+                    "image_size": 224
+                },
+                "eval": {
+                    "name": "blip2_video_eval",
+                    "image_size": 224
+                }
+            },
+            "text_processor": {
+                "train": {
+                    "name": "blip_question",
+                    "prompt": "Question: {} Short answer:"
+                },
+                "eval": {
+                    "name": "blip_question",
+                    "prompt": ""
+                }
+            },
+            "num_frames": 20
+        }
+    }
+}
+INFO:root:Start training epoch 0
+INFO:root:dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+INFO:root:Loaded 30933 records for train split from the dataset.
+INFO:root:Loaded 6415 records for val split from the dataset.
+INFO:root:Loaded 13157 records for test split from the dataset.
+INFO:root:number of trainable parameters: 210249172
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/runners/runner_base.py:150: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  self._scaler = torch.cuda.amp.GradScaler()
+INFO:root:Start training epoch 0, 3437 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+[rank0]:[W101 00:29:24.056621198 reducer.cpp:1400] Warning: find_unused_parameters=True was specified in DDP constructor, but did not find any unused parameters in the forward pass. This flag results in an extra traversal of the autograd graph every iteration,  which can adversely affect performance. If your model indeed never has any unused parameters in the forward pass, consider turning this flag off. Note that this warning may be a false positive if your model has flow control causing later iterations to have unused parameters. (function operator())
+Train: data epoch: [0]  [   0/3437]  eta: 10:52:25  lr: 0.000000  loss: 2.6784  gpu_mem_alloc: 17.2182GB  batch_time: 11.3649s  time: 11.3895  data: 0.0000  max mem: 27589
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+Train: data epoch: [0]  [  50/3437]  eta: 4:04:07  lr: 0.000005  loss: 2.3665  gpu_mem_alloc: 18.8366GB  batch_time: 4.2077s  time: 4.1964  data: 0.0000  max mem: 32580
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+Train: data epoch: [0]  [ 100/3437]  eta: 3:57:23  lr: 0.000010  loss: 2.8957  gpu_mem_alloc: 18.8167GB  batch_time: 4.1661s  time: 4.1164  data: 0.0000  max mem: 33365
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+Train: data epoch: [0]  [ 150/3437]  eta: 3:53:12  lr: 0.000015  loss: 0.6707  gpu_mem_alloc: 18.7982GB  batch_time: 4.0853s  time: 4.3657  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 200/3437]  eta: 3:48:04  lr: 0.000020  loss: 2.5086  gpu_mem_alloc: 18.8016GB  batch_time: 4.0438s  time: 4.1289  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 250/3437]  eta: 3:43:49  lr: 0.000025  loss: 0.8934  gpu_mem_alloc: 18.8063GB  batch_time: 4.1068s  time: 4.1595  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 300/3437]  eta: 3:39:50  lr: 0.000030  loss: 0.7871  gpu_mem_alloc: 18.8041GB  batch_time: 4.0634s  time: 4.1678  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 350/3437]  eta: 3:36:01  lr: 0.000035  loss: 0.7061  gpu_mem_alloc: 18.8219GB  batch_time: 4.2762s  time: 4.1651  data: 0.0000  max mem: 33365
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+Train: data epoch: [0]  [ 400/3437]  eta: 3:32:48  lr: 0.000040  loss: 1.1624  gpu_mem_alloc: 18.8016GB  batch_time: 4.3898s  time: 4.2063  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 450/3437]  eta: 3:29:08  lr: 0.000045  loss: 0.6829  gpu_mem_alloc: 18.7965GB  batch_time: 4.0661s  time: 4.1522  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 500/3437]  eta: 3:25:33  lr: 0.000050  loss: 0.6089  gpu_mem_alloc: 18.8267GB  batch_time: 4.1941s  time: 4.1950  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 550/3437]  eta: 3:22:10  lr: 0.000055  loss: 0.7634  gpu_mem_alloc: 18.8000GB  batch_time: 4.1875s  time: 4.2431  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 600/3437]  eta: 3:18:29  lr: 0.000060  loss: 1.1982  gpu_mem_alloc: 18.8180GB  batch_time: 4.1631s  time: 4.2052  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 650/3437]  eta: 3:14:57  lr: 0.000065  loss: 0.7202  gpu_mem_alloc: 18.8013GB  batch_time: 4.1584s  time: 4.1850  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 700/3437]  eta: 3:11:21  lr: 0.000070  loss: 1.0561  gpu_mem_alloc: 18.8181GB  batch_time: 4.1905s  time: 4.1706  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 750/3437]  eta: 3:07:46  lr: 0.000075  loss: 1.0671  gpu_mem_alloc: 18.8102GB  batch_time: 4.1467s  time: 4.1454  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 800/3437]  eta: 3:04:10  lr: 0.000080  loss: 0.7413  gpu_mem_alloc: 18.7935GB  batch_time: 4.1063s  time: 4.1687  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 850/3437]  eta: 3:00:34  lr: 0.000085  loss: 1.2141  gpu_mem_alloc: 18.8000GB  batch_time: 4.0817s  time: 4.1523  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 900/3437]  eta: 2:57:06  lr: 0.000090  loss: 0.8373  gpu_mem_alloc: 18.7998GB  batch_time: 4.2012s  time: 4.2104  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [ 950/3437]  eta: 2:53:36  lr: 0.000095  loss: 1.0046  gpu_mem_alloc: 18.8106GB  batch_time: 4.2295s  time: 4.2078  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1000/3437]  eta: 2:50:09  lr: 0.000100  loss: 0.4201  gpu_mem_alloc: 18.8071GB  batch_time: 4.2089s  time: 4.1774  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1050/3437]  eta: 2:46:41  lr: 0.000100  loss: 0.5458  gpu_mem_alloc: 18.8000GB  batch_time: 4.1473s  time: 4.1701  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1100/3437]  eta: 2:43:13  lr: 0.000100  loss: 0.5746  gpu_mem_alloc: 18.7975GB  batch_time: 4.2400s  time: 4.2423  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1150/3437]  eta: 2:39:45  lr: 0.000100  loss: 0.9434  gpu_mem_alloc: 18.7990GB  batch_time: 4.3169s  time: 4.1760  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1200/3437]  eta: 2:36:11  lr: 0.000100  loss: 0.7627  gpu_mem_alloc: 18.7917GB  batch_time: 4.0400s  time: 4.1046  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1250/3437]  eta: 2:32:42  lr: 0.000100  loss: 0.8279  gpu_mem_alloc: 18.8278GB  batch_time: 4.2690s  time: 4.2060  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1300/3437]  eta: 2:29:12  lr: 0.000100  loss: 0.9762  gpu_mem_alloc: 18.8167GB  batch_time: 4.2609s  time: 4.2046  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1350/3437]  eta: 2:25:41  lr: 0.000100  loss: 0.5857  gpu_mem_alloc: 18.7982GB  batch_time: 4.0730s  time: 4.1673  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1400/3437]  eta: 2:22:12  lr: 0.000100  loss: 0.5353  gpu_mem_alloc: 18.8222GB  batch_time: 4.1565s  time: 4.1776  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1450/3437]  eta: 2:18:43  lr: 0.000100  loss: 0.4044  gpu_mem_alloc: 18.8177GB  batch_time: 4.3090s  time: 4.2040  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1500/3437]  eta: 2:15:13  lr: 0.000100  loss: 0.9314  gpu_mem_alloc: 18.8126GB  batch_time: 4.2359s  time: 4.1927  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1550/3437]  eta: 2:11:43  lr: 0.000100  loss: 1.0026  gpu_mem_alloc: 18.8152GB  batch_time: 4.1470s  time: 4.1699  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1600/3437]  eta: 2:08:14  lr: 0.000100  loss: 0.3195  gpu_mem_alloc: 18.8071GB  batch_time: 4.1117s  time: 4.1712  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1650/3437]  eta: 2:04:45  lr: 0.000100  loss: 0.8320  gpu_mem_alloc: 18.8066GB  batch_time: 4.2040s  time: 4.2070  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1700/3437]  eta: 2:01:15  lr: 0.000100  loss: 0.4205  gpu_mem_alloc: 18.8075GB  batch_time: 4.1642s  time: 4.1666  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1750/3437]  eta: 1:57:47  lr: 0.000100  loss: 0.6143  gpu_mem_alloc: 18.8074GB  batch_time: 4.1191s  time: 4.2324  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1800/3437]  eta: 1:54:18  lr: 0.000100  loss: 0.7282  gpu_mem_alloc: 18.8066GB  batch_time: 4.1934s  time: 4.1790  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1850/3437]  eta: 1:50:49  lr: 0.000100  loss: 0.7635  gpu_mem_alloc: 18.8066GB  batch_time: 4.2678s  time: 4.2342  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1900/3437]  eta: 1:47:20  lr: 0.000100  loss: 0.9368  gpu_mem_alloc: 18.8226GB  batch_time: 4.2217s  time: 4.1886  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [1950/3437]  eta: 1:43:52  lr: 0.000100  loss: 0.2305  gpu_mem_alloc: 18.8013GB  batch_time: 4.4263s  time: 4.2380  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2000/3437]  eta: 1:40:23  lr: 0.000100  loss: 0.9497  gpu_mem_alloc: 18.8041GB  batch_time: 4.1236s  time: 4.2230  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2050/3437]  eta: 1:36:53  lr: 0.000100  loss: 0.6627  gpu_mem_alloc: 18.8001GB  batch_time: 4.1358s  time: 4.1632  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2100/3437]  eta: 1:33:23  lr: 0.000100  loss: 0.8807  gpu_mem_alloc: 18.8001GB  batch_time: 4.0826s  time: 4.1511  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2150/3437]  eta: 1:29:53  lr: 0.000100  loss: 0.6011  gpu_mem_alloc: 18.7996GB  batch_time: 4.1410s  time: 4.1810  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2200/3437]  eta: 1:26:23  lr: 0.000100  loss: 0.6332  gpu_mem_alloc: 18.8016GB  batch_time: 4.1306s  time: 4.1843  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2250/3437]  eta: 1:22:53  lr: 0.000100  loss: 0.1630  gpu_mem_alloc: 18.8130GB  batch_time: 4.1184s  time: 4.1771  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2300/3437]  eta: 1:19:23  lr: 0.000100  loss: 0.5152  gpu_mem_alloc: 18.8157GB  batch_time: 4.3311s  time: 4.1655  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2350/3437]  eta: 1:15:53  lr: 0.000100  loss: 1.3726  gpu_mem_alloc: 18.8130GB  batch_time: 4.1682s  time: 4.1963  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2400/3437]  eta: 1:12:25  lr: 0.000100  loss: 0.8341  gpu_mem_alloc: 18.7935GB  batch_time: 4.0776s  time: 4.1730  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2450/3437]  eta: 1:08:55  lr: 0.000100  loss: 0.1786  gpu_mem_alloc: 18.7973GB  batch_time: 4.2495s  time: 4.1699  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2500/3437]  eta: 1:05:25  lr: 0.000100  loss: 0.9849  gpu_mem_alloc: 18.8087GB  batch_time: 4.3156s  time: 4.1663  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2550/3437]  eta: 1:01:54  lr: 0.000100  loss: 0.2219  gpu_mem_alloc: 18.8074GB  batch_time: 4.1210s  time: 4.1212  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2600/3437]  eta: 0:58:24  lr: 0.000100  loss: 0.5963  gpu_mem_alloc: 18.8041GB  batch_time: 4.1756s  time: 4.1518  data: 0.0000  max mem: 33365
+Train: data epoch: [0]  [2650/3437]  eta: 0:54:55  lr: 0.000100  loss: 0.3188  gpu_mem_alloc: 18.8018GB  batch_time: 4.1420s  time: 4.1802  data: 0.0000  max mem: 33365
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+Train: data epoch: [0]  [2700/3437]  eta: 0:51:26  lr: 0.000100  loss: 0.6163  gpu_mem_alloc: 18.8355GB  batch_time: 4.2244s  time: 4.2693  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [2750/3437]  eta: 0:47:56  lr: 0.000100  loss: 0.9313  gpu_mem_alloc: 18.8085GB  batch_time: 4.1781s  time: 4.1668  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [2800/3437]  eta: 0:44:27  lr: 0.000100  loss: 0.5009  gpu_mem_alloc: 18.8090GB  batch_time: 4.1480s  time: 4.1818  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [2850/3437]  eta: 0:40:57  lr: 0.000100  loss: 0.5029  gpu_mem_alloc: 18.8139GB  batch_time: 4.3388s  time: 4.1674  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [2900/3437]  eta: 0:37:28  lr: 0.000100  loss: 0.5085  gpu_mem_alloc: 18.8045GB  batch_time: 4.1362s  time: 4.1687  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [2950/3437]  eta: 0:33:58  lr: 0.000100  loss: 0.4256  gpu_mem_alloc: 18.7980GB  batch_time: 4.1278s  time: 4.1652  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3000/3437]  eta: 0:30:29  lr: 0.000100  loss: 0.3099  gpu_mem_alloc: 18.8083GB  batch_time: 4.2440s  time: 4.2114  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3050/3437]  eta: 0:27:00  lr: 0.000100  loss: 0.3125  gpu_mem_alloc: 18.7956GB  batch_time: 4.2548s  time: 4.2414  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3100/3437]  eta: 0:23:31  lr: 0.000100  loss: 0.8233  gpu_mem_alloc: 18.8113GB  batch_time: 4.3503s  time: 4.2759  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3150/3437]  eta: 0:20:02  lr: 0.000100  loss: 1.4836  gpu_mem_alloc: 18.7949GB  batch_time: 4.0968s  time: 4.2146  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3200/3437]  eta: 0:16:32  lr: 0.000100  loss: 1.1904  gpu_mem_alloc: 18.8065GB  batch_time: 4.1155s  time: 4.2216  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3250/3437]  eta: 0:13:03  lr: 0.000100  loss: 0.7630  gpu_mem_alloc: 18.8045GB  batch_time: 4.1398s  time: 4.1389  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3300/3437]  eta: 0:09:33  lr: 0.000100  loss: 0.4404  gpu_mem_alloc: 18.8042GB  batch_time: 4.1213s  time: 4.1592  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3350/3437]  eta: 0:06:04  lr: 0.000100  loss: 0.5713  gpu_mem_alloc: 18.7915GB  batch_time: 4.2043s  time: 4.2117  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3400/3437]  eta: 0:02:34  lr: 0.000100  loss: 1.2038  gpu_mem_alloc: 18.8018GB  batch_time: 4.1422s  time: 4.1897  data: 0.0000  max mem: 33602
+Train: data epoch: [0]  [3436/3437]  eta: 0:00:04  lr: 0.000100  loss: 0.3546  gpu_mem_alloc: 18.7294GB  batch_time: 4.5175s  time: 4.2061  data: 0.0000  max mem: 33602
+Train: data epoch: [0] Total time: 3:59:55 (4.1885 s / it)
+INFO:root:Averaged stats: lr: 0.0001  loss: 0.8352  gpu_mem_alloc: 18.7034  batch_time: 4.1876
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+/mnt/HDD_14TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:595: UserWarning: `do_sample` is set to `False`. However, `top_p` is set to `0.9` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_p`.
+  warnings.warn(
+Evaluation  [  0/713]  eta: 1:23:37    time: 7.0368  data: 1.6276  max mem: 33602
+Evaluation  [ 10/713]  eta: 1:00:31    time: 5.1650  data: 0.1520  max mem: 33602
+Evaluation  [ 20/713]  eta: 0:58:20    time: 4.9514  data: 0.0045  max mem: 33602
+Evaluation  [ 30/713]  eta: 0:57:03    time: 4.9276  data: 0.0044  max mem: 33602
+Evaluation  [ 40/713]  eta: 0:56:02    time: 4.9398  data: 0.0044  max mem: 33602
+Evaluation  [ 50/713]  eta: 0:55:10    time: 4.9636  data: 0.0044  max mem: 33602
+Evaluation  [ 60/713]  eta: 0:54:20    time: 4.9866  data: 0.0045  max mem: 33602
+Evaluation  [ 70/713]  eta: 0:53:32    time: 5.0032  data: 0.0044  max mem: 33602
+Evaluation  [ 80/713]  eta: 0:52:37    time: 4.9745  data: 0.0044  max mem: 33602
+Evaluation  [ 90/713]  eta: 0:51:43    time: 4.9298  data: 0.0045  max mem: 33602
+Evaluation  [100/713]  eta: 0:50:53    time: 4.9520  data: 0.0045  max mem: 33602
+Evaluation  [110/713]  eta: 0:50:02    time: 4.9699  data: 0.0045  max mem: 33602
+Evaluation  [120/713]  eta: 0:49:10    time: 4.9494  data: 0.0044  max mem: 33602
+Evaluation  [130/713]  eta: 0:48:20    time: 4.9497  data: 0.0044  max mem: 33602
+Evaluation  [140/713]  eta: 0:47:30    time: 4.9605  data: 0.0044  max mem: 33602
+Evaluation  [150/713]  eta: 0:46:39    time: 4.9628  data: 0.0044  max mem: 33602
+Evaluation  [160/713]  eta: 0:45:47    time: 4.9243  data: 0.0045  max mem: 33602
+Evaluation  [170/713]  eta: 0:44:58    time: 4.9398  data: 0.0045  max mem: 33602
+Evaluation  [180/713]  eta: 0:44:11    time: 5.0270  data: 0.0045  max mem: 33602
+Evaluation  [190/713]  eta: 0:43:21    time: 5.0117  data: 0.0044  max mem: 33602
+Evaluation  [200/713]  eta: 0:42:29    time: 4.9357  data: 0.0044  max mem: 33602
+Evaluation  [210/713]  eta: 0:41:39    time: 4.9263  data: 0.0044  max mem: 33602
+Evaluation  [220/713]  eta: 0:40:49    time: 4.9593  data: 0.0044  max mem: 33602
+Evaluation  [230/713]  eta: 0:40:01    time: 4.9901  data: 0.0044  max mem: 33602
+Evaluation  [240/713]  eta: 0:39:11    time: 4.9853  data: 0.0045  max mem: 33602
+Evaluation  [250/713]  eta: 0:38:20    time: 4.9474  data: 0.0045  max mem: 33602
+Evaluation  [260/713]  eta: 0:37:31    time: 4.9737  data: 0.0045  max mem: 33602
+Evaluation  [270/713]  eta: 0:36:41    time: 4.9647  data: 0.0045  max mem: 33602
+Evaluation  [280/713]  eta: 0:35:51    time: 4.9372  data: 0.0044  max mem: 33602
+Evaluation  [290/713]  eta: 0:35:02    time: 4.9950  data: 0.0044  max mem: 33602
+Evaluation  [300/713]  eta: 0:34:12    time: 4.9778  data: 0.0044  max mem: 33602
+Evaluation  [310/713]  eta: 0:33:22    time: 4.9456  data: 0.0045  max mem: 33602
+Evaluation  [320/713]  eta: 0:32:31    time: 4.9296  data: 0.0044  max mem: 33602
+Evaluation  [330/713]  eta: 0:31:42    time: 4.9213  data: 0.0044  max mem: 33602
+Evaluation  [340/713]  eta: 0:30:52    time: 4.9783  data: 0.0045  max mem: 33602
+Evaluation  [350/713]  eta: 0:30:02    time: 4.9805  data: 0.0045  max mem: 33602
+Evaluation  [360/713]  eta: 0:29:12    time: 4.9374  data: 0.0044  max mem: 33602
+Evaluation  [370/713]  eta: 0:28:24    time: 5.0137  data: 0.0044  max mem: 33602
+Evaluation  [380/713]  eta: 0:27:34    time: 4.9982  data: 0.0044  max mem: 33602
+Evaluation  [390/713]  eta: 0:26:44    time: 4.9338  data: 0.0044  max mem: 33602
+Evaluation  [400/713]  eta: 0:25:55    time: 4.9934  data: 0.0044  max mem: 33602
+Evaluation  [410/713]  eta: 0:25:06    time: 5.0344  data: 0.0044  max mem: 33602
+Evaluation  [420/713]  eta: 0:24:16    time: 5.0424  data: 0.0044  max mem: 33602
+Evaluation  [430/713]  eta: 0:23:27    time: 5.0085  data: 0.0044  max mem: 33602
+Evaluation  [440/713]  eta: 0:22:37    time: 5.0159  data: 0.0044  max mem: 33602
+Evaluation  [450/713]  eta: 0:21:47    time: 4.9582  data: 0.0045  max mem: 33602
+Evaluation  [460/713]  eta: 0:20:57    time: 4.9159  data: 0.0044  max mem: 33602
+Evaluation  [470/713]  eta: 0:20:07    time: 4.9505  data: 0.0044  max mem: 33602
+Evaluation  [480/713]  eta: 0:19:18    time: 4.9625  data: 0.0044  max mem: 33602
+Evaluation  [490/713]  eta: 0:18:28    time: 4.9965  data: 0.0045  max mem: 33602
+Evaluation  [500/713]  eta: 0:17:38    time: 4.9774  data: 0.0044  max mem: 33602
+Evaluation  [510/713]  eta: 0:16:49    time: 4.9798  data: 0.0044  max mem: 33602
+Evaluation  [520/713]  eta: 0:15:59    time: 5.0269  data: 0.0044  max mem: 33602
+Evaluation  [530/713]  eta: 0:15:09    time: 4.9790  data: 0.0044  max mem: 33602
+Evaluation  [540/713]  eta: 0:14:20    time: 4.9243  data: 0.0044  max mem: 33602
+Evaluation  [550/713]  eta: 0:13:30    time: 4.9292  data: 0.0044  max mem: 33602
+Evaluation  [560/713]  eta: 0:12:40    time: 4.9380  data: 0.0044  max mem: 33602
+Evaluation  [570/713]  eta: 0:11:50    time: 4.9106  data: 0.0044  max mem: 33602
+Evaluation  [580/713]  eta: 0:11:00    time: 4.9002  data: 0.0045  max mem: 33602
+Evaluation  [590/713]  eta: 0:10:11    time: 4.9427  data: 0.0044  max mem: 33602
+Evaluation  [600/713]  eta: 0:09:21    time: 4.9543  data: 0.0044  max mem: 33602
+Evaluation  [610/713]  eta: 0:08:31    time: 4.9436  data: 0.0044  max mem: 33602
+Evaluation  [620/713]  eta: 0:07:41    time: 4.9420  data: 0.0045  max mem: 33602
+Evaluation  [630/713]  eta: 0:06:52    time: 4.9051  data: 0.0044  max mem: 33602
+Evaluation  [640/713]  eta: 0:06:02    time: 4.9200  data: 0.0044  max mem: 33602
+Evaluation  [650/713]  eta: 0:05:12    time: 5.0112  data: 0.0045  max mem: 33602
+Evaluation  [660/713]  eta: 0:04:23    time: 4.9685  data: 0.0045  max mem: 33602
+Evaluation  [670/713]  eta: 0:03:33    time: 4.8829  data: 0.0044  max mem: 33602
+Evaluation  [680/713]  eta: 0:02:43    time: 4.8988  data: 0.0044  max mem: 33602
+Evaluation  [690/713]  eta: 0:01:54    time: 4.9313  data: 0.0044  max mem: 33602
+Evaluation  [700/713]  eta: 0:01:04    time: 4.9299  data: 0.0044  max mem: 33602
+Evaluation  [710/713]  eta: 0:00:14    time: 4.9777  data: 0.0044  max mem: 33602
+Evaluation  [712/713]  eta: 0:00:04    time: 4.9578  data: 0.0110  max mem: 33602
+Evaluation Total time: 0:58:58 (4.9630 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/val_epoch0.json
+top1: 59.27 top5: 82.26
+
+INFO:root:Saving checkpoint at epoch 0 to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 0. Best metric: 59.26734216679657
+WARNING:root:Could not calculate throughput for epoch 0. Duration: 17939.16s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 1
+INFO:root:Start training epoch 1, 3437 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [1]  [   0/3437]  eta: 7:09:18  lr: 0.000090  loss: 0.1709  gpu_mem_alloc: 18.8042GB  batch_time: 7.4936s  time: 7.4945  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [  50/3437]  eta: 3:59:02  lr: 0.000090  loss: 0.6159  gpu_mem_alloc: 18.8042GB  batch_time: 4.2681s  time: 4.1548  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 100/3437]  eta: 3:54:06  lr: 0.000090  loss: 0.3101  gpu_mem_alloc: 18.7971GB  batch_time: 4.2488s  time: 4.2073  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 150/3437]  eta: 3:50:53  lr: 0.000090  loss: 0.5441  gpu_mem_alloc: 18.7994GB  batch_time: 4.0904s  time: 4.2465  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 200/3437]  eta: 3:47:41  lr: 0.000090  loss: 0.5501  gpu_mem_alloc: 18.8065GB  batch_time: 4.3445s  time: 4.2440  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 250/3437]  eta: 3:43:33  lr: 0.000090  loss: 0.4761  gpu_mem_alloc: 18.8013GB  batch_time: 4.1340s  time: 4.1339  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 300/3437]  eta: 3:39:43  lr: 0.000090  loss: 0.7958  gpu_mem_alloc: 18.8093GB  batch_time: 4.1365s  time: 4.1721  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 350/3437]  eta: 3:35:56  lr: 0.000090  loss: 0.9532  gpu_mem_alloc: 18.8109GB  batch_time: 4.1155s  time: 4.1330  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 400/3437]  eta: 3:32:20  lr: 0.000090  loss: 0.3123  gpu_mem_alloc: 18.8083GB  batch_time: 4.2499s  time: 4.1777  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 450/3437]  eta: 3:28:37  lr: 0.000090  loss: 0.3707  gpu_mem_alloc: 18.8072GB  batch_time: 4.0939s  time: 4.1645  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 500/3437]  eta: 3:24:58  lr: 0.000090  loss: 0.4537  gpu_mem_alloc: 18.8021GB  batch_time: 4.1182s  time: 4.1600  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 550/3437]  eta: 3:21:26  lr: 0.000090  loss: 0.8839  gpu_mem_alloc: 18.8048GB  batch_time: 4.2898s  time: 4.1885  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 600/3437]  eta: 3:17:58  lr: 0.000090  loss: 0.5257  gpu_mem_alloc: 18.8018GB  batch_time: 4.1472s  time: 4.2002  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 650/3437]  eta: 3:14:37  lr: 0.000090  loss: 0.7897  gpu_mem_alloc: 18.7956GB  batch_time: 4.0818s  time: 4.2314  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 700/3437]  eta: 3:11:03  lr: 0.000090  loss: 0.7872  gpu_mem_alloc: 18.8005GB  batch_time: 4.1252s  time: 4.1451  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 750/3437]  eta: 3:07:30  lr: 0.000090  loss: 0.4526  gpu_mem_alloc: 18.8021GB  batch_time: 4.1707s  time: 4.1712  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 800/3437]  eta: 3:03:58  lr: 0.000090  loss: 0.3675  gpu_mem_alloc: 18.8083GB  batch_time: 4.1172s  time: 4.1642  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 850/3437]  eta: 3:00:23  lr: 0.000090  loss: 0.3201  gpu_mem_alloc: 18.8005GB  batch_time: 4.1035s  time: 4.1699  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 900/3437]  eta: 2:56:54  lr: 0.000090  loss: 0.5005  gpu_mem_alloc: 18.8065GB  batch_time: 4.1122s  time: 4.1845  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [ 950/3437]  eta: 2:53:22  lr: 0.000090  loss: 0.5113  gpu_mem_alloc: 18.7960GB  batch_time: 4.2283s  time: 4.1620  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [1000/3437]  eta: 2:49:50  lr: 0.000090  loss: 0.1940  gpu_mem_alloc: 18.8083GB  batch_time: 4.1504s  time: 4.1456  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [1050/3437]  eta: 2:46:20  lr: 0.000090  loss: 0.3910  gpu_mem_alloc: 18.8013GB  batch_time: 4.1919s  time: 4.1924  data: 0.0000  max mem: 33602
+Train: data epoch: [1]  [1100/3437]  eta: 2:42:48  lr: 0.000090  loss: 0.7948  gpu_mem_alloc: 18.8078GB  batch_time: 4.1400s  time: 4.1318  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1150/3437]  eta: 2:39:20  lr: 0.000090  loss: 0.2747  gpu_mem_alloc: 18.8016GB  batch_time: 4.3188s  time: 4.2041  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1200/3437]  eta: 2:35:51  lr: 0.000090  loss: 0.9108  gpu_mem_alloc: 18.8118GB  batch_time: 4.0775s  time: 4.1533  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1250/3437]  eta: 2:32:19  lr: 0.000090  loss: 0.5847  gpu_mem_alloc: 18.7991GB  batch_time: 4.2204s  time: 4.2033  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1300/3437]  eta: 2:28:54  lr: 0.000090  loss: 0.6098  gpu_mem_alloc: 18.7920GB  batch_time: 4.1477s  time: 4.2530  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1350/3437]  eta: 2:25:29  lr: 0.000090  loss: 0.7758  gpu_mem_alloc: 18.7994GB  batch_time: 4.2855s  time: 4.2321  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1400/3437]  eta: 2:22:02  lr: 0.000090  loss: 0.2986  gpu_mem_alloc: 18.8018GB  batch_time: 4.1983s  time: 4.1892  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1450/3437]  eta: 2:18:31  lr: 0.000090  loss: 0.3555  gpu_mem_alloc: 18.7925GB  batch_time: 4.2105s  time: 4.1717  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1500/3437]  eta: 2:15:03  lr: 0.000090  loss: 0.4930  gpu_mem_alloc: 18.8065GB  batch_time: 4.4172s  time: 4.1623  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1550/3437]  eta: 2:11:33  lr: 0.000090  loss: 0.8788  gpu_mem_alloc: 18.8045GB  batch_time: 4.1675s  time: 4.1955  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1600/3437]  eta: 2:08:03  lr: 0.000090  loss: 0.4540  gpu_mem_alloc: 18.8018GB  batch_time: 4.0722s  time: 4.1894  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1650/3437]  eta: 2:04:34  lr: 0.000090  loss: 0.1311  gpu_mem_alloc: 18.8013GB  batch_time: 4.2332s  time: 4.2099  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1700/3437]  eta: 2:01:06  lr: 0.000090  loss: 0.4795  gpu_mem_alloc: 18.8005GB  batch_time: 4.1139s  time: 4.1522  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1750/3437]  eta: 1:57:36  lr: 0.000090  loss: 0.2587  gpu_mem_alloc: 18.8072GB  batch_time: 4.1460s  time: 4.1778  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1800/3437]  eta: 1:54:07  lr: 0.000090  loss: 0.3064  gpu_mem_alloc: 18.8118GB  batch_time: 4.2563s  time: 4.1833  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1850/3437]  eta: 1:50:40  lr: 0.000090  loss: 0.3156  gpu_mem_alloc: 18.7981GB  batch_time: 4.1474s  time: 4.2737  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1900/3437]  eta: 1:47:12  lr: 0.000090  loss: 1.4473  gpu_mem_alloc: 18.8021GB  batch_time: 4.2322s  time: 4.2070  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [1950/3437]  eta: 1:43:44  lr: 0.000090  loss: 0.7153  gpu_mem_alloc: 18.8159GB  batch_time: 4.3196s  time: 4.2223  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2000/3437]  eta: 1:40:16  lr: 0.000090  loss: 0.4972  gpu_mem_alloc: 18.8208GB  batch_time: 4.1793s  time: 4.2063  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2050/3437]  eta: 1:36:47  lr: 0.000090  loss: 0.7538  gpu_mem_alloc: 18.7980GB  batch_time: 4.1337s  time: 4.1888  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2100/3437]  eta: 1:33:18  lr: 0.000090  loss: 0.3991  gpu_mem_alloc: 18.7909GB  batch_time: 4.0668s  time: 4.2079  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2150/3437]  eta: 1:29:50  lr: 0.000090  loss: 0.3788  gpu_mem_alloc: 18.8082GB  batch_time: 4.2734s  time: 4.2297  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2200/3437]  eta: 1:26:20  lr: 0.000090  loss: 0.3332  gpu_mem_alloc: 18.8208GB  batch_time: 4.1786s  time: 4.1784  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2250/3437]  eta: 1:22:51  lr: 0.000090  loss: 0.4224  gpu_mem_alloc: 18.8094GB  batch_time: 4.1994s  time: 4.1904  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2300/3437]  eta: 1:19:22  lr: 0.000090  loss: 0.3993  gpu_mem_alloc: 18.8078GB  batch_time: 4.2351s  time: 4.2138  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2350/3437]  eta: 1:15:52  lr: 0.000090  loss: 0.5326  gpu_mem_alloc: 18.8078GB  batch_time: 4.1771s  time: 4.1486  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2400/3437]  eta: 1:12:22  lr: 0.000090  loss: 0.5933  gpu_mem_alloc: 18.8065GB  batch_time: 4.1099s  time: 4.1767  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2450/3437]  eta: 1:08:53  lr: 0.000090  loss: 0.2950  gpu_mem_alloc: 18.8187GB  batch_time: 4.2669s  time: 4.2219  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2500/3437]  eta: 1:05:24  lr: 0.000090  loss: 0.6508  gpu_mem_alloc: 18.7973GB  batch_time: 4.1491s  time: 4.1836  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2550/3437]  eta: 1:01:54  lr: 0.000090  loss: 1.0805  gpu_mem_alloc: 18.8201GB  batch_time: 4.1449s  time: 4.1668  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2600/3437]  eta: 0:58:24  lr: 0.000090  loss: 0.2908  gpu_mem_alloc: 18.7946GB  batch_time: 4.0896s  time: 4.1704  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2650/3437]  eta: 0:54:55  lr: 0.000090  loss: 0.5304  gpu_mem_alloc: 18.8245GB  batch_time: 4.2805s  time: 4.1693  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2700/3437]  eta: 0:51:25  lr: 0.000090  loss: 0.4857  gpu_mem_alloc: 18.7960GB  batch_time: 4.1158s  time: 4.1801  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2750/3437]  eta: 0:47:56  lr: 0.000090  loss: 0.3126  gpu_mem_alloc: 18.8109GB  batch_time: 4.1671s  time: 4.1427  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2800/3437]  eta: 0:44:26  lr: 0.000090  loss: 0.6377  gpu_mem_alloc: 18.7946GB  batch_time: 4.0930s  time: 4.1465  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2850/3437]  eta: 0:40:57  lr: 0.000090  loss: 0.7783  gpu_mem_alloc: 18.8135GB  batch_time: 4.1838s  time: 4.1822  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2900/3437]  eta: 0:37:27  lr: 0.000090  loss: 0.5057  gpu_mem_alloc: 18.8013GB  batch_time: 4.2475s  time: 4.1882  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [2950/3437]  eta: 0:33:58  lr: 0.000090  loss: 0.5152  gpu_mem_alloc: 18.8108GB  batch_time: 4.1640s  time: 4.2033  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3000/3437]  eta: 0:30:29  lr: 0.000090  loss: 0.6346  gpu_mem_alloc: 18.8083GB  batch_time: 4.3241s  time: 4.1546  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3050/3437]  eta: 0:27:00  lr: 0.000090  loss: 0.3804  gpu_mem_alloc: 18.8014GB  batch_time: 4.0741s  time: 4.1598  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3100/3437]  eta: 0:23:30  lr: 0.000090  loss: 0.4808  gpu_mem_alloc: 18.8042GB  batch_time: 4.1173s  time: 4.1946  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3150/3437]  eta: 0:20:01  lr: 0.000090  loss: 0.6568  gpu_mem_alloc: 18.8135GB  batch_time: 4.2709s  time: 4.1713  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3200/3437]  eta: 0:16:32  lr: 0.000090  loss: 0.5956  gpu_mem_alloc: 18.7922GB  batch_time: 4.1286s  time: 4.1958  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3250/3437]  eta: 0:13:02  lr: 0.000090  loss: 0.8181  gpu_mem_alloc: 18.8045GB  batch_time: 4.1149s  time: 4.2110  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3300/3437]  eta: 0:09:33  lr: 0.000090  loss: 0.1215  gpu_mem_alloc: 18.8013GB  batch_time: 4.1390s  time: 4.1634  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3350/3437]  eta: 0:06:04  lr: 0.000090  loss: 0.2055  gpu_mem_alloc: 18.8103GB  batch_time: 4.2092s  time: 4.2023  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3400/3437]  eta: 0:02:34  lr: 0.000090  loss: 0.3649  gpu_mem_alloc: 18.7946GB  batch_time: 4.1334s  time: 4.2186  data: 0.0000  max mem: 33606
+Train: data epoch: [1]  [3436/3437]  eta: 0:00:04  lr: 0.000090  loss: 0.4213  gpu_mem_alloc: 18.7172GB  batch_time: 4.3413s  time: 4.2044  data: 0.0000  max mem: 33606
+Train: data epoch: [1] Total time: 3:59:48 (4.1864 s / it)
+INFO:root:Averaged stats: lr: 0.0001  loss: 0.5805  gpu_mem_alloc: 18.7056  batch_time: 4.1855
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [  0/713]  eta: 1:19:01    time: 6.6502  data: 1.3524  max mem: 33606
+Evaluation  [ 10/713]  eta: 1:00:05    time: 5.1281  data: 0.1269  max mem: 33606
+Evaluation  [ 20/713]  eta: 0:58:07    time: 4.9510  data: 0.0044  max mem: 33606
+Evaluation  [ 30/713]  eta: 0:56:53    time: 4.9251  data: 0.0044  max mem: 33606
+Evaluation  [ 40/713]  eta: 0:56:04    time: 4.9643  data: 0.0044  max mem: 33606
+Evaluation  [ 50/713]  eta: 0:55:12    time: 4.9934  data: 0.0044  max mem: 33606
+Evaluation  [ 60/713]  eta: 0:54:32    time: 5.0354  data: 0.0045  max mem: 33606
+Evaluation  [ 70/713]  eta: 0:53:47    time: 5.0801  data: 0.0045  max mem: 33606
+Evaluation  [ 80/713]  eta: 0:53:01    time: 5.0714  data: 0.0045  max mem: 33606
+Evaluation  [ 90/713]  eta: 0:52:08    time: 5.0277  data: 0.0045  max mem: 33606
+Evaluation  [100/713]  eta: 0:51:14    time: 4.9699  data: 0.0044  max mem: 33606
+Evaluation  [110/713]  eta: 0:50:20    time: 4.9571  data: 0.0044  max mem: 33606
+Evaluation  [120/713]  eta: 0:49:26    time: 4.9413  data: 0.0044  max mem: 33606
+Evaluation  [130/713]  eta: 0:48:34    time: 4.9357  data: 0.0044  max mem: 33606
+Evaluation  [140/713]  eta: 0:47:41    time: 4.9451  data: 0.0044  max mem: 33606
+Evaluation  [150/713]  eta: 0:46:50    time: 4.9512  data: 0.0044  max mem: 33606
+Evaluation  [160/713]  eta: 0:45:57    time: 4.9238  data: 0.0044  max mem: 33606
+Evaluation  [170/713]  eta: 0:45:07    time: 4.9454  data: 0.0044  max mem: 33606
+Evaluation  [180/713]  eta: 0:44:19    time: 5.0181  data: 0.0044  max mem: 33606
+Evaluation  [190/713]  eta: 0:43:28    time: 4.9948  data: 0.0044  max mem: 33606
+Evaluation  [200/713]  eta: 0:42:36    time: 4.9393  data: 0.0044  max mem: 33606
+Evaluation  [210/713]  eta: 0:41:46    time: 4.9317  data: 0.0045  max mem: 33606
+Evaluation  [220/713]  eta: 0:40:56    time: 4.9627  data: 0.0044  max mem: 33606
+Evaluation  [230/713]  eta: 0:40:06    time: 4.9839  data: 0.0044  max mem: 33606
+Evaluation  [240/713]  eta: 0:39:16    time: 4.9834  data: 0.0044  max mem: 33606
+Evaluation  [250/713]  eta: 0:38:26    time: 4.9629  data: 0.0044  max mem: 33606
+Evaluation  [260/713]  eta: 0:37:37    time: 4.9925  data: 0.0044  max mem: 33606
+Evaluation  [270/713]  eta: 0:36:46    time: 4.9831  data: 0.0045  max mem: 33606
+Evaluation  [280/713]  eta: 0:35:56    time: 4.9496  data: 0.0045  max mem: 33606
+Evaluation  [290/713]  eta: 0:35:07    time: 5.0021  data: 0.0044  max mem: 33606
+Evaluation  [300/713]  eta: 0:34:17    time: 4.9868  data: 0.0044  max mem: 33606
+Evaluation  [310/713]  eta: 0:33:27    time: 4.9662  data: 0.0045  max mem: 33606
+Evaluation  [320/713]  eta: 0:32:36    time: 4.9522  data: 0.0045  max mem: 33606
+Evaluation  [330/713]  eta: 0:31:47    time: 4.9563  data: 0.0044  max mem: 33606
+Evaluation  [340/713]  eta: 0:30:58    time: 5.0119  data: 0.0044  max mem: 33606
+Evaluation  [350/713]  eta: 0:30:07    time: 4.9931  data: 0.0044  max mem: 33606
+Evaluation  [360/713]  eta: 0:29:17    time: 4.9561  data: 0.0044  max mem: 33606
+Evaluation  [370/713]  eta: 0:28:29    time: 5.0260  data: 0.0044  max mem: 33606
+Evaluation  [380/713]  eta: 0:27:38    time: 4.9899  data: 0.0044  max mem: 33606
+Evaluation  [390/713]  eta: 0:26:48    time: 4.9290  data: 0.0044  max mem: 33606
+Evaluation  [400/713]  eta: 0:25:58    time: 4.9843  data: 0.0044  max mem: 33606
+Evaluation  [410/713]  eta: 0:25:09    time: 5.0214  data: 0.0044  max mem: 33606
+Evaluation  [420/713]  eta: 0:24:20    time: 5.0456  data: 0.0044  max mem: 33606
+Evaluation  [430/713]  eta: 0:23:30    time: 5.0147  data: 0.0044  max mem: 33606
+Evaluation  [440/713]  eta: 0:22:40    time: 5.0175  data: 0.0044  max mem: 33606
+Evaluation  [450/713]  eta: 0:21:50    time: 4.9505  data: 0.0044  max mem: 33606
+Evaluation  [460/713]  eta: 0:21:00    time: 4.9021  data: 0.0044  max mem: 33606
+Evaluation  [470/713]  eta: 0:20:10    time: 4.9470  data: 0.0044  max mem: 33606
+Evaluation  [480/713]  eta: 0:19:20    time: 4.9493  data: 0.0044  max mem: 33606
+Evaluation  [490/713]  eta: 0:18:30    time: 4.9818  data: 0.0044  max mem: 33606
+Evaluation  [500/713]  eta: 0:17:40    time: 4.9916  data: 0.0044  max mem: 33606
+Evaluation  [510/713]  eta: 0:16:51    time: 5.0056  data: 0.0044  max mem: 33606
+Evaluation  [520/713]  eta: 0:16:01    time: 5.0442  data: 0.0044  max mem: 33606
+Evaluation  [530/713]  eta: 0:15:11    time: 4.9868  data: 0.0044  max mem: 33606
+Evaluation  [540/713]  eta: 0:14:21    time: 4.9385  data: 0.0044  max mem: 33606
+Evaluation  [550/713]  eta: 0:13:31    time: 4.9416  data: 0.0044  max mem: 33606
+Evaluation  [560/713]  eta: 0:12:41    time: 4.9404  data: 0.0045  max mem: 33606
+Evaluation  [570/713]  eta: 0:11:51    time: 4.9130  data: 0.0045  max mem: 33606
+Evaluation  [580/713]  eta: 0:11:02    time: 4.9183  data: 0.0044  max mem: 33606
+Evaluation  [590/713]  eta: 0:10:12    time: 4.9637  data: 0.0044  max mem: 33606
+Evaluation  [600/713]  eta: 0:09:22    time: 4.9746  data: 0.0044  max mem: 33606
+Evaluation  [610/713]  eta: 0:08:32    time: 4.9682  data: 0.0044  max mem: 33606
+Evaluation  [620/713]  eta: 0:07:42    time: 4.9713  data: 0.0044  max mem: 33606
+Evaluation  [630/713]  eta: 0:06:52    time: 4.9301  data: 0.0044  max mem: 33606
+Evaluation  [640/713]  eta: 0:06:03    time: 4.9250  data: 0.0044  max mem: 33606
+Evaluation  [650/713]  eta: 0:05:13    time: 5.0105  data: 0.0044  max mem: 33606
+Evaluation  [660/713]  eta: 0:04:23    time: 4.9668  data: 0.0044  max mem: 33606
+Evaluation  [670/713]  eta: 0:03:33    time: 4.8909  data: 0.0044  max mem: 33606
+Evaluation  [680/713]  eta: 0:02:44    time: 4.9155  data: 0.0044  max mem: 33606
+Evaluation  [690/713]  eta: 0:01:54    time: 4.9441  data: 0.0044  max mem: 33606
+Evaluation  [700/713]  eta: 0:01:04    time: 4.9404  data: 0.0044  max mem: 33606
+Evaluation  [710/713]  eta: 0:00:14    time: 4.9965  data: 0.0044  max mem: 33606
+Evaluation  [712/713]  eta: 0:00:04    time: 4.9767  data: 0.0124  max mem: 33606
+Evaluation Total time: 0:59:06 (4.9736 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/val_epoch1.json
+top1: 60.41 top5: 82.63
+
+INFO:root:Saving checkpoint at epoch 1 to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 1. Best metric: 60.40530007794233
+WARNING:root:Could not calculate throughput for epoch 1. Duration: 17938.20s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 2
+INFO:root:Start training epoch 2, 3437 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [2]  [   0/3437]  eta: 7:13:29  lr: 0.000065  loss: 0.4090  gpu_mem_alloc: 18.7953GB  batch_time: 7.5668s  time: 7.5675  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [  50/3437]  eta: 4:01:25  lr: 0.000065  loss: 0.1649  gpu_mem_alloc: 18.8007GB  batch_time: 4.1482s  time: 4.2348  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 100/3437]  eta: 3:56:13  lr: 0.000065  loss: 0.5805  gpu_mem_alloc: 18.7940GB  batch_time: 4.1634s  time: 4.2002  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 150/3437]  eta: 3:51:50  lr: 0.000065  loss: 0.4375  gpu_mem_alloc: 18.8139GB  batch_time: 4.3331s  time: 4.2155  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 200/3437]  eta: 3:48:07  lr: 0.000065  loss: 0.4697  gpu_mem_alloc: 18.8083GB  batch_time: 4.1151s  time: 4.2356  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 250/3437]  eta: 3:44:22  lr: 0.000065  loss: 0.2317  gpu_mem_alloc: 18.8093GB  batch_time: 4.1990s  time: 4.2121  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 300/3437]  eta: 3:40:54  lr: 0.000065  loss: 0.4081  gpu_mem_alloc: 18.8005GB  batch_time: 4.3211s  time: 4.2249  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 350/3437]  eta: 3:37:11  lr: 0.000065  loss: 0.7061  gpu_mem_alloc: 18.7940GB  batch_time: 4.1351s  time: 4.1966  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 400/3437]  eta: 3:33:36  lr: 0.000065  loss: 0.2703  gpu_mem_alloc: 18.8353GB  batch_time: 4.2128s  time: 4.1980  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 450/3437]  eta: 3:30:08  lr: 0.000065  loss: 0.4018  gpu_mem_alloc: 18.7948GB  batch_time: 4.2134s  time: 4.2176  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 500/3437]  eta: 3:26:35  lr: 0.000065  loss: 0.7379  gpu_mem_alloc: 18.7949GB  batch_time: 4.1703s  time: 4.2034  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 550/3437]  eta: 3:22:54  lr: 0.000065  loss: 1.1848  gpu_mem_alloc: 18.8193GB  batch_time: 4.2031s  time: 4.1652  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 600/3437]  eta: 3:19:29  lr: 0.000065  loss: 0.6641  gpu_mem_alloc: 18.7883GB  batch_time: 4.1232s  time: 4.2581  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 650/3437]  eta: 3:16:01  lr: 0.000065  loss: 1.0433  gpu_mem_alloc: 18.7960GB  batch_time: 4.2049s  time: 4.2055  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 700/3437]  eta: 3:12:35  lr: 0.000065  loss: 0.3506  gpu_mem_alloc: 18.8103GB  batch_time: 4.2788s  time: 4.2183  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 750/3437]  eta: 3:09:03  lr: 0.000065  loss: 0.2748  gpu_mem_alloc: 18.8011GB  batch_time: 4.2410s  time: 4.2199  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 800/3437]  eta: 3:05:27  lr: 0.000065  loss: 0.5774  gpu_mem_alloc: 18.8065GB  batch_time: 4.1098s  time: 4.1764  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 850/3437]  eta: 3:01:51  lr: 0.000065  loss: 0.1929  gpu_mem_alloc: 18.8045GB  batch_time: 4.1140s  time: 4.1630  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 900/3437]  eta: 2:58:23  lr: 0.000065  loss: 0.5804  gpu_mem_alloc: 18.7991GB  batch_time: 4.2669s  time: 4.2321  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [ 950/3437]  eta: 2:54:50  lr: 0.000065  loss: 0.6989  gpu_mem_alloc: 18.8016GB  batch_time: 4.1843s  time: 4.2058  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1000/3437]  eta: 2:51:20  lr: 0.000065  loss: 0.1791  gpu_mem_alloc: 18.8118GB  batch_time: 4.1937s  time: 4.1997  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1050/3437]  eta: 2:47:52  lr: 0.000065  loss: 0.3226  gpu_mem_alloc: 18.8094GB  batch_time: 4.3968s  time: 4.2601  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1100/3437]  eta: 2:44:19  lr: 0.000065  loss: 0.3689  gpu_mem_alloc: 18.8232GB  batch_time: 4.3360s  time: 4.2234  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1150/3437]  eta: 2:40:51  lr: 0.000065  loss: 0.1832  gpu_mem_alloc: 18.8049GB  batch_time: 4.1956s  time: 4.2260  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1200/3437]  eta: 2:37:17  lr: 0.000065  loss: 0.1642  gpu_mem_alloc: 18.7922GB  batch_time: 4.1933s  time: 4.1944  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1250/3437]  eta: 2:33:47  lr: 0.000065  loss: 0.4483  gpu_mem_alloc: 18.8248GB  batch_time: 4.3452s  time: 4.2498  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1300/3437]  eta: 2:30:15  lr: 0.000065  loss: 0.2841  gpu_mem_alloc: 18.7991GB  batch_time: 4.1706s  time: 4.1779  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1350/3437]  eta: 2:26:42  lr: 0.000065  loss: 0.9557  gpu_mem_alloc: 18.8114GB  batch_time: 4.2901s  time: 4.1963  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1400/3437]  eta: 2:23:10  lr: 0.000065  loss: 0.0302  gpu_mem_alloc: 18.8083GB  batch_time: 4.1710s  time: 4.1944  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1450/3437]  eta: 2:19:38  lr: 0.000065  loss: 0.5517  gpu_mem_alloc: 18.8310GB  batch_time: 4.2391s  time: 4.1959  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1500/3437]  eta: 2:16:07  lr: 0.000065  loss: 0.2473  gpu_mem_alloc: 18.8065GB  batch_time: 4.1398s  time: 4.1945  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1550/3437]  eta: 2:12:32  lr: 0.000065  loss: 1.0171  gpu_mem_alloc: 18.8103GB  batch_time: 4.2914s  time: 4.1461  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1600/3437]  eta: 2:08:59  lr: 0.000065  loss: 0.3537  gpu_mem_alloc: 18.7946GB  batch_time: 4.0763s  time: 4.1922  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1650/3437]  eta: 2:05:26  lr: 0.000065  loss: 0.2044  gpu_mem_alloc: 18.8011GB  batch_time: 4.1250s  time: 4.1520  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1700/3437]  eta: 2:01:53  lr: 0.000065  loss: 0.6524  gpu_mem_alloc: 18.8159GB  batch_time: 4.1490s  time: 4.1516  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1750/3437]  eta: 1:58:19  lr: 0.000065  loss: 0.2323  gpu_mem_alloc: 18.8048GB  batch_time: 4.2602s  time: 4.1128  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1800/3437]  eta: 1:54:47  lr: 0.000065  loss: 0.4220  gpu_mem_alloc: 18.8083GB  batch_time: 4.0934s  time: 4.1890  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1850/3437]  eta: 1:51:16  lr: 0.000065  loss: 0.4326  gpu_mem_alloc: 18.8239GB  batch_time: 4.1966s  time: 4.1985  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1900/3437]  eta: 1:47:45  lr: 0.000065  loss: 0.6246  gpu_mem_alloc: 18.8091GB  batch_time: 4.2386s  time: 4.1905  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [1950/3437]  eta: 1:44:15  lr: 0.000065  loss: 0.2068  gpu_mem_alloc: 18.8016GB  batch_time: 4.2023s  time: 4.2111  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2000/3437]  eta: 1:40:44  lr: 0.000065  loss: 0.3497  gpu_mem_alloc: 18.7946GB  batch_time: 4.1207s  time: 4.1999  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2050/3437]  eta: 1:37:13  lr: 0.000065  loss: 0.5005  gpu_mem_alloc: 18.7953GB  batch_time: 4.1050s  time: 4.2093  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2100/3437]  eta: 1:33:43  lr: 0.000065  loss: 0.1698  gpu_mem_alloc: 18.8013GB  batch_time: 4.0961s  time: 4.2240  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2150/3437]  eta: 1:30:12  lr: 0.000065  loss: 0.3213  gpu_mem_alloc: 18.8011GB  batch_time: 4.1388s  time: 4.1832  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2200/3437]  eta: 1:26:41  lr: 0.000065  loss: 0.1984  gpu_mem_alloc: 18.8065GB  batch_time: 4.2261s  time: 4.1972  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2250/3437]  eta: 1:23:11  lr: 0.000065  loss: 0.5894  gpu_mem_alloc: 18.7948GB  batch_time: 4.1579s  time: 4.2026  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2300/3437]  eta: 1:19:42  lr: 0.000065  loss: 0.5233  gpu_mem_alloc: 18.8103GB  batch_time: 4.3371s  time: 4.2155  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2350/3437]  eta: 1:16:12  lr: 0.000065  loss: 0.7587  gpu_mem_alloc: 18.7981GB  batch_time: 4.1138s  time: 4.1927  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2400/3437]  eta: 1:12:41  lr: 0.000065  loss: 0.7358  gpu_mem_alloc: 18.7946GB  batch_time: 4.2818s  time: 4.1678  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2450/3437]  eta: 1:09:10  lr: 0.000065  loss: 0.6456  gpu_mem_alloc: 18.8139GB  batch_time: 4.3158s  time: 4.2254  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2500/3437]  eta: 1:05:40  lr: 0.000065  loss: 0.6186  gpu_mem_alloc: 18.8130GB  batch_time: 4.3045s  time: 4.2078  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2550/3437]  eta: 1:02:10  lr: 0.000065  loss: 0.4264  gpu_mem_alloc: 18.8013GB  batch_time: 4.3289s  time: 4.2442  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2600/3437]  eta: 0:58:40  lr: 0.000065  loss: 0.3797  gpu_mem_alloc: 18.8018GB  batch_time: 4.2555s  time: 4.1920  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2650/3437]  eta: 0:55:10  lr: 0.000065  loss: 0.5847  gpu_mem_alloc: 18.7953GB  batch_time: 4.1424s  time: 4.2169  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2700/3437]  eta: 0:51:39  lr: 0.000065  loss: 0.1261  gpu_mem_alloc: 18.8094GB  batch_time: 4.2850s  time: 4.2044  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2750/3437]  eta: 0:48:09  lr: 0.000065  loss: 0.1433  gpu_mem_alloc: 18.8126GB  batch_time: 4.3299s  time: 4.2276  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2800/3437]  eta: 0:44:38  lr: 0.000065  loss: 1.2521  gpu_mem_alloc: 18.7946GB  batch_time: 4.1240s  time: 4.1697  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2850/3437]  eta: 0:41:08  lr: 0.000065  loss: 0.4653  gpu_mem_alloc: 18.8057GB  batch_time: 4.3042s  time: 4.2548  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2900/3437]  eta: 0:37:38  lr: 0.000065  loss: 0.1451  gpu_mem_alloc: 18.8187GB  batch_time: 4.1925s  time: 4.1939  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [2950/3437]  eta: 0:34:07  lr: 0.000065  loss: 0.0865  gpu_mem_alloc: 18.8045GB  batch_time: 4.1185s  time: 4.2005  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3000/3437]  eta: 0:30:37  lr: 0.000065  loss: 0.4456  gpu_mem_alloc: 18.8208GB  batch_time: 4.1795s  time: 4.2097  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3050/3437]  eta: 0:27:07  lr: 0.000065  loss: 0.6813  gpu_mem_alloc: 18.8048GB  batch_time: 4.1805s  time: 4.2401  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3100/3437]  eta: 0:23:37  lr: 0.000065  loss: 0.5378  gpu_mem_alloc: 18.8014GB  batch_time: 4.2819s  time: 4.2604  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3150/3437]  eta: 0:20:07  lr: 0.000065  loss: 0.4976  gpu_mem_alloc: 18.8139GB  batch_time: 4.1378s  time: 4.1922  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3200/3437]  eta: 0:16:37  lr: 0.000065  loss: 0.3332  gpu_mem_alloc: 18.8065GB  batch_time: 4.2390s  time: 4.2098  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3250/3437]  eta: 0:13:06  lr: 0.000065  loss: 0.3170  gpu_mem_alloc: 18.7971GB  batch_time: 4.3976s  time: 4.2459  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3300/3437]  eta: 0:09:36  lr: 0.000065  loss: 0.7294  gpu_mem_alloc: 18.7960GB  batch_time: 4.2445s  time: 4.2489  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3350/3437]  eta: 0:06:06  lr: 0.000065  loss: 0.7195  gpu_mem_alloc: 18.7940GB  batch_time: 4.2407s  time: 4.2645  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3400/3437]  eta: 0:02:35  lr: 0.000065  loss: 0.2254  gpu_mem_alloc: 18.8084GB  batch_time: 4.2679s  time: 4.2868  data: 0.0000  max mem: 33606
+Train: data epoch: [2]  [3436/3437]  eta: 0:00:04  lr: 0.000065  loss: 0.5470  gpu_mem_alloc: 18.6963GB  batch_time: 4.5752s  time: 4.3159  data: 0.0000  max mem: 33606
+Train: data epoch: [2] Total time: 4:01:11 (4.2106 s / it)
+INFO:root:Averaged stats: lr: 0.0001  loss: 0.4727  gpu_mem_alloc: 18.7054  batch_time: 4.2096
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [  0/713]  eta: 1:19:24    time: 6.6827  data: 1.2495  max mem: 33606
+Evaluation  [ 10/713]  eta: 1:00:29    time: 5.1634  data: 0.1176  max mem: 33606
+Evaluation  [ 20/713]  eta: 0:58:30    time: 4.9849  data: 0.0044  max mem: 33606
+Evaluation  [ 30/713]  eta: 0:57:18    time: 4.9638  data: 0.0045  max mem: 33606
+Evaluation  [ 40/713]  eta: 0:56:23    time: 4.9858  data: 0.0045  max mem: 33606
+Evaluation  [ 50/713]  eta: 0:55:30    time: 5.0053  data: 0.0044  max mem: 33606
+Evaluation  [ 60/713]  eta: 0:54:40    time: 5.0155  data: 0.0045  max mem: 33606
+Evaluation  [ 70/713]  eta: 0:53:52    time: 5.0358  data: 0.0044  max mem: 33606
+Evaluation  [ 80/713]  eta: 0:52:58    time: 5.0178  data: 0.0044  max mem: 33606
+Evaluation  [ 90/713]  eta: 0:52:05    time: 4.9797  data: 0.0044  max mem: 33606
+Evaluation  [100/713]  eta: 0:51:13    time: 4.9788  data: 0.0044  max mem: 33606
+Evaluation  [110/713]  eta: 0:50:19    time: 4.9692  data: 0.0044  max mem: 33606
+Evaluation  [120/713]  eta: 0:49:25    time: 4.9380  data: 0.0044  max mem: 33606
+Evaluation  [130/713]  eta: 0:48:33    time: 4.9405  data: 0.0045  max mem: 33606
+Evaluation  [140/713]  eta: 0:47:43    time: 4.9763  data: 0.0045  max mem: 33606
+Evaluation  [150/713]  eta: 0:46:52    time: 4.9863  data: 0.0044  max mem: 33606
+Evaluation  [160/713]  eta: 0:46:00    time: 4.9545  data: 0.0044  max mem: 33606
+Evaluation  [170/713]  eta: 0:45:11    time: 4.9667  data: 0.0044  max mem: 33606
+Evaluation  [180/713]  eta: 0:44:22    time: 5.0253  data: 0.0044  max mem: 33606
+Evaluation  [190/713]  eta: 0:43:32    time: 5.0089  data: 0.0044  max mem: 33606
+Evaluation  [200/713]  eta: 0:42:41    time: 4.9613  data: 0.0044  max mem: 33606
+Evaluation  [210/713]  eta: 0:41:49    time: 4.9467  data: 0.0044  max mem: 33606
+Evaluation  [220/713]  eta: 0:40:59    time: 4.9623  data: 0.0044  max mem: 33606
+Evaluation  [230/713]  eta: 0:40:10    time: 4.9891  data: 0.0044  max mem: 33606
+Evaluation  [240/713]  eta: 0:39:19    time: 4.9810  data: 0.0044  max mem: 33606
+Evaluation  [250/713]  eta: 0:38:28    time: 4.9551  data: 0.0044  max mem: 33606
+Evaluation  [260/713]  eta: 0:37:39    time: 4.9869  data: 0.0044  max mem: 33606
+Evaluation  [270/713]  eta: 0:36:48    time: 4.9715  data: 0.0044  max mem: 33606
+Evaluation  [280/713]  eta: 0:35:58    time: 4.9314  data: 0.0044  max mem: 33606
+Evaluation  [290/713]  eta: 0:35:09    time: 4.9976  data: 0.0044  max mem: 33606
+Evaluation  [300/713]  eta: 0:34:18    time: 4.9824  data: 0.0044  max mem: 33606
+Evaluation  [310/713]  eta: 0:33:28    time: 4.9441  data: 0.0044  max mem: 33606
+Evaluation  [320/713]  eta: 0:32:37    time: 4.9404  data: 0.0044  max mem: 33606
+Evaluation  [330/713]  eta: 0:31:47    time: 4.9404  data: 0.0044  max mem: 33606
+Evaluation  [340/713]  eta: 0:30:58    time: 4.9812  data: 0.0045  max mem: 33606
+Evaluation  [350/713]  eta: 0:30:07    time: 4.9629  data: 0.0044  max mem: 33606
+Evaluation  [360/713]  eta: 0:29:17    time: 4.9394  data: 0.0044  max mem: 33606
+Evaluation  [370/713]  eta: 0:28:29    time: 5.0321  data: 0.0045  max mem: 33606
+Evaluation  [380/713]  eta: 0:27:38    time: 5.0014  data: 0.0045  max mem: 33606
+Evaluation  [390/713]  eta: 0:26:48    time: 4.9315  data: 0.0044  max mem: 33606
+Evaluation  [400/713]  eta: 0:25:58    time: 4.9771  data: 0.0044  max mem: 33606
+Evaluation  [410/713]  eta: 0:25:09    time: 5.0142  data: 0.0045  max mem: 33606
+Evaluation  [420/713]  eta: 0:24:20    time: 5.0499  data: 0.0044  max mem: 33606
+Evaluation  [430/713]  eta: 0:23:30    time: 5.0243  data: 0.0044  max mem: 33606
+Evaluation  [440/713]  eta: 0:22:40    time: 5.0170  data: 0.0045  max mem: 33606
+Evaluation  [450/713]  eta: 0:21:50    time: 4.9474  data: 0.0044  max mem: 33606
+Evaluation  [460/713]  eta: 0:21:00    time: 4.8981  data: 0.0044  max mem: 33606
+Evaluation  [470/713]  eta: 0:20:10    time: 4.9432  data: 0.0044  max mem: 33606
+Evaluation  [480/713]  eta: 0:19:20    time: 4.9432  data: 0.0045  max mem: 33606
+Evaluation  [490/713]  eta: 0:18:30    time: 4.9778  data: 0.0044  max mem: 33606
+Evaluation  [500/713]  eta: 0:17:40    time: 4.9992  data: 0.0044  max mem: 33606
+Evaluation  [510/713]  eta: 0:16:51    time: 5.0131  data: 0.0044  max mem: 33606
+Evaluation  [520/713]  eta: 0:16:01    time: 5.0471  data: 0.0044  max mem: 33606
+Evaluation  [530/713]  eta: 0:15:11    time: 4.9852  data: 0.0044  max mem: 33606
+Evaluation  [540/713]  eta: 0:14:21    time: 4.9286  data: 0.0044  max mem: 33606
+Evaluation  [550/713]  eta: 0:13:31    time: 4.9441  data: 0.0044  max mem: 33606
+Evaluation  [560/713]  eta: 0:12:41    time: 4.9535  data: 0.0044  max mem: 33606
+Evaluation  [570/713]  eta: 0:11:51    time: 4.9121  data: 0.0044  max mem: 33606
+Evaluation  [580/713]  eta: 0:11:02    time: 4.9081  data: 0.0044  max mem: 33606
+Evaluation  [590/713]  eta: 0:10:12    time: 4.9631  data: 0.0044  max mem: 33606
+Evaluation  [600/713]  eta: 0:09:22    time: 4.9697  data: 0.0044  max mem: 33606
+Evaluation  [610/713]  eta: 0:08:32    time: 4.9511  data: 0.0044  max mem: 33606
+Evaluation  [620/713]  eta: 0:07:42    time: 4.9610  data: 0.0044  max mem: 33606
+Evaluation  [630/713]  eta: 0:06:52    time: 4.9120  data: 0.0044  max mem: 33606
+Evaluation  [640/713]  eta: 0:06:03    time: 4.9094  data: 0.0045  max mem: 33606
+Evaluation  [650/713]  eta: 0:05:13    time: 5.0119  data: 0.0045  max mem: 33606
+Evaluation  [660/713]  eta: 0:04:23    time: 4.9707  data: 0.0045  max mem: 33606
+Evaluation  [670/713]  eta: 0:03:33    time: 4.8938  data: 0.0045  max mem: 33606
+Evaluation  [680/713]  eta: 0:02:44    time: 4.9067  data: 0.0045  max mem: 33606
+Evaluation  [690/713]  eta: 0:01:54    time: 4.9291  data: 0.0044  max mem: 33606
+Evaluation  [700/713]  eta: 0:01:04    time: 4.9393  data: 0.0044  max mem: 33606
+Evaluation  [710/713]  eta: 0:00:14    time: 4.9816  data: 0.0044  max mem: 33606
+Evaluation  [712/713]  eta: 0:00:04    time: 4.9631  data: 0.0130  max mem: 33606
+Evaluation Total time: 0:59:04 (4.9719 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/val_epoch2.json
+top1: 60.89 top5: 83.15
+
+INFO:root:Saving checkpoint at epoch 2 to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 2. Best metric: 60.88854247856587
+WARNING:root:Could not calculate throughput for epoch 2. Duration: 18019.93s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 3
+INFO:root:Start training epoch 3, 3437 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [3]  [   0/3437]  eta: 7:14:35  lr: 0.000035  loss: 0.2139  gpu_mem_alloc: 18.7924GB  batch_time: 7.5853s  time: 7.5868  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [  50/3437]  eta: 3:59:26  lr: 0.000035  loss: 0.1194  gpu_mem_alloc: 18.8000GB  batch_time: 4.1745s  time: 4.1860  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 100/3437]  eta: 3:54:04  lr: 0.000035  loss: 0.4656  gpu_mem_alloc: 18.8029GB  batch_time: 4.1617s  time: 4.1814  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 150/3437]  eta: 3:50:09  lr: 0.000035  loss: 0.3308  gpu_mem_alloc: 18.8048GB  batch_time: 4.1157s  time: 4.1938  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 200/3437]  eta: 3:46:47  lr: 0.000035  loss: 0.2095  gpu_mem_alloc: 18.8255GB  batch_time: 4.1708s  time: 4.2243  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 250/3437]  eta: 3:43:00  lr: 0.000035  loss: 0.1206  gpu_mem_alloc: 18.7979GB  batch_time: 4.2101s  time: 4.1827  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 300/3437]  eta: 3:39:26  lr: 0.000035  loss: 0.0887  gpu_mem_alloc: 18.8006GB  batch_time: 4.1046s  time: 4.1899  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 350/3437]  eta: 3:36:02  lr: 0.000035  loss: 0.3036  gpu_mem_alloc: 18.8220GB  batch_time: 4.2577s  time: 4.2089  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 400/3437]  eta: 3:32:18  lr: 0.000035  loss: 0.2338  gpu_mem_alloc: 18.7953GB  batch_time: 4.0786s  time: 4.1461  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 450/3437]  eta: 3:28:45  lr: 0.000035  loss: 0.3204  gpu_mem_alloc: 18.8023GB  batch_time: 4.1241s  time: 4.1796  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 500/3437]  eta: 3:25:07  lr: 0.000035  loss: 0.4493  gpu_mem_alloc: 18.8081GB  batch_time: 4.2090s  time: 4.1662  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 550/3437]  eta: 3:21:40  lr: 0.000035  loss: 0.4596  gpu_mem_alloc: 18.8474GB  batch_time: 4.2656s  time: 4.1776  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 600/3437]  eta: 3:18:06  lr: 0.000035  loss: 0.3661  gpu_mem_alloc: 18.7952GB  batch_time: 4.1402s  time: 4.1944  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 650/3437]  eta: 3:14:42  lr: 0.000035  loss: 0.3297  gpu_mem_alloc: 18.8081GB  batch_time: 4.1549s  time: 4.2033  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 700/3437]  eta: 3:11:11  lr: 0.000035  loss: 0.4334  gpu_mem_alloc: 18.8142GB  batch_time: 4.1621s  time: 4.1660  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 750/3437]  eta: 3:07:43  lr: 0.000035  loss: 0.2433  gpu_mem_alloc: 18.8039GB  batch_time: 4.3297s  time: 4.2185  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 800/3437]  eta: 3:04:20  lr: 0.000035  loss: 0.3927  gpu_mem_alloc: 18.7953GB  batch_time: 4.0996s  time: 4.2067  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 850/3437]  eta: 3:00:50  lr: 0.000035  loss: 0.2298  gpu_mem_alloc: 18.8050GB  batch_time: 4.2807s  time: 4.1837  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 900/3437]  eta: 2:57:20  lr: 0.000035  loss: 0.4657  gpu_mem_alloc: 18.8168GB  batch_time: 4.3357s  time: 4.1684  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [ 950/3437]  eta: 2:53:44  lr: 0.000035  loss: 0.3132  gpu_mem_alloc: 18.7969GB  batch_time: 4.0461s  time: 4.1494  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1000/3437]  eta: 2:50:12  lr: 0.000035  loss: 0.1758  gpu_mem_alloc: 18.7953GB  batch_time: 4.0812s  time: 4.1595  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1050/3437]  eta: 2:46:38  lr: 0.000035  loss: 0.2766  gpu_mem_alloc: 18.7980GB  batch_time: 4.2779s  time: 4.1462  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1100/3437]  eta: 2:43:07  lr: 0.000035  loss: 0.3118  gpu_mem_alloc: 18.8039GB  batch_time: 4.1587s  time: 4.1779  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1150/3437]  eta: 2:39:37  lr: 0.000035  loss: 0.2492  gpu_mem_alloc: 18.7969GB  batch_time: 4.0888s  time: 4.1696  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1200/3437]  eta: 2:36:06  lr: 0.000035  loss: 0.5340  gpu_mem_alloc: 18.8011GB  batch_time: 4.0796s  time: 4.1736  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1250/3437]  eta: 2:32:34  lr: 0.000035  loss: 0.7311  gpu_mem_alloc: 18.7853GB  batch_time: 4.1108s  time: 4.1485  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1300/3437]  eta: 2:29:03  lr: 0.000035  loss: 0.3959  gpu_mem_alloc: 18.8112GB  batch_time: 4.1423s  time: 4.1760  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1350/3437]  eta: 2:25:32  lr: 0.000035  loss: 0.4840  gpu_mem_alloc: 18.8121GB  batch_time: 4.3981s  time: 4.1679  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1400/3437]  eta: 2:22:00  lr: 0.000035  loss: 0.7617  gpu_mem_alloc: 18.8242GB  batch_time: 4.2035s  time: 4.1427  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1450/3437]  eta: 2:18:31  lr: 0.000035  loss: 0.4506  gpu_mem_alloc: 18.7967GB  batch_time: 4.0993s  time: 4.1685  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1500/3437]  eta: 2:15:00  lr: 0.000035  loss: 0.5350  gpu_mem_alloc: 18.8000GB  batch_time: 4.2177s  time: 4.1474  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1550/3437]  eta: 2:11:29  lr: 0.000035  loss: 0.4394  gpu_mem_alloc: 18.8023GB  batch_time: 4.0779s  time: 4.1313  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1600/3437]  eta: 2:07:59  lr: 0.000035  loss: 0.3845  gpu_mem_alloc: 18.7952GB  batch_time: 4.1115s  time: 4.1677  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1650/3437]  eta: 2:04:28  lr: 0.000035  loss: 0.3620  gpu_mem_alloc: 18.7995GB  batch_time: 4.1964s  time: 4.1564  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1700/3437]  eta: 2:00:59  lr: 0.000035  loss: 0.2291  gpu_mem_alloc: 18.8031GB  batch_time: 4.0968s  time: 4.1698  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1750/3437]  eta: 1:57:30  lr: 0.000035  loss: 0.2741  gpu_mem_alloc: 18.8209GB  batch_time: 4.2511s  time: 4.2350  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1800/3437]  eta: 1:54:04  lr: 0.000035  loss: 0.2349  gpu_mem_alloc: 18.8011GB  batch_time: 4.2117s  time: 4.2407  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1850/3437]  eta: 1:50:37  lr: 0.000035  loss: 0.4998  gpu_mem_alloc: 18.8023GB  batch_time: 4.1569s  time: 4.1978  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1900/3437]  eta: 1:47:08  lr: 0.000035  loss: 0.2465  gpu_mem_alloc: 18.8090GB  batch_time: 4.3846s  time: 4.2178  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [1950/3437]  eta: 1:43:37  lr: 0.000035  loss: 0.4363  gpu_mem_alloc: 18.8023GB  batch_time: 4.1070s  time: 4.1248  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2000/3437]  eta: 1:40:06  lr: 0.000035  loss: 0.5233  gpu_mem_alloc: 18.8069GB  batch_time: 4.0987s  time: 4.1267  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2050/3437]  eta: 1:36:37  lr: 0.000035  loss: 0.0894  gpu_mem_alloc: 18.7957GB  batch_time: 4.1090s  time: 4.1709  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2100/3437]  eta: 1:33:08  lr: 0.000035  loss: 0.7046  gpu_mem_alloc: 18.7967GB  batch_time: 4.1211s  time: 4.1716  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2150/3437]  eta: 1:29:38  lr: 0.000035  loss: 0.3843  gpu_mem_alloc: 18.8038GB  batch_time: 4.0693s  time: 4.1159  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2200/3437]  eta: 1:26:09  lr: 0.000035  loss: 0.3723  gpu_mem_alloc: 18.7953GB  batch_time: 4.2029s  time: 4.1899  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2250/3437]  eta: 1:22:40  lr: 0.000035  loss: 0.3517  gpu_mem_alloc: 18.8197GB  batch_time: 4.1758s  time: 4.1601  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2300/3437]  eta: 1:19:10  lr: 0.000035  loss: 0.9653  gpu_mem_alloc: 18.8038GB  batch_time: 4.1007s  time: 4.1740  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2350/3437]  eta: 1:15:42  lr: 0.000035  loss: 0.3108  gpu_mem_alloc: 18.8031GB  batch_time: 4.1360s  time: 4.1760  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2400/3437]  eta: 1:12:13  lr: 0.000035  loss: 0.2305  gpu_mem_alloc: 18.8084GB  batch_time: 4.1289s  time: 4.1837  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2450/3437]  eta: 1:08:45  lr: 0.000035  loss: 0.4467  gpu_mem_alloc: 18.8144GB  batch_time: 4.1854s  time: 4.2161  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2500/3437]  eta: 1:05:16  lr: 0.000035  loss: 0.5142  gpu_mem_alloc: 18.8052GB  batch_time: 4.2012s  time: 4.1813  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2550/3437]  eta: 1:01:48  lr: 0.000035  loss: 0.0871  gpu_mem_alloc: 18.7940GB  batch_time: 4.1739s  time: 4.2191  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2600/3437]  eta: 0:58:19  lr: 0.000035  loss: 0.3703  gpu_mem_alloc: 18.8244GB  batch_time: 4.2211s  time: 4.2106  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2650/3437]  eta: 0:54:51  lr: 0.000035  loss: 0.6000  gpu_mem_alloc: 18.7908GB  batch_time: 4.1682s  time: 4.1956  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2700/3437]  eta: 0:51:22  lr: 0.000035  loss: 0.2898  gpu_mem_alloc: 18.7967GB  batch_time: 4.1515s  time: 4.2055  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2750/3437]  eta: 0:47:53  lr: 0.000035  loss: 0.2562  gpu_mem_alloc: 18.8021GB  batch_time: 4.1580s  time: 4.1681  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2800/3437]  eta: 0:44:24  lr: 0.000035  loss: 0.7510  gpu_mem_alloc: 18.7952GB  batch_time: 4.1019s  time: 4.2005  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2850/3437]  eta: 0:40:55  lr: 0.000035  loss: 0.2726  gpu_mem_alloc: 18.8097GB  batch_time: 4.1930s  time: 4.1961  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2900/3437]  eta: 0:37:26  lr: 0.000035  loss: 0.2575  gpu_mem_alloc: 18.7905GB  batch_time: 4.2745s  time: 4.1993  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [2950/3437]  eta: 0:33:57  lr: 0.000035  loss: 0.6435  gpu_mem_alloc: 18.8192GB  batch_time: 4.3432s  time: 4.2297  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3000/3437]  eta: 0:30:28  lr: 0.000035  loss: 0.5163  gpu_mem_alloc: 18.7953GB  batch_time: 4.3282s  time: 4.2415  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3050/3437]  eta: 0:26:59  lr: 0.000035  loss: 0.3283  gpu_mem_alloc: 18.8029GB  batch_time: 4.1655s  time: 4.2073  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3100/3437]  eta: 0:23:30  lr: 0.000035  loss: 0.4955  gpu_mem_alloc: 18.8214GB  batch_time: 4.1769s  time: 4.1670  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3150/3437]  eta: 0:20:01  lr: 0.000035  loss: 0.5626  gpu_mem_alloc: 18.8000GB  batch_time: 4.1394s  time: 4.1601  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3200/3437]  eta: 0:16:31  lr: 0.000035  loss: 0.7469  gpu_mem_alloc: 18.8244GB  batch_time: 4.1514s  time: 4.1604  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3250/3437]  eta: 0:13:02  lr: 0.000035  loss: 0.4955  gpu_mem_alloc: 18.7991GB  batch_time: 4.1605s  time: 4.1756  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3300/3437]  eta: 0:09:33  lr: 0.000035  loss: 0.2208  gpu_mem_alloc: 18.7905GB  batch_time: 4.1540s  time: 4.2129  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3350/3437]  eta: 0:06:04  lr: 0.000035  loss: 0.4030  gpu_mem_alloc: 18.8173GB  batch_time: 4.3352s  time: 4.2018  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3400/3437]  eta: 0:02:34  lr: 0.000035  loss: 0.3713  gpu_mem_alloc: 18.8129GB  batch_time: 4.1788s  time: 4.2368  data: 0.0000  max mem: 33606
+Train: data epoch: [3]  [3436/3437]  eta: 0:00:04  lr: 0.000035  loss: 0.4062  gpu_mem_alloc: 18.6941GB  batch_time: 4.4362s  time: 4.2215  data: 0.0000  max mem: 33606
+Train: data epoch: [3] Total time: 3:59:49 (4.1867 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 0.3781  gpu_mem_alloc: 18.7060  batch_time: 4.1858
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [  0/713]  eta: 1:20:05    time: 6.7397  data: 1.4373  max mem: 33606
+Evaluation  [ 10/713]  eta: 1:00:24    time: 5.1553  data: 0.1347  max mem: 33606
+Evaluation  [ 20/713]  eta: 0:58:27    time: 4.9779  data: 0.0044  max mem: 33606
+Evaluation  [ 30/713]  eta: 0:57:12    time: 4.9546  data: 0.0044  max mem: 33606
+Evaluation  [ 40/713]  eta: 0:56:20    time: 4.9838  data: 0.0045  max mem: 33606
+Evaluation  [ 50/713]  eta: 0:55:24    time: 4.9953  data: 0.0044  max mem: 33606
+Evaluation  [ 60/713]  eta: 0:54:34    time: 4.9937  data: 0.0044  max mem: 33606
+Evaluation  [ 70/713]  eta: 0:53:46    time: 5.0301  data: 0.0045  max mem: 33606
+Evaluation  [ 80/713]  eta: 0:52:51    time: 4.9993  data: 0.0045  max mem: 33606
+Evaluation  [ 90/713]  eta: 0:51:58    time: 4.9588  data: 0.0045  max mem: 33606
+Evaluation  [100/713]  eta: 0:51:05    time: 4.9663  data: 0.0044  max mem: 33606
+Evaluation  [110/713]  eta: 0:50:13    time: 4.9649  data: 0.0044  max mem: 33606
+Evaluation  [120/713]  eta: 0:49:20    time: 4.9475  data: 0.0044  max mem: 33606
+Evaluation  [130/713]  eta: 0:48:29    time: 4.9525  data: 0.0045  max mem: 33606
+Evaluation  [140/713]  eta: 0:47:38    time: 4.9628  data: 0.0044  max mem: 33606
+Evaluation  [150/713]  eta: 0:46:47    time: 4.9600  data: 0.0044  max mem: 33606
+Evaluation  [160/713]  eta: 0:45:54    time: 4.9338  data: 0.0044  max mem: 33606
+Evaluation  [170/713]  eta: 0:45:05    time: 4.9426  data: 0.0044  max mem: 33606
+Evaluation  [180/713]  eta: 0:44:17    time: 5.0172  data: 0.0044  max mem: 33606
+Evaluation  [190/713]  eta: 0:43:26    time: 5.0014  data: 0.0044  max mem: 33606
+Evaluation  [200/713]  eta: 0:42:35    time: 4.9413  data: 0.0044  max mem: 33606
+Evaluation  [210/713]  eta: 0:41:44    time: 4.9442  data: 0.0044  max mem: 33606
+Evaluation  [220/713]  eta: 0:40:55    time: 4.9753  data: 0.0044  max mem: 33606
+Evaluation  [230/713]  eta: 0:40:06    time: 5.0025  data: 0.0044  max mem: 33606
+Evaluation  [240/713]  eta: 0:39:16    time: 4.9971  data: 0.0044  max mem: 33606
+Evaluation  [250/713]  eta: 0:38:26    time: 4.9643  data: 0.0044  max mem: 33606
+Evaluation  [260/713]  eta: 0:37:37    time: 4.9921  data: 0.0044  max mem: 33606
+Evaluation  [270/713]  eta: 0:36:46    time: 4.9779  data: 0.0044  max mem: 33606
+Evaluation  [280/713]  eta: 0:35:56    time: 4.9427  data: 0.0044  max mem: 33606
+Evaluation  [290/713]  eta: 0:35:07    time: 5.0020  data: 0.0044  max mem: 33606
+Evaluation  [300/713]  eta: 0:34:16    time: 4.9774  data: 0.0044  max mem: 33606
+Evaluation  [310/713]  eta: 0:33:26    time: 4.9443  data: 0.0044  max mem: 33606
+Evaluation  [320/713]  eta: 0:32:35    time: 4.9350  data: 0.0045  max mem: 33606
+Evaluation  [330/713]  eta: 0:31:45    time: 4.9279  data: 0.0045  max mem: 33606
+Evaluation  [340/713]  eta: 0:30:56    time: 4.9824  data: 0.0044  max mem: 33606
+Evaluation  [350/713]  eta: 0:30:06    time: 4.9905  data: 0.0044  max mem: 33606
+Evaluation  [360/713]  eta: 0:29:16    time: 4.9597  data: 0.0044  max mem: 33606
+Evaluation  [370/713]  eta: 0:28:28    time: 5.0247  data: 0.0045  max mem: 33606
+Evaluation  [380/713]  eta: 0:27:37    time: 5.0024  data: 0.0045  max mem: 33606
+Evaluation  [390/713]  eta: 0:26:47    time: 4.9422  data: 0.0045  max mem: 33606
+Evaluation  [400/713]  eta: 0:25:58    time: 4.9915  data: 0.0045  max mem: 33606
+Evaluation  [410/713]  eta: 0:25:09    time: 5.0412  data: 0.0044  max mem: 33606
+Evaluation  [420/713]  eta: 0:24:19    time: 5.0634  data: 0.0044  max mem: 33606
+Evaluation  [430/713]  eta: 0:23:30    time: 5.0182  data: 0.0044  max mem: 33606
+Evaluation  [440/713]  eta: 0:22:40    time: 5.0221  data: 0.0045  max mem: 33606
+Evaluation  [450/713]  eta: 0:21:50    time: 4.9702  data: 0.0045  max mem: 33606
+Evaluation  [460/713]  eta: 0:21:00    time: 4.9441  data: 0.0044  max mem: 33606
+Evaluation  [470/713]  eta: 0:20:10    time: 4.9817  data: 0.0044  max mem: 33606
+Evaluation  [480/713]  eta: 0:19:20    time: 4.9700  data: 0.0044  max mem: 33606
+Evaluation  [490/713]  eta: 0:18:31    time: 4.9965  data: 0.0044  max mem: 33606
+Evaluation  [500/713]  eta: 0:17:41    time: 4.9936  data: 0.0044  max mem: 33606
+Evaluation  [510/713]  eta: 0:16:51    time: 5.0084  data: 0.0044  max mem: 33606
+Evaluation  [520/713]  eta: 0:16:02    time: 5.0587  data: 0.0044  max mem: 33606
+Evaluation  [530/713]  eta: 0:15:12    time: 5.0005  data: 0.0044  max mem: 33606
+Evaluation  [540/713]  eta: 0:14:22    time: 4.9306  data: 0.0044  max mem: 33606
+Evaluation  [550/713]  eta: 0:13:32    time: 4.9431  data: 0.0044  max mem: 33606
+Evaluation  [560/713]  eta: 0:12:42    time: 4.9518  data: 0.0044  max mem: 33606
+Evaluation  [570/713]  eta: 0:11:52    time: 4.9052  data: 0.0044  max mem: 33606
+Evaluation  [580/713]  eta: 0:11:02    time: 4.8991  data: 0.0044  max mem: 33606
+Evaluation  [590/713]  eta: 0:10:12    time: 4.9613  data: 0.0044  max mem: 33606
+Evaluation  [600/713]  eta: 0:09:22    time: 4.9677  data: 0.0045  max mem: 33606
+Evaluation  [610/713]  eta: 0:08:32    time: 4.9522  data: 0.0044  max mem: 33606
+Evaluation  [620/713]  eta: 0:07:43    time: 4.9772  data: 0.0044  max mem: 33606
+Evaluation  [630/713]  eta: 0:06:53    time: 4.9389  data: 0.0044  max mem: 33606
+Evaluation  [640/713]  eta: 0:06:03    time: 4.9286  data: 0.0044  max mem: 33606
+Evaluation  [650/713]  eta: 0:05:13    time: 5.0119  data: 0.0044  max mem: 33606
+Evaluation  [660/713]  eta: 0:04:23    time: 4.9698  data: 0.0044  max mem: 33606
+Evaluation  [670/713]  eta: 0:03:33    time: 4.9000  data: 0.0045  max mem: 33606
+Evaluation  [680/713]  eta: 0:02:44    time: 4.9122  data: 0.0045  max mem: 33606
+Evaluation  [690/713]  eta: 0:01:54    time: 4.9405  data: 0.0044  max mem: 33606
+Evaluation  [700/713]  eta: 0:01:04    time: 4.9439  data: 0.0044  max mem: 33606
+Evaluation  [710/713]  eta: 0:00:14    time: 4.9881  data: 0.0044  max mem: 33606
+Evaluation  [712/713]  eta: 0:00:04    time: 4.9704  data: 0.0124  max mem: 33606
+Evaluation Total time: 0:59:07 (4.9748 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/val_epoch3.json
+top1: 61.23 top5: 83.32
+
+INFO:root:Saving checkpoint at epoch 3 to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 3. Best metric: 61.231488698363215
+WARNING:root:Could not calculate throughput for epoch 3. Duration: 17940.12s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 4
+INFO:root:Start training epoch 4, 3437 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [4]  [   0/3437]  eta: 7:18:10  lr: 0.000010  loss: 0.2008  gpu_mem_alloc: 18.8032GB  batch_time: 7.6489s  time: 7.6493  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [  50/3437]  eta: 4:00:09  lr: 0.000010  loss: 0.1672  gpu_mem_alloc: 18.8000GB  batch_time: 4.2093s  time: 4.1691  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 100/3437]  eta: 3:55:41  lr: 0.000010  loss: 0.3575  gpu_mem_alloc: 18.7995GB  batch_time: 4.3694s  time: 4.2419  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 150/3437]  eta: 3:51:11  lr: 0.000010  loss: 0.2441  gpu_mem_alloc: 18.8029GB  batch_time: 4.1372s  time: 4.2025  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 200/3437]  eta: 3:47:24  lr: 0.000010  loss: 0.3111  gpu_mem_alloc: 18.7953GB  batch_time: 4.1708s  time: 4.2111  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 250/3437]  eta: 3:43:43  lr: 0.000010  loss: 0.2355  gpu_mem_alloc: 18.8152GB  batch_time: 4.2251s  time: 4.1914  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 300/3437]  eta: 3:39:52  lr: 0.000010  loss: 0.3257  gpu_mem_alloc: 18.7967GB  batch_time: 4.1459s  time: 4.1928  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 350/3437]  eta: 3:36:20  lr: 0.000010  loss: 0.3681  gpu_mem_alloc: 18.8155GB  batch_time: 4.2155s  time: 4.2102  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 400/3437]  eta: 3:32:32  lr: 0.000010  loss: 0.0179  gpu_mem_alloc: 18.8084GB  batch_time: 4.0881s  time: 4.1729  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 450/3437]  eta: 3:28:59  lr: 0.000010  loss: 0.3295  gpu_mem_alloc: 18.7969GB  batch_time: 4.1941s  time: 4.1885  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 500/3437]  eta: 3:25:27  lr: 0.000010  loss: 0.1613  gpu_mem_alloc: 18.7937GB  batch_time: 4.1222s  time: 4.1872  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 550/3437]  eta: 3:21:57  lr: 0.000010  loss: 0.2533  gpu_mem_alloc: 18.7977GB  batch_time: 4.1316s  time: 4.1850  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 600/3437]  eta: 3:18:25  lr: 0.000010  loss: 0.4524  gpu_mem_alloc: 18.7953GB  batch_time: 4.1722s  time: 4.1676  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 650/3437]  eta: 3:14:49  lr: 0.000010  loss: 0.2117  gpu_mem_alloc: 18.7995GB  batch_time: 4.2003s  time: 4.1661  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 700/3437]  eta: 3:11:19  lr: 0.000010  loss: 0.1532  gpu_mem_alloc: 18.8023GB  batch_time: 4.1114s  time: 4.1704  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 750/3437]  eta: 3:07:49  lr: 0.000010  loss: 0.1857  gpu_mem_alloc: 18.7967GB  batch_time: 4.3123s  time: 4.1965  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 800/3437]  eta: 3:04:15  lr: 0.000010  loss: 0.1066  gpu_mem_alloc: 18.7953GB  batch_time: 4.1059s  time: 4.1697  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 850/3437]  eta: 3:00:44  lr: 0.000010  loss: 0.2519  gpu_mem_alloc: 18.8021GB  batch_time: 4.2053s  time: 4.2000  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 900/3437]  eta: 2:57:13  lr: 0.000010  loss: 0.1762  gpu_mem_alloc: 18.8046GB  batch_time: 4.1348s  time: 4.1757  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [ 950/3437]  eta: 2:53:43  lr: 0.000010  loss: 0.0602  gpu_mem_alloc: 18.8050GB  batch_time: 4.2169s  time: 4.1890  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1000/3437]  eta: 2:50:11  lr: 0.000010  loss: 0.2164  gpu_mem_alloc: 18.8011GB  batch_time: 4.1028s  time: 4.1662  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1050/3437]  eta: 2:46:39  lr: 0.000010  loss: 0.8402  gpu_mem_alloc: 18.8085GB  batch_time: 4.1498s  time: 4.1766  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1100/3437]  eta: 2:43:08  lr: 0.000010  loss: 0.0724  gpu_mem_alloc: 18.8031GB  batch_time: 4.1161s  time: 4.1780  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1150/3437]  eta: 2:39:38  lr: 0.000010  loss: 0.0511  gpu_mem_alloc: 18.8085GB  batch_time: 4.3276s  time: 4.1806  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1200/3437]  eta: 2:36:06  lr: 0.000010  loss: 0.4747  gpu_mem_alloc: 18.8244GB  batch_time: 4.1719s  time: 4.1743  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1250/3437]  eta: 2:32:37  lr: 0.000010  loss: 0.2216  gpu_mem_alloc: 18.8145GB  batch_time: 4.1850s  time: 4.1959  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1300/3437]  eta: 2:29:07  lr: 0.000010  loss: 0.5083  gpu_mem_alloc: 18.8144GB  batch_time: 4.1659s  time: 4.1701  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1350/3437]  eta: 2:25:36  lr: 0.000010  loss: 0.2832  gpu_mem_alloc: 18.8225GB  batch_time: 4.3277s  time: 4.1716  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1400/3437]  eta: 2:22:05  lr: 0.000010  loss: 0.2664  gpu_mem_alloc: 18.8069GB  batch_time: 4.1574s  time: 4.1879  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1450/3437]  eta: 2:18:35  lr: 0.000010  loss: 0.1560  gpu_mem_alloc: 18.8303GB  batch_time: 4.2292s  time: 4.1736  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1500/3437]  eta: 2:15:05  lr: 0.000010  loss: 1.0738  gpu_mem_alloc: 18.7930GB  batch_time: 4.0545s  time: 4.1725  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1550/3437]  eta: 2:11:35  lr: 0.000010  loss: 0.5400  gpu_mem_alloc: 18.7955GB  batch_time: 4.2404s  time: 4.1526  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1600/3437]  eta: 2:08:03  lr: 0.000010  loss: 0.2308  gpu_mem_alloc: 18.8011GB  batch_time: 4.1080s  time: 4.1442  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1650/3437]  eta: 2:04:33  lr: 0.000010  loss: 0.4578  gpu_mem_alloc: 18.7947GB  batch_time: 4.1053s  time: 4.1518  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1700/3437]  eta: 2:01:03  lr: 0.000010  loss: 0.0831  gpu_mem_alloc: 18.8140GB  batch_time: 4.2056s  time: 4.1588  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1750/3437]  eta: 1:57:35  lr: 0.000010  loss: 0.2192  gpu_mem_alloc: 18.8077GB  batch_time: 4.3312s  time: 4.2137  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1800/3437]  eta: 1:54:05  lr: 0.000010  loss: 0.2823  gpu_mem_alloc: 18.8077GB  batch_time: 4.1517s  time: 4.1700  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1850/3437]  eta: 1:50:35  lr: 0.000010  loss: 0.0905  gpu_mem_alloc: 18.7946GB  batch_time: 4.0700s  time: 4.1559  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1900/3437]  eta: 1:47:04  lr: 0.000010  loss: 0.6027  gpu_mem_alloc: 18.7917GB  batch_time: 4.0637s  time: 4.1204  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [1950/3437]  eta: 1:43:34  lr: 0.000010  loss: 0.1640  gpu_mem_alloc: 18.8029GB  batch_time: 4.1884s  time: 4.1486  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2000/3437]  eta: 1:40:05  lr: 0.000010  loss: 0.1851  gpu_mem_alloc: 18.8123GB  batch_time: 4.2352s  time: 4.2139  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2050/3437]  eta: 1:36:35  lr: 0.000010  loss: 0.2997  gpu_mem_alloc: 18.8082GB  batch_time: 4.1521s  time: 4.1335  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2100/3437]  eta: 1:33:07  lr: 0.000010  loss: 0.3645  gpu_mem_alloc: 18.8010GB  batch_time: 4.1429s  time: 4.1901  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2150/3437]  eta: 1:29:38  lr: 0.000010  loss: 0.3413  gpu_mem_alloc: 18.7951GB  batch_time: 4.1981s  time: 4.1799  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2200/3437]  eta: 1:26:09  lr: 0.000010  loss: 0.2011  gpu_mem_alloc: 18.8011GB  batch_time: 4.0708s  time: 4.1551  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2250/3437]  eta: 1:22:39  lr: 0.000010  loss: 0.1648  gpu_mem_alloc: 18.8052GB  batch_time: 4.1550s  time: 4.1320  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2300/3437]  eta: 1:19:09  lr: 0.000010  loss: 0.2089  gpu_mem_alloc: 18.8142GB  batch_time: 4.1624s  time: 4.1335  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2350/3437]  eta: 1:15:40  lr: 0.000010  loss: 0.7052  gpu_mem_alloc: 18.7967GB  batch_time: 4.1331s  time: 4.1492  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2400/3437]  eta: 1:12:11  lr: 0.000010  loss: 0.3175  gpu_mem_alloc: 18.8069GB  batch_time: 4.3519s  time: 4.1638  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2450/3437]  eta: 1:08:42  lr: 0.000010  loss: 0.4652  gpu_mem_alloc: 18.8029GB  batch_time: 4.1187s  time: 4.1903  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2500/3437]  eta: 1:05:12  lr: 0.000010  loss: 0.1600  gpu_mem_alloc: 18.7911GB  batch_time: 4.1006s  time: 4.1363  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2550/3437]  eta: 1:01:43  lr: 0.000010  loss: 0.1394  gpu_mem_alloc: 18.8021GB  batch_time: 4.0854s  time: 4.1321  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2600/3437]  eta: 0:58:14  lr: 0.000010  loss: 0.3341  gpu_mem_alloc: 18.8255GB  batch_time: 4.1855s  time: 4.1516  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2650/3437]  eta: 0:54:45  lr: 0.000010  loss: 0.1026  gpu_mem_alloc: 18.8142GB  batch_time: 4.1329s  time: 4.1661  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2700/3437]  eta: 0:51:17  lr: 0.000010  loss: 0.3001  gpu_mem_alloc: 18.7962GB  batch_time: 4.2889s  time: 4.1604  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2750/3437]  eta: 0:47:48  lr: 0.000010  loss: 0.1087  gpu_mem_alloc: 18.8003GB  batch_time: 4.0906s  time: 4.1586  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2800/3437]  eta: 0:44:19  lr: 0.000010  loss: 0.4041  gpu_mem_alloc: 18.8110GB  batch_time: 4.1273s  time: 4.1747  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2850/3437]  eta: 0:40:50  lr: 0.000010  loss: 0.2939  gpu_mem_alloc: 18.8046GB  batch_time: 4.0919s  time: 4.1770  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2900/3437]  eta: 0:37:21  lr: 0.000010  loss: 0.3397  gpu_mem_alloc: 18.8247GB  batch_time: 4.2120s  time: 4.1505  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [2950/3437]  eta: 0:33:52  lr: 0.000010  loss: 0.3535  gpu_mem_alloc: 18.8090GB  batch_time: 4.2146s  time: 4.1509  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3000/3437]  eta: 0:30:23  lr: 0.000010  loss: 0.1493  gpu_mem_alloc: 18.8017GB  batch_time: 4.3050s  time: 4.1642  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3050/3437]  eta: 0:26:55  lr: 0.000010  loss: 0.1485  gpu_mem_alloc: 18.8167GB  batch_time: 4.1479s  time: 4.1465  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3100/3437]  eta: 0:23:26  lr: 0.000010  loss: 0.1175  gpu_mem_alloc: 18.7991GB  batch_time: 4.1342s  time: 4.1554  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3150/3437]  eta: 0:19:57  lr: 0.000010  loss: 0.2401  gpu_mem_alloc: 18.8060GB  batch_time: 4.1250s  time: 4.1573  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3200/3437]  eta: 0:16:29  lr: 0.000010  loss: 0.0299  gpu_mem_alloc: 18.8216GB  batch_time: 4.1390s  time: 4.1566  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3250/3437]  eta: 0:13:00  lr: 0.000010  loss: 0.4851  gpu_mem_alloc: 18.8060GB  batch_time: 4.1382s  time: 4.1588  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3300/3437]  eta: 0:09:31  lr: 0.000010  loss: 0.2385  gpu_mem_alloc: 18.8162GB  batch_time: 4.2784s  time: 4.1748  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3350/3437]  eta: 0:06:03  lr: 0.000010  loss: 0.3147  gpu_mem_alloc: 18.8186GB  batch_time: 4.1495s  time: 4.1559  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3400/3437]  eta: 0:02:34  lr: 0.000010  loss: 0.2138  gpu_mem_alloc: 18.8017GB  batch_time: 4.0735s  time: 4.1526  data: 0.0000  max mem: 33606
+Train: data epoch: [4]  [3436/3437]  eta: 0:00:04  lr: 0.000010  loss: 0.2781  gpu_mem_alloc: 18.7055GB  batch_time: 4.2852s  time: 4.1386  data: 0.0000  max mem: 33606
+Train: data epoch: [4] Total time: 3:58:59 (4.1721 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 0.2929  gpu_mem_alloc: 18.7060  batch_time: 4.1712
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [  0/713]  eta: 1:19:42    time: 6.7076  data: 1.3708  max mem: 33606
+Evaluation  [ 10/713]  eta: 0:59:57    time: 5.1178  data: 0.1287  max mem: 33606
+Evaluation  [ 20/713]  eta: 0:57:56    time: 4.9322  data: 0.0045  max mem: 33606
+Evaluation  [ 30/713]  eta: 0:56:46    time: 4.9170  data: 0.0045  max mem: 33606
+Evaluation  [ 40/713]  eta: 0:55:52    time: 4.9444  data: 0.0045  max mem: 33606
+Evaluation  [ 50/713]  eta: 0:54:57    time: 4.9528  data: 0.0045  max mem: 33606
+Evaluation  [ 60/713]  eta: 0:54:08    time: 4.9592  data: 0.0044  max mem: 33606
+Evaluation  [ 70/713]  eta: 0:53:22    time: 4.9975  data: 0.0045  max mem: 33606
+Evaluation  [ 80/713]  eta: 0:52:27    time: 4.9673  data: 0.0045  max mem: 33606
+Evaluation  [ 90/713]  eta: 0:51:35    time: 4.9226  data: 0.0045  max mem: 33606
+Evaluation  [100/713]  eta: 0:50:44    time: 4.9410  data: 0.0045  max mem: 33606
+Evaluation  [110/713]  eta: 0:49:53    time: 4.9486  data: 0.0044  max mem: 33606
+Evaluation  [120/713]  eta: 0:48:59    time: 4.9144  data: 0.0045  max mem: 33606
+Evaluation  [130/713]  eta: 0:48:09    time: 4.9046  data: 0.0044  max mem: 33606
+Evaluation  [140/713]  eta: 0:47:18    time: 4.9281  data: 0.0044  max mem: 33606
+Evaluation  [150/713]  eta: 0:46:28    time: 4.9411  data: 0.0045  max mem: 33606
+Evaluation  [160/713]  eta: 0:45:37    time: 4.9220  data: 0.0045  max mem: 33606
+Evaluation  [170/713]  eta: 0:44:47    time: 4.9146  data: 0.0045  max mem: 33606
+Evaluation  [180/713]  eta: 0:44:00    time: 4.9829  data: 0.0044  max mem: 33606
+Evaluation  [190/713]  eta: 0:43:10    time: 4.9870  data: 0.0044  max mem: 33606
+Evaluation  [200/713]  eta: 0:42:20    time: 4.9355  data: 0.0044  max mem: 33606
+Evaluation  [210/713]  eta: 0:41:29    time: 4.9214  data: 0.0044  max mem: 33606
+Evaluation  [220/713]  eta: 0:40:40    time: 4.9432  data: 0.0045  max mem: 33606
+Evaluation  [230/713]  eta: 0:39:51    time: 4.9746  data: 0.0045  max mem: 33606
+Evaluation  [240/713]  eta: 0:39:02    time: 4.9713  data: 0.0045  max mem: 33606
+Evaluation  [250/713]  eta: 0:38:12    time: 4.9409  data: 0.0045  max mem: 33606
+Evaluation  [260/713]  eta: 0:37:23    time: 4.9624  data: 0.0045  max mem: 33606
+Evaluation  [270/713]  eta: 0:36:33    time: 4.9618  data: 0.0045  max mem: 33606
+Evaluation  [280/713]  eta: 0:35:44    time: 4.9393  data: 0.0045  max mem: 33606
+Evaluation  [290/713]  eta: 0:34:55    time: 4.9887  data: 0.0045  max mem: 33606
+Evaluation  [300/713]  eta: 0:34:05    time: 4.9646  data: 0.0045  max mem: 33606
+Evaluation  [310/713]  eta: 0:33:16    time: 4.9386  data: 0.0044  max mem: 33606
+Evaluation  [320/713]  eta: 0:32:25    time: 4.9129  data: 0.0044  max mem: 33606
+Evaluation  [330/713]  eta: 0:31:35    time: 4.8956  data: 0.0045  max mem: 33606
+Evaluation  [340/713]  eta: 0:30:46    time: 4.9538  data: 0.0045  max mem: 33606
+Evaluation  [350/713]  eta: 0:29:57    time: 4.9729  data: 0.0045  max mem: 33606
+Evaluation  [360/713]  eta: 0:29:07    time: 4.9404  data: 0.0045  max mem: 33606
+Evaluation  [370/713]  eta: 0:28:19    time: 4.9964  data: 0.0044  max mem: 33606
+Evaluation  [380/713]  eta: 0:27:29    time: 4.9856  data: 0.0044  max mem: 33606
+Evaluation  [390/713]  eta: 0:26:39    time: 4.9284  data: 0.0045  max mem: 33606
+Evaluation  [400/713]  eta: 0:25:50    time: 4.9653  data: 0.0044  max mem: 33606
+Evaluation  [410/713]  eta: 0:25:01    time: 5.0029  data: 0.0044  max mem: 33606
+Evaluation  [420/713]  eta: 0:24:12    time: 5.0324  data: 0.0045  max mem: 33606
+Evaluation  [430/713]  eta: 0:23:22    time: 4.9916  data: 0.0044  max mem: 33606
+Evaluation  [440/713]  eta: 0:22:33    time: 4.9953  data: 0.0044  max mem: 33606
+Evaluation  [450/713]  eta: 0:21:43    time: 4.9439  data: 0.0044  max mem: 33606
+Evaluation  [460/713]  eta: 0:20:53    time: 4.9037  data: 0.0045  max mem: 33606
+Evaluation  [470/713]  eta: 0:20:04    time: 4.9379  data: 0.0045  max mem: 33606
+Evaluation  [480/713]  eta: 0:19:14    time: 4.9289  data: 0.0045  max mem: 33606
+Evaluation  [490/713]  eta: 0:18:25    time: 4.9614  data: 0.0044  max mem: 33606
+Evaluation  [500/713]  eta: 0:17:35    time: 4.9675  data: 0.0045  max mem: 33606
+Evaluation  [510/713]  eta: 0:16:46    time: 4.9815  data: 0.0045  max mem: 33606
+Evaluation  [520/713]  eta: 0:15:56    time: 5.0371  data: 0.0045  max mem: 33606
+Evaluation  [530/713]  eta: 0:15:07    time: 4.9818  data: 0.0045  max mem: 33606
+Evaluation  [540/713]  eta: 0:14:17    time: 4.9172  data: 0.0044  max mem: 33606
+Evaluation  [550/713]  eta: 0:13:27    time: 4.9184  data: 0.0044  max mem: 33606
+Evaluation  [560/713]  eta: 0:12:38    time: 4.9214  data: 0.0044  max mem: 33606
+Evaluation  [570/713]  eta: 0:11:48    time: 4.8993  data: 0.0045  max mem: 33606
+Evaluation  [580/713]  eta: 0:10:58    time: 4.8919  data: 0.0045  max mem: 33606
+Evaluation  [590/713]  eta: 0:10:09    time: 4.9357  data: 0.0045  max mem: 33606
+Evaluation  [600/713]  eta: 0:09:19    time: 4.9377  data: 0.0044  max mem: 33606
+Evaluation  [610/713]  eta: 0:08:30    time: 4.9204  data: 0.0044  max mem: 33606
+Evaluation  [620/713]  eta: 0:07:40    time: 4.9462  data: 0.0045  max mem: 33606
+Evaluation  [630/713]  eta: 0:06:50    time: 4.9003  data: 0.0044  max mem: 33606
+Evaluation  [640/713]  eta: 0:06:01    time: 4.8915  data: 0.0044  max mem: 33606
+Evaluation  [650/713]  eta: 0:05:12    time: 5.0054  data: 0.0044  max mem: 33606
+Evaluation  [660/713]  eta: 0:04:22    time: 4.9793  data: 0.0045  max mem: 33606
+Evaluation  [670/713]  eta: 0:03:32    time: 4.8951  data: 0.0045  max mem: 33606
+Evaluation  [680/713]  eta: 0:02:43    time: 4.8875  data: 0.0045  max mem: 33606
+Evaluation  [690/713]  eta: 0:01:53    time: 4.9024  data: 0.0045  max mem: 33606
+Evaluation  [700/713]  eta: 0:01:04    time: 4.9134  data: 0.0044  max mem: 33606
+Evaluation  [710/713]  eta: 0:00:14    time: 4.9736  data: 0.0044  max mem: 33606
+Evaluation  [712/713]  eta: 0:00:04    time: 4.9541  data: 0.0114  max mem: 33606
+Evaluation Total time: 0:58:48 (4.9494 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/val_epoch4.json
+top1: 60.94 top5: 83.13
+
+INFO:root:Saving checkpoint at epoch 4 to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_latest.pth.
+INFO:root:Current best epoch: 3. Best metric: 61.231488698363215
+WARNING:root:Could not calculate throughput for epoch 4. Duration: 17871.15s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Evaluating on test splits.
+INFO:root:Loading checkpoint from /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/checkpoint_best.pth.
+/mnt/HDD_14TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/runners/runner_base.py:665: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(checkpoint_path, map_location="cpu")
+WARNING:root:
+                Key mismatch when loading checkpoint. This is expected if only part of the model is saved.
+                Trying to load the model with strict=False.
+                
+Evaluation  [   0/1462]  eta: 2:37:46    time: 6.4751  data: 1.4144  max mem: 33606
+Evaluation  [  10/1462]  eta: 2:01:36    time: 5.0251  data: 0.1326  max mem: 33606
+Evaluation  [  20/1462]  eta: 1:59:57    time: 4.9173  data: 0.0045  max mem: 33606
+Evaluation  [  30/1462]  eta: 1:59:11    time: 4.9774  data: 0.0045  max mem: 33606
+Evaluation  [  40/1462]  eta: 1:58:35    time: 5.0172  data: 0.0045  max mem: 33606
+Evaluation  [  50/1462]  eta: 1:57:13    time: 4.9603  data: 0.0045  max mem: 33606
+Evaluation  [  60/1462]  eta: 1:56:24    time: 4.9371  data: 0.0045  max mem: 33606
+Evaluation  [  70/1462]  eta: 1:55:30    time: 4.9725  data: 0.0045  max mem: 33606
+Evaluation  [  80/1462]  eta: 1:54:47    time: 4.9896  data: 0.0045  max mem: 33606
+Evaluation  [  90/1462]  eta: 1:53:38    time: 4.9370  data: 0.0045  max mem: 33606
+Evaluation  [ 100/1462]  eta: 1:52:43    time: 4.8936  data: 0.0045  max mem: 33606
+Evaluation  [ 110/1462]  eta: 1:51:57    time: 4.9656  data: 0.0044  max mem: 33606
+Evaluation  [ 120/1462]  eta: 1:51:14    time: 5.0106  data: 0.0044  max mem: 33606
+Evaluation  [ 130/1462]  eta: 1:50:25    time: 5.0031  data: 0.0045  max mem: 33606
+Evaluation  [ 140/1462]  eta: 1:49:36    time: 4.9834  data: 0.0045  max mem: 33606
+Evaluation  [ 150/1462]  eta: 1:48:46    time: 4.9798  data: 0.0045  max mem: 33606
+Evaluation  [ 160/1462]  eta: 1:47:54    time: 4.9569  data: 0.0045  max mem: 33606
+Evaluation  [ 170/1462]  eta: 1:47:06    time: 4.9675  data: 0.0045  max mem: 33606
+Evaluation  [ 180/1462]  eta: 1:46:15    time: 4.9802  data: 0.0045  max mem: 33606
+Evaluation  [ 190/1462]  eta: 1:45:25    time: 4.9615  data: 0.0045  max mem: 33606
+Evaluation  [ 200/1462]  eta: 1:44:36    time: 4.9753  data: 0.0044  max mem: 33606
+Evaluation  [ 210/1462]  eta: 1:43:54    time: 5.0442  data: 0.0045  max mem: 33606
+Evaluation  [ 220/1462]  eta: 1:43:02    time: 5.0246  data: 0.0044  max mem: 33606
+Evaluation  [ 230/1462]  eta: 1:42:11    time: 4.9465  data: 0.0044  max mem: 33606
+Evaluation  [ 240/1462]  eta: 1:41:16    time: 4.9119  data: 0.0044  max mem: 33606
+Evaluation  [ 250/1462]  eta: 1:40:24    time: 4.9079  data: 0.0045  max mem: 33606
+Evaluation  [ 260/1462]  eta: 1:39:36    time: 4.9692  data: 0.0045  max mem: 33606
+Evaluation  [ 270/1462]  eta: 1:38:49    time: 5.0173  data: 0.0045  max mem: 33606
+Evaluation  [ 280/1462]  eta: 1:37:59    time: 5.0000  data: 0.0045  max mem: 33606
+Evaluation  [ 290/1462]  eta: 1:37:11    time: 4.9859  data: 0.0045  max mem: 33606
+Evaluation  [ 300/1462]  eta: 1:36:19    time: 4.9600  data: 0.0045  max mem: 33606
+Evaluation  [ 310/1462]  eta: 1:35:25    time: 4.8915  data: 0.0045  max mem: 33606
+Evaluation  [ 320/1462]  eta: 1:34:33    time: 4.8878  data: 0.0045  max mem: 33606
+Evaluation  [ 330/1462]  eta: 1:33:39    time: 4.8820  data: 0.0045  max mem: 33606
+Evaluation  [ 340/1462]  eta: 1:32:49    time: 4.8992  data: 0.0045  max mem: 33606
+Evaluation  [ 350/1462]  eta: 1:31:59    time: 4.9415  data: 0.0045  max mem: 33606
+Evaluation  [ 360/1462]  eta: 1:31:08    time: 4.9389  data: 0.0045  max mem: 33606
+Evaluation  [ 370/1462]  eta: 1:30:17    time: 4.9263  data: 0.0045  max mem: 33606
+Evaluation  [ 380/1462]  eta: 1:29:29    time: 4.9549  data: 0.0044  max mem: 33606
+Evaluation  [ 390/1462]  eta: 1:28:40    time: 5.0065  data: 0.0045  max mem: 33606
+Evaluation  [ 400/1462]  eta: 1:27:52    time: 5.0042  data: 0.0045  max mem: 33606
+Evaluation  [ 410/1462]  eta: 1:27:02    time: 4.9811  data: 0.0045  max mem: 33606
+Evaluation  [ 420/1462]  eta: 1:26:12    time: 4.9469  data: 0.0045  max mem: 33606
+Evaluation  [ 430/1462]  eta: 1:25:21    time: 4.9326  data: 0.0045  max mem: 33606
+Evaluation  [ 440/1462]  eta: 1:24:33    time: 4.9804  data: 0.0045  max mem: 33606
+Evaluation  [ 450/1462]  eta: 1:23:44    time: 4.9987  data: 0.0044  max mem: 33606
+Evaluation  [ 460/1462]  eta: 1:22:55    time: 4.9889  data: 0.0045  max mem: 33606
+Evaluation  [ 470/1462]  eta: 1:22:05    time: 4.9843  data: 0.0045  max mem: 33606
+Evaluation  [ 480/1462]  eta: 1:21:15    time: 4.9514  data: 0.0045  max mem: 33606
+Evaluation  [ 490/1462]  eta: 1:20:27    time: 4.9857  data: 0.0045  max mem: 33606
+Evaluation  [ 500/1462]  eta: 1:19:39    time: 5.0541  data: 0.0045  max mem: 33606
+Evaluation  [ 510/1462]  eta: 1:18:49    time: 5.0063  data: 0.0045  max mem: 33606
+Evaluation  [ 520/1462]  eta: 1:17:59    time: 4.9483  data: 0.0045  max mem: 33606
+Evaluation  [ 530/1462]  eta: 1:17:10    time: 4.9737  data: 0.0045  max mem: 33606
+Evaluation  [ 540/1462]  eta: 1:16:21    time: 5.0072  data: 0.0045  max mem: 33606
+Evaluation  [ 550/1462]  eta: 1:15:30    time: 4.9688  data: 0.0044  max mem: 33606
+Evaluation  [ 560/1462]  eta: 1:14:41    time: 4.9637  data: 0.0044  max mem: 33606
+Evaluation  [ 570/1462]  eta: 1:13:54    time: 5.0624  data: 0.0045  max mem: 33606
+Evaluation  [ 580/1462]  eta: 1:13:04    time: 5.0389  data: 0.0045  max mem: 33606
+Evaluation  [ 590/1462]  eta: 1:12:14    time: 4.9560  data: 0.0044  max mem: 33606
+Evaluation  [ 600/1462]  eta: 1:11:25    time: 4.9924  data: 0.0044  max mem: 33606
+Evaluation  [ 610/1462]  eta: 1:10:35    time: 4.9991  data: 0.0044  max mem: 33606
+Evaluation  [ 620/1462]  eta: 1:09:47    time: 4.9971  data: 0.0045  max mem: 33606
+Evaluation  [ 630/1462]  eta: 1:08:57    time: 5.0018  data: 0.0045  max mem: 33606
+Evaluation  [ 640/1462]  eta: 1:08:07    time: 4.9712  data: 0.0045  max mem: 33606
+Evaluation  [ 650/1462]  eta: 1:07:17    time: 4.9589  data: 0.0044  max mem: 33606
+Evaluation  [ 660/1462]  eta: 1:06:26    time: 4.8967  data: 0.0044  max mem: 33606
+Evaluation  [ 670/1462]  eta: 1:05:36    time: 4.9031  data: 0.0044  max mem: 33606
+Evaluation  [ 680/1462]  eta: 1:04:46    time: 4.9458  data: 0.0045  max mem: 33606
+Evaluation  [ 690/1462]  eta: 1:03:57    time: 4.9815  data: 0.0045  max mem: 33606
+Evaluation  [ 700/1462]  eta: 1:03:07    time: 4.9860  data: 0.0045  max mem: 33606
+Evaluation  [ 710/1462]  eta: 1:02:17    time: 4.9633  data: 0.0045  max mem: 33606
+Evaluation  [ 720/1462]  eta: 1:01:27    time: 4.9735  data: 0.0045  max mem: 33606
+Evaluation  [ 730/1462]  eta: 1:00:38    time: 4.9846  data: 0.0045  max mem: 33606
+Evaluation  [ 740/1462]  eta: 0:59:48    time: 4.9713  data: 0.0045  max mem: 33606
+Evaluation  [ 750/1462]  eta: 0:58:58    time: 4.9377  data: 0.0045  max mem: 33606
+Evaluation  [ 760/1462]  eta: 0:58:09    time: 5.0067  data: 0.0045  max mem: 33606
+Evaluation  [ 770/1462]  eta: 0:57:21    time: 5.1129  data: 0.0045  max mem: 33606
+Evaluation  [ 780/1462]  eta: 0:56:31    time: 5.0560  data: 0.0045  max mem: 33606
+Evaluation  [ 790/1462]  eta: 0:55:41    time: 4.9411  data: 0.0045  max mem: 33606
+Evaluation  [ 800/1462]  eta: 0:54:51    time: 4.9376  data: 0.0045  max mem: 33606
+Evaluation  [ 810/1462]  eta: 0:54:01    time: 4.9545  data: 0.0045  max mem: 33606
+Evaluation  [ 820/1462]  eta: 0:53:12    time: 4.9665  data: 0.0045  max mem: 33606
+Evaluation  [ 830/1462]  eta: 0:52:22    time: 4.9678  data: 0.0045  max mem: 33606
+Evaluation  [ 840/1462]  eta: 0:51:32    time: 4.9498  data: 0.0045  max mem: 33606
+Evaluation  [ 850/1462]  eta: 0:50:42    time: 4.9194  data: 0.0045  max mem: 33606
+Evaluation  [ 860/1462]  eta: 0:49:52    time: 4.9412  data: 0.0045  max mem: 33606
+Evaluation  [ 870/1462]  eta: 0:49:02    time: 4.9462  data: 0.0045  max mem: 33606
+Evaluation  [ 880/1462]  eta: 0:48:12    time: 4.9530  data: 0.0045  max mem: 33606
+Evaluation  [ 890/1462]  eta: 0:47:23    time: 5.0104  data: 0.0045  max mem: 33606
+Evaluation  [ 900/1462]  eta: 0:46:33    time: 4.9831  data: 0.0045  max mem: 33606
+Evaluation  [ 910/1462]  eta: 0:45:44    time: 5.0328  data: 0.0045  max mem: 33606
+Evaluation  [ 920/1462]  eta: 0:44:55    time: 5.0438  data: 0.0044  max mem: 33606
+Evaluation  [ 930/1462]  eta: 0:44:04    time: 4.9306  data: 0.0044  max mem: 33606
+Evaluation  [ 940/1462]  eta: 0:43:14    time: 4.9054  data: 0.0045  max mem: 33606
+Evaluation  [ 950/1462]  eta: 0:42:24    time: 4.9102  data: 0.0045  max mem: 33606
+Evaluation  [ 960/1462]  eta: 0:41:35    time: 4.9310  data: 0.0045  max mem: 33606
+Evaluation  [ 970/1462]  eta: 0:40:45    time: 4.9451  data: 0.0044  max mem: 33606
+Evaluation  [ 980/1462]  eta: 0:39:55    time: 4.9635  data: 0.0045  max mem: 33606
+Evaluation  [ 990/1462]  eta: 0:39:05    time: 4.9553  data: 0.0045  max mem: 33606
+Evaluation  [1000/1462]  eta: 0:38:16    time: 4.9878  data: 0.0044  max mem: 33606
+Evaluation  [1010/1462]  eta: 0:37:26    time: 5.0279  data: 0.0045  max mem: 33606
+Evaluation  [1020/1462]  eta: 0:36:37    time: 4.9872  data: 0.0045  max mem: 33606
+Evaluation  [1030/1462]  eta: 0:35:47    time: 4.9746  data: 0.0045  max mem: 33606
+Evaluation  [1040/1462]  eta: 0:34:57    time: 4.9973  data: 0.0045  max mem: 33606
+Evaluation  [1050/1462]  eta: 0:34:08    time: 5.0310  data: 0.0045  max mem: 33606
+Evaluation  [1060/1462]  eta: 0:33:18    time: 5.0091  data: 0.0045  max mem: 33606
+Evaluation  [1070/1462]  eta: 0:32:29    time: 5.0224  data: 0.0045  max mem: 33606
+Evaluation  [1080/1462]  eta: 0:31:40    time: 5.0917  data: 0.0045  max mem: 33606
+Evaluation  [1090/1462]  eta: 0:30:50    time: 5.0416  data: 0.0045  max mem: 33606
+Evaluation  [1100/1462]  eta: 0:30:00    time: 4.9621  data: 0.0045  max mem: 33606
+Evaluation  [1110/1462]  eta: 0:29:10    time: 4.9503  data: 0.0045  max mem: 33606
+Evaluation  [1120/1462]  eta: 0:28:21    time: 5.0147  data: 0.0044  max mem: 33606
+Evaluation  [1130/1462]  eta: 0:27:31    time: 5.0468  data: 0.0044  max mem: 33606
+Evaluation  [1140/1462]  eta: 0:26:41    time: 4.9660  data: 0.0044  max mem: 33606
+Evaluation  [1150/1462]  eta: 0:25:51    time: 4.9280  data: 0.0045  max mem: 33606
+Evaluation  [1160/1462]  eta: 0:25:02    time: 4.9346  data: 0.0044  max mem: 33606
+Evaluation  [1170/1462]  eta: 0:24:12    time: 4.9876  data: 0.0044  max mem: 33606
+Evaluation  [1180/1462]  eta: 0:23:22    time: 4.9998  data: 0.0044  max mem: 33606
+Evaluation  [1190/1462]  eta: 0:22:33    time: 4.9655  data: 0.0045  max mem: 33606
+Evaluation  [1200/1462]  eta: 0:21:43    time: 4.9713  data: 0.0045  max mem: 33606
+Evaluation  [1210/1462]  eta: 0:20:53    time: 4.9437  data: 0.0044  max mem: 33606
+Evaluation  [1220/1462]  eta: 0:20:03    time: 4.9298  data: 0.0045  max mem: 33606
+Evaluation  [1230/1462]  eta: 0:19:13    time: 4.9598  data: 0.0045  max mem: 33606
+Evaluation  [1240/1462]  eta: 0:18:24    time: 4.9388  data: 0.0045  max mem: 33606
+Evaluation  [1250/1462]  eta: 0:17:34    time: 4.9421  data: 0.0045  max mem: 33606
+Evaluation  [1260/1462]  eta: 0:16:44    time: 5.0098  data: 0.0045  max mem: 33606
+Evaluation  [1270/1462]  eta: 0:15:55    time: 5.0416  data: 0.0045  max mem: 33606
+Evaluation  [1280/1462]  eta: 0:15:05    time: 5.0204  data: 0.0045  max mem: 33606
+Evaluation  [1290/1462]  eta: 0:14:15    time: 4.9655  data: 0.0044  max mem: 33606
+Evaluation  [1300/1462]  eta: 0:13:25    time: 4.9358  data: 0.0044  max mem: 33606
+Evaluation  [1310/1462]  eta: 0:12:36    time: 4.9609  data: 0.0044  max mem: 33606
+Evaluation  [1320/1462]  eta: 0:11:46    time: 4.9762  data: 0.0045  max mem: 33606
+Evaluation  [1330/1462]  eta: 0:10:56    time: 4.9648  data: 0.0045  max mem: 33606
+Evaluation  [1340/1462]  eta: 0:10:06    time: 4.9232  data: 0.0044  max mem: 33606
+Evaluation  [1350/1462]  eta: 0:09:17    time: 4.9838  data: 0.0044  max mem: 33606
+Evaluation  [1360/1462]  eta: 0:08:27    time: 5.0241  data: 0.0045  max mem: 33606
+Evaluation  [1370/1462]  eta: 0:07:37    time: 5.0052  data: 0.0045  max mem: 33606
+Evaluation  [1380/1462]  eta: 0:06:47    time: 4.9520  data: 0.0045  max mem: 33606
+Evaluation  [1390/1462]  eta: 0:05:58    time: 4.8701  data: 0.0045  max mem: 33606
+Evaluation  [1400/1462]  eta: 0:05:08    time: 4.9377  data: 0.0045  max mem: 33606
+Evaluation  [1410/1462]  eta: 0:04:18    time: 5.0505  data: 0.0045  max mem: 33606
+Evaluation  [1420/1462]  eta: 0:03:28    time: 5.0161  data: 0.0045  max mem: 33606
+Evaluation  [1430/1462]  eta: 0:02:39    time: 4.9538  data: 0.0045  max mem: 33606
+Evaluation  [1440/1462]  eta: 0:01:49    time: 4.9350  data: 0.0045  max mem: 33606
+Evaluation  [1450/1462]  eta: 0:00:59    time: 4.9311  data: 0.0045  max mem: 33606
+Evaluation  [1460/1462]  eta: 0:00:09    time: 4.9514  data: 0.0044  max mem: 33606
+Evaluation  [1461/1462]  eta: 0:00:04    time: 4.9201  data: 0.0121  max mem: 33606
+Evaluation Total time: 2:01:09 (4.9724 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/result/beam5/test_epochbest.json
+top1: 59.03 top5: 83.73
+
+INFO:root:Training time 1 day, 2:56:20
+INFO:root:Epoch metrics successfully saved to /mnt/HDD_14TB/zechuan/faq_acc/runs/msvd_qa_fa_qformer/msvd_qa/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f20_fb10_amp_freezevit/epoch_detailed_metrics.csv
+[rank0]:[W102 03:25:31.806733100 ProcessGroupNCCL.cpp:1250] Warning: WARNING: process group has NOT been destroyed before we destruct ProcessGroupNCCL. On normal program exit, the application should call destroy_process_group to ensure that any pending NCCL operations have finished in this process. In rare cases this process can exit before this point and block the progress of another member of the process group. This constraint has always been present,  but this warning has only been added since PyTorch 2.4 (function operator())

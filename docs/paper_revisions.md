@@ -24,6 +24,12 @@
 - **新**（数字待补，未验证）："We further evaluate on LongVideoBench [cite], which contains 3,763 videos up to one hour long and 6,678 multiple-choice questions. As the test labels are withheld and no training split is provided, we report zero-shot accuracy on the validation split (1,337 questions). Following the official lmms-eval protocol, each question lists its candidates as lettered options and the model answers with a letter; we use greedy decoding with at most 32 new tokens and take the first option letter in the response as the prediction. FA-QFormer reaches 未验证% overall accuracy (未验证 / 未验证 / 未验证 / 未验证 % on the 15 s / 60 s / 600 s / 3600 s duration groups)."
 - 来源：`code/gpu-67/data/prepare_mcq.py`（prompt），`code/gpu-67/lavis/datasets/datasets/mcq_video_datasets.py`（解析和指标），`code/gpu-67/lavis/projects/malmm/qa_longvideobench.yaml`（解码参数）。
 
+## Table 2：MSVD-QA
+
+- **旧**：未验证（论文的这一格没有在本仓库里核过，需要对照 Overleaf 源文件补上行号和数值）。
+- **新**：FA-QFormer **59.03** test top-1（top-5 83.73），MA-LMM（上游 `ffe9fa9`，同设置重跑）**60.31**（top-5 84.13）。5 epoch，20 帧，memory bank 10，有效 batch 72，val 选 epoch（FA-QFormer epoch 3，MA-LMM epoch 1），再在 test（13157 题）上评一次。这次 FA-QFormer 比 MA-LMM 低 1.28 个点，正文里说 FA-QFormer 在 MSVD-QA 上更好的句子要改。来源：`repro/accuracy/results/msvd_qa_fa_qformer/summary.json`、`repro/accuracy/results/msvd_qa_upstream/summary.json`，`docs/accuracy.md`「MSVD-QA」。
+- 表注加上："MSVD-QA: top-1 accuracy (first of 5 beams equals the answer) on the 13,157 test questions, using the checkpoint with the best validation accuracy; 20 frames, memory bank 10, 5 epochs, effective batch 72."
+
 ## Table 2：HourVideo
 
 - **旧**：FASMM 53.1（第 325 行）。正文还引用了两次：第 300 行 "FASMM achieves 53.1% accuracy, surpassing all competitors"，第 617 行 "+4.2% on HourVideo vs. SeerAttention"。同一列里 Dense 和 Video-LLaMA 标的是 OOM，其余基线是 40.5–48.9。这些数字都无法溯源（checklist 3.2）。

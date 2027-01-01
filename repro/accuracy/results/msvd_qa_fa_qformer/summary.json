@@ -1,0 +1,32 @@
+[
+ {
+  "run": "runs/msvd_qa_fa_qformer",
+  "sha": "CODE_be9fb32_SCRIPTS_ec1a5ab",
+  "host_gpus": "host: 73F3-5xA6000-221 gpus: 1",
+  "gpu": "NVIDIA RTX A6000, 595.91.07",
+  "val_per_epoch": [
+   59.27,
+   60.41,
+   60.89,
+   61.23,
+   60.94
+  ],
+  "metric": "top1",
+  "best_epoch": 3,
+  "best_val": {
+   "top1": 61.23,
+   "top5": 83.32
+  },
+  "test": [
+   {
+    "top1": 59.03,
+    "top5": 83.73
+   }
+  ],
+  "peak_mem_gib": 32.8,
+  "s_per_iter": 4.19,
+  "iters_per_epoch": 3437,
+  "wall_h": 26.95,
+  "gpu_h": 27.0
+ }
+]
