@@ -1,0 +1,47 @@
+[
+ {
+  "run": "runs/breakfast_upstream",
+  "sha": "ffe9fa9+upstream_compat.patch+upstream_breakfast_frames.patch",
+  "host_gpus": "host: 73F3-8x4090-94 gpus: 5",
+  "gpu": "NVIDIA GeForce RTX 4090 D, 615.71.09",
+  "val_per_epoch": [
+   47.04,
+   72.96,
+   75.49,
+   86.48,
+   84.79,
+   84.51,
+   83.1,
+   89.86,
+   87.61,
+   84.79,
+   90.14,
+   90.99,
+   88.73,
+   90.7,
+   90.14,
+   89.86,
+   91.55,
+   90.14,
+   90.42,
+   90.14
+  ],
+  "metric": "top1",
+  "best_epoch": 16,
+  "best_val": {
+   "top1": 91.55,
+   "top5": 99.72
+  },
+  "test": [
+   {
+    "top1": 91.55,
+    "top5": 99.72
+   }
+  ],
+  "peak_mem_gib": 28.7,
+  "s_per_iter": 10.39,
+  "iters_per_epoch": 150,
+  "wall_h": 11.9,
+  "gpu_h": 11.9
+ }
+]

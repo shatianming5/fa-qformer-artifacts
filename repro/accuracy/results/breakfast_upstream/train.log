@@ -1,0 +1,1321 @@
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:19: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_fwd(orig_func)  # type: ignore
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:30: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_bwd(orig_func)  # type: ignore
+| distributed init (rank 0, world 1): env://
+[rank0]:[W102 08:33:18.558357004 ProcessGroupNCCL.cpp:4115] [PG ID 0 PG GUID 0 Rank 0]  using GPU 0 to perform barrier as devices used by this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping is incorrect.Specify device_ids in barrier() to force use of a particular device,or call init_process_group() with a device_id.
+2027-01-02 08:33:18,759 [INFO] 
+=====  Running Parameters    =====
+2027-01-02 08:33:18,760 [INFO] {
+    "accum_grad_iters": 8,
+    "amp": true,
+    "batch_size_eval": 8,
+    "batch_size_train": 9,
+    "device": "cuda",
+    "dist_backend": "nccl",
+    "dist_url": "env://",
+    "distributed": true,
+    "evaluate": false,
+    "gpu": 0,
+    "init_lr": 0.0001,
+    "log_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit",
+    "log_freq": 10,
+    "lr_sched": "linear_warmup_cosine_lr",
+    "max_epoch": 20,
+    "max_len": 20,
+    "min_len": 1,
+    "min_lr": 0,
+    "num_beams": 5,
+    "num_workers": 8,
+    "output_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream",
+    "prefix": "train",
+    "rank": 0,
+    "report_metric": true,
+    "resume_ckpt_path": null,
+    "seed": 42,
+    "suffix": null,
+    "task": "classification",
+    "test_splits": [
+        "test"
+    ],
+    "train_splits": [
+        "train"
+    ],
+    "valid_splits": [
+        "val"
+    ],
+    "warmup_lr": 1e-08,
+    "warmup_steps": 1000,
+    "weight_decay": 0.05,
+    "world_size": 1
+}
+2027-01-02 08:33:18,760 [INFO] 
+======  Dataset Attributes  ======
+2027-01-02 08:33:18,760 [INFO] 
+======== breakfast_cls =======
+2027-01-02 08:33:18,760 [INFO] {
+    "build_info": {
+        "annotations": {
+            "test": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json",
+                "url": "breakfast/annotation/val.json"
+            },
+            "train": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/train.json",
+                "url": "breakfast/annotation/train.json"
+            },
+            "val": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json",
+                "url": "breakfast/annotation/val.json"
+            }
+        },
+        "videos": {
+            "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/frames"
+        }
+    },
+    "data_type": "videos",
+    "num_frames": 100,
+    "text_processor": {
+        "eval": {
+            "name": "blip_caption",
+            "prompt": ""
+        },
+        "train": {
+            "name": "blip_caption",
+            "prompt": ""
+        }
+    },
+    "vis_processor": {
+        "eval": {
+            "image_size": 224,
+            "name": "blip2_video_eval"
+        },
+        "train": {
+            "image_size": 224,
+            "name": "blip2_video_train"
+        }
+    }
+}
+2027-01-02 08:33:18,760 [INFO] 
+======  Model Attributes  ======
+2027-01-02 08:33:18,760 [INFO] {
+    "arch": "blip2_vicuna_instruct_malmm",
+    "drop_path_rate": 0,
+    "finetuned": "",
+    "freeze_vit": true,
+    "image_size": 224,
+    "llm_model": "/mnt/HDD3_2TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+    "load_finetuned": false,
+    "load_pretrained": true,
+    "max_num_frames": 120,
+    "max_txt_len": 30,
+    "memory_bank_length": 20,
+    "model_type": "vicuna7b",
+    "num_frames": 100,
+    "num_query_token": 32,
+    "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+    "prompt": "",
+    "use_grad_checkpoint": false,
+    "vit_precision": "fp16"
+}
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/train.json
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json
+2027-01-02 08:33:18,761 [INFO] Building datasets...
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/models/eva_vit.py:440: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(cached_file, map_location="cpu")
+2027-01-02 08:33:32,005 [INFO] freeze vision encoder
+2027-01-02 08:33:32,787 [INFO] BertModel(
+  (embeddings): BertEmbeddings(
+    (word_embeddings): Embedding(30522, 768, padding_idx=0)
+    (position_embeddings): Embedding(512, 768)
+    (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+    (dropout): Dropout(p=0.1, inplace=False)
+  )
+  (encoder): BertEncoder(
+    (layer): ModuleList(
+      (0): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (1): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (2): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (3): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (4): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (5): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (6): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (7): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (8): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (9): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (10): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (11): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+    )
+  )
+)
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:568: UserWarning: `pad_token_id` should be positive but got -1. This will cause errors when batch generating, if there is padding. Please set `pad_token_id` explicitly as `model.generation_config.pad_token_id=PAD_TOKEN_ID` to avoid errors in generation
+  warnings.warn(
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.47it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  7.61it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  7.41it/s]
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/models/blip2_models/blip2.py:251: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(cached_file, map_location="cpu")
+2027-01-02 08:34:00,884 [INFO] load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+2027-01-02 08:34:01,024 [INFO] Start training
+2027-01-02 08:34:03,307 [INFO] dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+2027-01-02 08:34:03,308 [INFO] Loaded 1354 records for train split from the dataset.
+2027-01-02 08:34:03,308 [INFO] Loaded 355 records for val split from the dataset.
+2027-01-02 08:34:03,308 [INFO] Loaded 355 records for test split from the dataset.
+2027-01-02 08:34:03,319 [INFO] number of trainable parameters: 189006336
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/runners/runner_base.py:137: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  self._scaler = torch.cuda.amp.GradScaler()
+2027-01-02 08:34:03,320 [INFO] Start training epoch 0, 150 iters per inner epoch.
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/tasks/base_task.py:224: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/models/blip2_models/blip2.py:201: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+[rank0]:[W102 08:35:38.845917278 reducer.cpp:1400] Warning: find_unused_parameters=True was specified in DDP constructor, but did not find any unused parameters in the forward pass. This flag results in an extra traversal of the autograd graph every iteration,  which can adversely affect performance. If your model indeed never has any unused parameters in the forward pass, consider turning this flag off. Note that this warning may be a false positive if your model has flow control causing later iterations to have unused parameters. (function operator())
+Train: data epoch: [0]  [  0/150]  eta: 3:59:06  lr: 0.000000  loss: 0.2147  time: 95.6425  data: 0.0000  max mem: 27197
+Train: data epoch: [0]  [ 10/150]  eta: 0:48:55  lr: 0.000001  loss: 0.1986  time: 20.9687  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 20/150]  eta: 0:39:06  lr: 0.000002  loss: 0.2205  time: 14.1688  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 30/150]  eta: 0:32:11  lr: 0.000003  loss: 0.1601  time: 13.4192  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 40/150]  eta: 0:28:43  lr: 0.000004  loss: 0.1401  time: 13.1615  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 50/150]  eta: 0:27:22  lr: 0.000005  loss: 0.1986  time: 16.9195  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 60/150]  eta: 0:24:45  lr: 0.000006  loss: 0.1067  time: 18.2425  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 70/150]  eta: 0:22:45  lr: 0.000007  loss: 0.1695  time: 18.7040  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 80/150]  eta: 0:19:33  lr: 0.000008  loss: 0.1137  time: 17.5331  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [ 90/150]  eta: 0:17:37  lr: 0.000009  loss: 0.1373  time: 19.6247  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [100/150]  eta: 0:14:25  lr: 0.000010  loss: 0.1634  time: 19.5261  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [110/150]  eta: 0:11:38  lr: 0.000011  loss: 0.1497  time: 16.7525  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [120/150]  eta: 0:08:42  lr: 0.000012  loss: 0.0698  time: 17.9816  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [130/150]  eta: 0:05:57  lr: 0.000013  loss: 0.1019  time: 20.2843  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [140/150]  eta: 0:02:59  lr: 0.000014  loss: 0.0684  time: 20.8856  data: 0.0000  max mem: 29380
+Train: data epoch: [0]  [149/150]  eta: 0:00:17  lr: 0.000015  loss: 0.0638  time: 16.5947  data: 0.0000  max mem: 29380
+Train: data epoch: [0] Total time: 0:44:27 (17.7855 s / it)
+2027-01-02 09:18:31,150 [INFO] Averaged stats: lr: 0.0000  loss: 0.1511
+2027-01-02 09:18:31,168 [INFO] Saving checkpoint at epoch 0 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 09:18:33,415 [INFO] Evaluating on val.
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:595: UserWarning: `do_sample` is set to `False`. However, `top_p` is set to `0.9` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_p`.
+  warnings.warn(
+Evaluation  [ 0/45]  eta: 0:15:39    time: 20.8767  data: 5.4427  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:38    time: 11.3976  data: 0.5117  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:33    time: 10.4362  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:41    time: 10.4293  data: 0.0186  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.4396  data: 0.0204  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.1931  data: 0.0283  max mem: 29380
+Evaluation Total time: 0:07:55 (10.5609 s / it)
+2027-01-02 09:26:28,669 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch0.json
+top1: 47.04 top5: 90.42
+
+2027-01-02 09:26:28,689 [INFO] Saving checkpoint at epoch 0 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 09:26:31,586 [INFO] Start training
+2027-01-02 09:26:31,606 [INFO] Start training epoch 1, 150 iters per inner epoch.
+Train: data epoch: [1]  [  0/150]  eta: 5:07:07  lr: 0.000099  loss: 0.0371  time: 122.8511  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 10/150]  eta: 0:56:02  lr: 0.000099  loss: 0.1340  time: 24.0170  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 20/150]  eta: 0:39:40  lr: 0.000099  loss: 0.1504  time: 13.0806  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 30/150]  eta: 0:32:06  lr: 0.000099  loss: 0.0667  time: 11.6712  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 40/150]  eta: 0:27:46  lr: 0.000099  loss: 0.0535  time: 11.8305  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 50/150]  eta: 0:24:54  lr: 0.000099  loss: 0.0283  time: 13.2386  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 60/150]  eta: 0:21:42  lr: 0.000099  loss: 0.0569  time: 13.0834  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 70/150]  eta: 0:18:29  lr: 0.000099  loss: 0.0483  time: 11.0974  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 80/150]  eta: 0:16:09  lr: 0.000099  loss: 0.0278  time: 11.9839  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [ 90/150]  eta: 0:13:59  lr: 0.000099  loss: 0.0561  time: 14.4678  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [100/150]  eta: 0:11:46  lr: 0.000099  loss: 0.0427  time: 15.2443  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [110/150]  eta: 0:09:11  lr: 0.000099  loss: 0.0438  time: 12.8803  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [120/150]  eta: 0:06:44  lr: 0.000099  loss: 0.0273  time: 10.2337  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [130/150]  eta: 0:04:28  lr: 0.000099  loss: 0.0576  time: 11.3773  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [140/150]  eta: 0:02:12  lr: 0.000099  loss: 0.0302  time: 11.9538  data: 0.0000  max mem: 29380
+Train: data epoch: [1]  [149/150]  eta: 0:00:13  lr: 0.000099  loss: 0.0272  time: 10.0651  data: 0.0000  max mem: 29380
+Train: data epoch: [1] Total time: 0:32:31 (13.0087 s / it)
+2027-01-02 09:59:02,907 [INFO] Averaged stats: lr: 0.0001  loss: 0.0582
+2027-01-02 09:59:02,925 [INFO] Saving checkpoint at epoch 1 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 09:59:42,070 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:39    time: 15.5514  data: 5.2284  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:20    time: 10.8818  data: 0.4958  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:27    time: 10.4474  data: 0.0243  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:39    time: 10.4842  data: 0.0233  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:52    time: 10.4533  data: 0.0196  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.2259  data: 0.0224  max mem: 29380
+Evaluation Total time: 0:07:50 (10.4616 s / it)
+2027-01-02 10:07:32,858 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch1.json
+top1: 72.96 top5: 99.44
+
+2027-01-02 10:07:32,882 [INFO] Saving checkpoint at epoch 1 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 10:10:05,720 [INFO] Start training
+2027-01-02 10:10:05,739 [INFO] Start training epoch 2, 150 iters per inner epoch.
+Train: data epoch: [2]  [  0/150]  eta: 2:57:20  lr: 0.000098  loss: 0.0292  time: 70.9344  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 10/150]  eta: 0:37:48  lr: 0.000098  loss: 0.0389  time: 16.2008  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 20/150]  eta: 0:29:40  lr: 0.000098  loss: 0.0193  time: 10.8330  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 30/150]  eta: 0:24:58  lr: 0.000098  loss: 0.0346  time: 10.4512  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 40/150]  eta: 0:21:20  lr: 0.000098  loss: 0.0222  time: 9.4789  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 50/150]  eta: 0:18:29  lr: 0.000098  loss: 0.0402  time: 8.9282  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 60/150]  eta: 0:16:05  lr: 0.000098  loss: 0.0249  time: 8.8588  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 70/150]  eta: 0:14:05  lr: 0.000098  loss: 0.0105  time: 9.2473  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 80/150]  eta: 0:12:18  lr: 0.000098  loss: 0.0264  time: 10.0113  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [ 90/150]  eta: 0:10:26  lr: 0.000098  loss: 0.0351  time: 9.9812  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [100/150]  eta: 0:08:55  lr: 0.000098  loss: 0.0256  time: 11.3463  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [110/150]  eta: 0:07:18  lr: 0.000098  loss: 0.0385  time: 13.3164  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [120/150]  eta: 0:06:22  lr: 0.000098  loss: 0.0253  time: 23.1386  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [130/150]  eta: 0:04:32  lr: 0.000098  loss: 0.0171  time: 28.3004  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [140/150]  eta: 0:02:17  lr: 0.000098  loss: 0.0297  time: 19.8308  data: 0.0000  max mem: 29380
+Train: data epoch: [2]  [149/150]  eta: 0:00:13  lr: 0.000098  loss: 0.0175  time: 13.2583  data: 0.0000  max mem: 29380
+Train: data epoch: [2] Total time: 0:33:59 (13.5936 s / it)
+2027-01-02 10:44:04,785 [INFO] Averaged stats: lr: 0.0001  loss: 0.0313
+2027-01-02 10:44:04,806 [INFO] Saving checkpoint at epoch 2 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 10:47:58,330 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:52    time: 15.8327  data: 5.3608  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:29    time: 11.1395  data: 0.5042  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:35    time: 10.7743  data: 0.0186  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.7752  data: 0.0208  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.5847  data: 0.0267  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.2787  data: 0.0320  max mem: 29380
+Evaluation Total time: 0:08:00 (10.6693 s / it)
+2027-01-02 10:55:58,469 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch2.json
+top1: 75.49 top5: 99.72
+
+2027-01-02 10:55:58,489 [INFO] Saving checkpoint at epoch 2 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 10:56:37,894 [INFO] Start training
+2027-01-02 10:56:37,914 [INFO] Start training epoch 3, 150 iters per inner epoch.
+Train: data epoch: [3]  [  0/150]  eta: 4:18:30  lr: 0.000095  loss: 0.0468  time: 103.4005  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 10/150]  eta: 0:43:16  lr: 0.000095  loss: 0.0436  time: 18.5450  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 20/150]  eta: 0:30:20  lr: 0.000095  loss: 0.0097  time: 9.5326  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 30/150]  eta: 0:24:45  lr: 0.000095  loss: 0.0021  time: 8.9943  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 40/150]  eta: 0:21:10  lr: 0.000095  loss: 0.0229  time: 8.9710  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 50/150]  eta: 0:18:26  lr: 0.000095  loss: 0.0400  time: 9.0193  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 60/150]  eta: 0:17:20  lr: 0.000095  loss: 0.0113  time: 11.5831  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 70/150]  eta: 0:14:55  lr: 0.000095  loss: 0.0341  time: 11.5431  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 80/150]  eta: 0:12:55  lr: 0.000095  loss: 0.0222  time: 9.6115  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [ 90/150]  eta: 0:11:05  lr: 0.000095  loss: 0.0314  time: 10.7158  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [100/150]  eta: 0:09:04  lr: 0.000095  loss: 0.0192  time: 10.0984  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [110/150]  eta: 0:07:08  lr: 0.000095  loss: 0.0113  time: 9.0454  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [120/150]  eta: 0:05:17  lr: 0.000095  loss: 0.0144  time: 9.0426  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [130/150]  eta: 0:03:29  lr: 0.000095  loss: 0.0273  time: 8.9834  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [140/150]  eta: 0:01:43  lr: 0.000095  loss: 0.0467  time: 8.9734  data: 0.0000  max mem: 29380
+Train: data epoch: [3]  [149/150]  eta: 0:00:10  lr: 0.000095  loss: 0.0092  time: 8.9785  data: 0.0000  max mem: 29380
+Train: data epoch: [3] Total time: 0:25:40 (10.2710 s / it)
+2027-01-02 11:22:18,559 [INFO] Averaged stats: lr: 0.0001  loss: 0.0225
+2027-01-02 11:22:18,579 [INFO] Saving checkpoint at epoch 3 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 11:22:48,328 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:09    time: 14.8804  data: 4.4743  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:20    time: 10.8816  data: 0.4356  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:27    time: 10.4891  data: 0.0262  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:39    time: 10.4986  data: 0.0207  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.5052  data: 0.0209  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.2591  data: 0.0247  max mem: 29380
+Evaluation Total time: 0:07:51 (10.4857 s / it)
+2027-01-02 11:30:40,204 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch3.json
+top1: 86.48 top5: 99.44
+
+2027-01-02 11:30:40,225 [INFO] Saving checkpoint at epoch 3 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 11:32:25,378 [INFO] Start training
+2027-01-02 11:32:25,400 [INFO] Start training epoch 4, 150 iters per inner epoch.
+Train: data epoch: [4]  [  0/150]  eta: 5:02:03  lr: 0.000090  loss: 0.0295  time: 120.8250  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 10/150]  eta: 0:53:18  lr: 0.000090  loss: 0.0085  time: 22.8497  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 20/150]  eta: 0:46:21  lr: 0.000090  loss: 0.0346  time: 16.4271  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 30/150]  eta: 0:39:40  lr: 0.000090  loss: 0.0074  time: 18.1777  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 40/150]  eta: 0:34:17  lr: 0.000090  loss: 0.0078  time: 15.8827  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 50/150]  eta: 0:30:49  lr: 0.000090  loss: 0.0129  time: 16.4059  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 60/150]  eta: 0:26:32  lr: 0.000090  loss: 0.0388  time: 15.6147  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 70/150]  eta: 0:22:42  lr: 0.000090  loss: 0.0171  time: 13.3258  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 80/150]  eta: 0:18:52  lr: 0.000090  loss: 0.0284  time: 11.5287  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [ 90/150]  eta: 0:15:34  lr: 0.000090  loss: 0.0339  time: 10.4258  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [100/150]  eta: 0:12:27  lr: 0.000090  loss: 0.0189  time: 10.0225  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [110/150]  eta: 0:09:42  lr: 0.000090  loss: 0.0102  time: 9.9119  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [120/150]  eta: 0:07:03  lr: 0.000090  loss: 0.0312  time: 9.8194  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [130/150]  eta: 0:04:34  lr: 0.000090  loss: 0.0225  time: 8.9852  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [140/150]  eta: 0:02:13  lr: 0.000090  loss: 0.0082  time: 8.9327  data: 0.0000  max mem: 29380
+Train: data epoch: [4]  [149/150]  eta: 0:00:13  lr: 0.000090  loss: 0.0221  time: 8.9308  data: 0.0000  max mem: 29380
+Train: data epoch: [4] Total time: 0:32:45 (13.1045 s / it)
+2027-01-02 12:05:11,076 [INFO] Averaged stats: lr: 0.0001  loss: 0.0207
+2027-01-02 12:05:11,095 [INFO] Saving checkpoint at epoch 4 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 12:05:37,508 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:14    time: 14.9939  data: 4.6421  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:20    time: 10.8747  data: 0.4388  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:26    time: 10.4630  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:39    time: 10.4501  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.5726  data: 0.0247  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3492  data: 0.0312  max mem: 29380
+Evaluation Total time: 0:07:52 (10.5109 s / it)
+2027-01-02 12:13:30,513 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch4.json
+top1: 84.79 top5: 99.72
+
+2027-01-02 12:13:30,517 [INFO] Start training
+2027-01-02 12:13:30,537 [INFO] Start training epoch 5, 150 iters per inner epoch.
+Train: data epoch: [5]  [  0/150]  eta: 1:59:46  lr: 0.000085  loss: 0.0139  time: 47.9102  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 10/150]  eta: 0:29:12  lr: 0.000085  loss: 0.0104  time: 12.5165  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 20/150]  eta: 0:23:26  lr: 0.000085  loss: 0.0043  time: 8.9646  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 30/150]  eta: 0:20:27  lr: 0.000085  loss: 0.0192  time: 8.9656  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 40/150]  eta: 0:18:11  lr: 0.000085  loss: 0.0119  time: 8.9886  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 50/150]  eta: 0:16:14  lr: 0.000085  loss: 0.0037  time: 9.0069  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 60/150]  eta: 0:14:26  lr: 0.000085  loss: 0.0161  time: 9.0102  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 70/150]  eta: 0:12:43  lr: 0.000085  loss: 0.0139  time: 9.0111  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 80/150]  eta: 0:11:03  lr: 0.000085  loss: 0.0068  time: 9.0042  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [ 90/150]  eta: 0:09:25  lr: 0.000085  loss: 0.0163  time: 8.9984  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [100/150]  eta: 0:07:48  lr: 0.000085  loss: 0.0068  time: 9.0011  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [110/150]  eta: 0:06:13  lr: 0.000085  loss: 0.0258  time: 9.0122  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [120/150]  eta: 0:04:39  lr: 0.000085  loss: 0.0298  time: 9.0265  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [130/150]  eta: 0:03:05  lr: 0.000085  loss: 0.0147  time: 9.0168  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [140/150]  eta: 0:01:32  lr: 0.000085  loss: 0.0111  time: 8.9955  data: 0.0000  max mem: 29380
+Train: data epoch: [5]  [149/150]  eta: 0:00:09  lr: 0.000085  loss: 0.0128  time: 8.9892  data: 0.0000  max mem: 29380
+Train: data epoch: [5] Total time: 0:23:08 (9.2583 s / it)
+2027-01-02 12:36:39,275 [INFO] Averaged stats: lr: 0.0001  loss: 0.0154
+2027-01-02 12:36:39,295 [INFO] Saving checkpoint at epoch 5 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 12:37:26,324 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:12:00    time: 16.0087  data: 5.5054  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:26    time: 11.0382  data: 0.5229  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:29    time: 10.5294  data: 0.0251  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:40    time: 10.5492  data: 0.0233  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.5420  data: 0.0220  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.2718  data: 0.0267  max mem: 29380
+Evaluation Total time: 0:07:54 (10.5470 s / it)
+2027-01-02 12:45:20,952 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch5.json
+top1: 84.51 top5: 99.72
+
+2027-01-02 12:45:20,956 [INFO] Start training
+2027-01-02 12:45:20,976 [INFO] Start training epoch 6, 150 iters per inner epoch.
+Train: data epoch: [6]  [  0/150]  eta: 2:43:03  lr: 0.000079  loss: 0.0073  time: 65.2233  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 10/150]  eta: 0:32:53  lr: 0.000079  loss: 0.0449  time: 14.0974  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 20/150]  eta: 0:25:18  lr: 0.000079  loss: 0.0096  time: 9.0008  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 30/150]  eta: 0:21:37  lr: 0.000079  loss: 0.0090  time: 9.0003  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 40/150]  eta: 0:19:04  lr: 0.000079  loss: 0.0268  time: 9.0684  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 50/150]  eta: 0:16:53  lr: 0.000079  loss: 0.0404  time: 9.0993  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 60/150]  eta: 0:14:56  lr: 0.000079  loss: 0.0250  time: 9.0632  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 70/150]  eta: 0:13:07  lr: 0.000079  loss: 0.0405  time: 9.0774  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 80/150]  eta: 0:11:22  lr: 0.000079  loss: 0.0329  time: 9.0685  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [ 90/150]  eta: 0:09:40  lr: 0.000079  loss: 0.0179  time: 9.0572  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [100/150]  eta: 0:08:00  lr: 0.000079  loss: 0.0250  time: 9.0522  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [110/150]  eta: 0:06:22  lr: 0.000079  loss: 0.0189  time: 9.0590  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [120/150]  eta: 0:04:45  lr: 0.000079  loss: 0.0264  time: 9.0890  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [130/150]  eta: 0:03:09  lr: 0.000079  loss: 0.0160  time: 9.0820  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [140/150]  eta: 0:01:34  lr: 0.000079  loss: 0.0137  time: 9.0444  data: 0.0000  max mem: 29380
+Train: data epoch: [6]  [149/150]  eta: 0:00:09  lr: 0.000079  loss: 0.0099  time: 9.0388  data: 0.0000  max mem: 29380
+Train: data epoch: [6] Total time: 0:23:34 (9.4289 s / it)
+2027-01-02 13:08:55,318 [INFO] Averaged stats: lr: 0.0001  loss: 0.0163
+2027-01-02 13:08:55,336 [INFO] Saving checkpoint at epoch 6 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 13:15:47,447 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:03    time: 14.7448  data: 4.5968  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:15    time: 10.7380  data: 0.4347  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:25    time: 10.3934  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:38    time: 10.4517  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:52    time: 10.4525  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.2041  data: 0.0231  max mem: 29380
+Evaluation Total time: 0:07:48 (10.4110 s / it)
+2027-01-02 13:23:35,954 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch6.json
+top1: 83.10 top5: 99.72
+
+2027-01-02 13:23:35,958 [INFO] Start training
+2027-01-02 13:23:35,979 [INFO] Start training epoch 7, 150 iters per inner epoch.
+Train: data epoch: [7]  [  0/150]  eta: 3:35:47  lr: 0.000073  loss: 0.0103  time: 86.3181  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 10/150]  eta: 0:46:02  lr: 0.000073  loss: 0.0442  time: 19.7349  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 20/150]  eta: 0:34:11  lr: 0.000073  loss: 0.0194  time: 12.2564  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 30/150]  eta: 0:27:09  lr: 0.000073  loss: 0.0241  time: 10.1918  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 40/150]  eta: 0:25:08  lr: 0.000073  loss: 0.0123  time: 11.5341  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 50/150]  eta: 0:26:13  lr: 0.000073  loss: 0.0104  time: 19.0809  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 60/150]  eta: 0:21:56  lr: 0.000073  loss: 0.0142  time: 16.5146  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 70/150]  eta: 0:18:26  lr: 0.000073  loss: 0.0103  time: 8.9918  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 80/150]  eta: 0:15:27  lr: 0.000073  loss: 0.0055  time: 9.0554  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [ 90/150]  eta: 0:12:47  lr: 0.000073  loss: 0.0144  time: 9.0636  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [100/150]  eta: 0:10:20  lr: 0.000073  loss: 0.0061  time: 9.0023  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [110/150]  eta: 0:08:04  lr: 0.000073  loss: 0.0122  time: 9.0062  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [120/150]  eta: 0:05:55  lr: 0.000073  loss: 0.0002  time: 9.0162  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [130/150]  eta: 0:03:52  lr: 0.000073  loss: 0.0019  time: 9.0221  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [140/150]  eta: 0:01:54  lr: 0.000073  loss: 0.0034  time: 8.9998  data: 0.0000  max mem: 29380
+Train: data epoch: [7]  [149/150]  eta: 0:00:11  lr: 0.000073  loss: 0.0086  time: 8.9729  data: 0.0000  max mem: 29380
+Train: data epoch: [7] Total time: 0:28:14 (11.2970 s / it)
+2027-01-02 13:51:50,528 [INFO] Averaged stats: lr: 0.0001  loss: 0.0138
+2027-01-02 13:51:50,546 [INFO] Saving checkpoint at epoch 7 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 13:52:39,175 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:21    time: 15.1433  data: 4.5233  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:25    time: 11.0015  data: 0.4316  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:29    time: 10.5814  data: 0.0225  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:40    time: 10.5740  data: 0.0220  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.5912  data: 0.0227  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3122  data: 0.0280  max mem: 29380
+Evaluation Total time: 0:07:55 (10.5706 s / it)
+2027-01-02 14:00:34,871 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch7.json
+top1: 89.86 top5: 99.72
+
+2027-01-02 14:00:34,891 [INFO] Saving checkpoint at epoch 7 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 14:00:55,172 [INFO] Start training
+2027-01-02 14:00:55,201 [INFO] Start training epoch 8, 150 iters per inner epoch.
+Train: data epoch: [8]  [  0/150]  eta: 1:52:11  lr: 0.000065  loss: 0.0374  time: 44.8790  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 10/150]  eta: 0:28:45  lr: 0.000065  loss: 0.0184  time: 12.3246  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 20/150]  eta: 0:23:14  lr: 0.000065  loss: 0.0040  time: 9.0178  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 30/150]  eta: 0:20:20  lr: 0.000065  loss: 0.0022  time: 8.9848  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 40/150]  eta: 0:18:07  lr: 0.000065  loss: 0.0314  time: 9.0123  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 50/150]  eta: 0:16:11  lr: 0.000065  loss: 0.0060  time: 9.0178  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 60/150]  eta: 0:14:24  lr: 0.000065  loss: 0.0115  time: 9.0274  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 70/150]  eta: 0:12:42  lr: 0.000065  loss: 0.0274  time: 9.0390  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 80/150]  eta: 0:11:02  lr: 0.000065  loss: 0.0116  time: 9.0417  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [ 90/150]  eta: 0:09:25  lr: 0.000065  loss: 0.0243  time: 9.0283  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [100/150]  eta: 0:07:49  lr: 0.000065  loss: 0.0091  time: 9.0314  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [110/150]  eta: 0:06:14  lr: 0.000065  loss: 0.0108  time: 9.0623  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [120/150]  eta: 0:04:40  lr: 0.000065  loss: 0.0063  time: 9.1066  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [130/150]  eta: 0:03:06  lr: 0.000065  loss: 0.0259  time: 9.0615  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [140/150]  eta: 0:01:32  lr: 0.000065  loss: 0.0019  time: 8.9827  data: 0.0000  max mem: 29380
+Train: data epoch: [8]  [149/150]  eta: 0:00:09  lr: 0.000065  loss: 0.0070  time: 8.9889  data: 0.0000  max mem: 29380
+Train: data epoch: [8] Total time: 0:23:10 (9.2684 s / it)
+2027-01-02 14:24:05,463 [INFO] Averaged stats: lr: 0.0001  loss: 0.0125
+2027-01-02 14:24:05,486 [INFO] Saving checkpoint at epoch 8 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 14:24:45,411 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:12:07    time: 16.1566  data: 5.4484  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:29    time: 11.1304  data: 0.5121  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:31    time: 10.6094  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:41    time: 10.6070  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.6144  data: 0.0184  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3575  data: 0.0233  max mem: 29380
+Evaluation Total time: 0:07:57 (10.6191 s / it)
+2027-01-02 14:32:43,283 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch8.json
+top1: 87.61 top5: 99.15
+
+2027-01-02 14:32:43,287 [INFO] Start training
+2027-01-02 14:32:43,308 [INFO] Start training epoch 9, 150 iters per inner epoch.
+Train: data epoch: [9]  [  0/150]  eta: 1:58:54  lr: 0.000058  loss: 0.0046  time: 47.5636  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 10/150]  eta: 0:29:08  lr: 0.000058  loss: 0.0090  time: 12.4873  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 20/150]  eta: 0:23:27  lr: 0.000058  loss: 0.0232  time: 8.9928  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 30/150]  eta: 0:20:29  lr: 0.000058  loss: 0.0124  time: 9.0107  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 40/150]  eta: 0:18:13  lr: 0.000058  loss: 0.0020  time: 9.0058  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 50/150]  eta: 0:16:15  lr: 0.000058  loss: 0.0494  time: 8.9923  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 60/150]  eta: 0:14:26  lr: 0.000058  loss: 0.0029  time: 8.9833  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 70/150]  eta: 0:12:43  lr: 0.000058  loss: 0.0035  time: 8.9890  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 80/150]  eta: 0:11:03  lr: 0.000058  loss: 0.0184  time: 9.0072  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [ 90/150]  eta: 0:09:25  lr: 0.000058  loss: 0.0211  time: 9.0127  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [100/150]  eta: 0:07:48  lr: 0.000058  loss: 0.0034  time: 8.9880  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [110/150]  eta: 0:06:13  lr: 0.000058  loss: 0.0077  time: 8.9799  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [120/150]  eta: 0:04:39  lr: 0.000058  loss: 0.0067  time: 8.9811  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [130/150]  eta: 0:03:05  lr: 0.000058  loss: 0.0233  time: 8.9751  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [140/150]  eta: 0:01:32  lr: 0.000058  loss: 0.0206  time: 8.9880  data: 0.0000  max mem: 29380
+Train: data epoch: [9]  [149/150]  eta: 0:00:09  lr: 0.000058  loss: 0.0001  time: 9.0033  data: 0.0000  max mem: 29380
+Train: data epoch: [9] Total time: 0:23:07 (9.2505 s / it)
+2027-01-02 14:55:50,876 [INFO] Averaged stats: lr: 0.0001  loss: 0.0113
+2027-01-02 14:55:50,895 [INFO] Saving checkpoint at epoch 9 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 14:56:15,940 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:20    time: 15.1228  data: 4.5159  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:27    time: 11.0766  data: 0.4273  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:30    time: 10.6231  data: 0.0188  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:41    time: 10.5946  data: 0.0188  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.5987  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3284  data: 0.0231  max mem: 29380
+Evaluation Total time: 0:07:56 (10.5920 s / it)
+2027-01-02 15:04:12,601 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch9.json
+top1: 84.79 top5: 99.15
+
+2027-01-02 15:04:12,605 [INFO] Start training
+2027-01-02 15:04:12,626 [INFO] Start training epoch 10, 150 iters per inner epoch.
+Train: data epoch: [10]  [  0/150]  eta: 1:37:55  lr: 0.000050  loss: 0.0193  time: 39.1709  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 10/150]  eta: 0:27:24  lr: 0.000050  loss: 0.0033  time: 11.7442  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 20/150]  eta: 0:22:36  lr: 0.000050  loss: 0.0027  time: 8.9983  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 30/150]  eta: 0:19:56  lr: 0.000050  loss: 0.0048  time: 8.9938  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 40/150]  eta: 0:17:51  lr: 0.000050  loss: 0.0064  time: 9.0039  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 50/150]  eta: 0:15:59  lr: 0.000050  loss: 0.0237  time: 9.0055  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 60/150]  eta: 0:14:14  lr: 0.000050  loss: 0.0064  time: 9.0066  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 70/150]  eta: 0:12:34  lr: 0.000050  loss: 0.0035  time: 9.0078  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 80/150]  eta: 0:10:56  lr: 0.000050  loss: 0.0113  time: 8.9944  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [ 90/150]  eta: 0:09:20  lr: 0.000050  loss: 0.0135  time: 9.0172  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [100/150]  eta: 0:07:45  lr: 0.000050  loss: 0.0028  time: 9.0091  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [110/150]  eta: 0:06:12  lr: 0.000050  loss: 0.0195  time: 9.1652  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [120/150]  eta: 0:04:38  lr: 0.000050  loss: 0.0027  time: 9.1861  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [130/150]  eta: 0:03:05  lr: 0.000050  loss: 0.0098  time: 9.0223  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [140/150]  eta: 0:01:32  lr: 0.000050  loss: 0.0156  time: 9.0288  data: 0.0000  max mem: 29380
+Train: data epoch: [10]  [149/150]  eta: 0:00:09  lr: 0.000050  loss: 0.0071  time: 9.0431  data: 0.0000  max mem: 29380
+Train: data epoch: [10] Total time: 0:23:05 (9.2347 s / it)
+2027-01-02 15:27:17,826 [INFO] Averaged stats: lr: 0.0000  loss: 0.0105
+2027-01-02 15:27:17,846 [INFO] Saving checkpoint at epoch 10 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 15:27:48,974 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:46    time: 15.6921  data: 4.9786  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:28    time: 11.0948  data: 0.4695  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:31    time: 10.6002  data: 0.0186  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:41    time: 10.6065  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.6283  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3500  data: 0.0233  max mem: 29380
+Evaluation Total time: 0:07:57 (10.6118 s / it)
+2027-01-02 15:35:46,528 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch10.json
+top1: 90.14 top5: 99.44
+
+2027-01-02 15:35:46,549 [INFO] Saving checkpoint at epoch 10 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 15:36:18,251 [INFO] Start training
+2027-01-02 15:36:18,271 [INFO] Start training epoch 11, 150 iters per inner epoch.
+Train: data epoch: [11]  [  0/150]  eta: 1:20:44  lr: 0.000042  loss: 0.0015  time: 32.2977  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 10/150]  eta: 0:26:29  lr: 0.000042  loss: 0.0051  time: 11.3507  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 20/150]  eta: 0:22:10  lr: 0.000042  loss: 0.0223  time: 9.1281  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 30/150]  eta: 0:19:41  lr: 0.000042  loss: 0.0061  time: 9.0207  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 40/150]  eta: 0:17:40  lr: 0.000042  loss: 0.0016  time: 9.0267  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 50/150]  eta: 0:15:52  lr: 0.000042  loss: 0.0055  time: 9.0186  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 60/150]  eta: 0:14:12  lr: 0.000042  loss: 0.0050  time: 9.1099  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 70/150]  eta: 0:12:35  lr: 0.000042  loss: 0.0010  time: 9.2526  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 80/150]  eta: 0:10:59  lr: 0.000042  loss: 0.0027  time: 9.2609  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [ 90/150]  eta: 0:09:25  lr: 0.000042  loss: 0.0047  time: 9.3384  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [100/150]  eta: 0:07:49  lr: 0.000042  loss: 0.0051  time: 9.2463  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [110/150]  eta: 0:06:14  lr: 0.000042  loss: 0.0077  time: 9.0952  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [120/150]  eta: 0:04:40  lr: 0.000042  loss: 0.0203  time: 9.0985  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [130/150]  eta: 0:03:06  lr: 0.000042  loss: 0.0079  time: 9.0308  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [140/150]  eta: 0:01:32  lr: 0.000042  loss: 0.0351  time: 9.0162  data: 0.0000  max mem: 29380
+Train: data epoch: [11]  [149/150]  eta: 0:00:09  lr: 0.000042  loss: 0.0126  time: 9.0114  data: 0.0000  max mem: 29380
+Train: data epoch: [11] Total time: 0:23:11 (9.2749 s / it)
+2027-01-02 15:59:29,511 [INFO] Averaged stats: lr: 0.0000  loss: 0.0099
+2027-01-02 15:59:29,530 [INFO] Saving checkpoint at epoch 11 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 16:00:02,784 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:56    time: 15.9238  data: 5.1151  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:26    time: 11.0529  data: 0.4818  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:31    time: 10.6044  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:42    time: 10.7221  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.7302  data: 0.0186  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.4184  data: 0.0237  max mem: 29380
+Evaluation Total time: 0:07:59 (10.6618 s / it)
+2027-01-02 16:08:02,577 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch11.json
+top1: 90.99 top5: 99.72
+
+2027-01-02 16:08:02,598 [INFO] Saving checkpoint at epoch 11 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 16:08:34,399 [INFO] Start training
+2027-01-02 16:08:34,429 [INFO] Start training epoch 12, 150 iters per inner epoch.
+Train: data epoch: [12]  [  0/150]  eta: 1:34:35  lr: 0.000035  loss: 0.0100  time: 37.8338  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 10/150]  eta: 0:27:07  lr: 0.000035  loss: 0.0035  time: 11.6232  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 20/150]  eta: 0:22:40  lr: 0.000035  loss: 0.0120  time: 9.0956  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 30/150]  eta: 0:19:59  lr: 0.000035  loss: 0.0028  time: 9.0999  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 40/150]  eta: 0:17:53  lr: 0.000035  loss: 0.0245  time: 9.0259  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 50/150]  eta: 0:16:01  lr: 0.000035  loss: 0.0096  time: 9.0285  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 60/150]  eta: 0:14:17  lr: 0.000035  loss: 0.0059  time: 9.0355  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 70/150]  eta: 0:12:38  lr: 0.000035  loss: 0.0082  time: 9.1429  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 80/150]  eta: 0:11:01  lr: 0.000035  loss: 0.0082  time: 9.2481  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [ 90/150]  eta: 0:09:26  lr: 0.000035  loss: 0.0022  time: 9.2804  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [100/150]  eta: 0:07:50  lr: 0.000035  loss: 0.0053  time: 9.2638  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [110/150]  eta: 0:06:16  lr: 0.000035  loss: 0.0156  time: 9.2285  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [120/150]  eta: 0:04:41  lr: 0.000035  loss: 0.0007  time: 9.1965  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [130/150]  eta: 0:03:07  lr: 0.000035  loss: 0.0055  time: 9.2417  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [140/150]  eta: 0:01:33  lr: 0.000035  loss: 0.0024  time: 9.2405  data: 0.0000  max mem: 29380
+Train: data epoch: [12]  [149/150]  eta: 0:00:09  lr: 0.000035  loss: 0.0036  time: 9.1782  data: 0.0000  max mem: 29380
+Train: data epoch: [12] Total time: 0:23:22 (9.3518 s / it)
+2027-01-02 16:31:57,204 [INFO] Averaged stats: lr: 0.0000  loss: 0.0082
+2027-01-02 16:31:57,222 [INFO] Saving checkpoint at epoch 12 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 16:32:20,592 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:12:17    time: 16.3816  data: 5.3503  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:33    time: 11.2295  data: 0.5031  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:33    time: 10.6690  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.6686  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6980  data: 0.0184  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.4189  data: 0.0231  max mem: 29380
+Evaluation Total time: 0:08:00 (10.6874 s / it)
+2027-01-02 16:40:21,539 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch12.json
+top1: 88.73 top5: 99.72
+
+2027-01-02 16:40:21,543 [INFO] Start training
+2027-01-02 16:40:21,563 [INFO] Start training epoch 13, 150 iters per inner epoch.
+Train: data epoch: [13]  [  0/150]  eta: 1:10:24  lr: 0.000027  loss: 0.0082  time: 28.1629  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 10/150]  eta: 0:26:39  lr: 0.000027  loss: 0.0007  time: 11.4238  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 20/150]  eta: 0:22:32  lr: 0.000027  loss: 0.0155  time: 9.5148  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 30/150]  eta: 0:20:02  lr: 0.000027  loss: 0.0125  time: 9.2507  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 40/150]  eta: 0:17:59  lr: 0.000027  loss: 0.0064  time: 9.2001  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 50/150]  eta: 0:16:07  lr: 0.000027  loss: 0.0080  time: 9.1306  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 60/150]  eta: 0:14:22  lr: 0.000027  loss: 0.0071  time: 9.0893  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 70/150]  eta: 0:12:41  lr: 0.000027  loss: 0.0075  time: 9.1167  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 80/150]  eta: 0:11:03  lr: 0.000027  loss: 0.0081  time: 9.1976  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [ 90/150]  eta: 0:09:28  lr: 0.000027  loss: 0.0064  time: 9.2990  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [100/150]  eta: 0:07:51  lr: 0.000027  loss: 0.0056  time: 9.2577  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [110/150]  eta: 0:06:16  lr: 0.000027  loss: 0.0035  time: 9.1206  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [120/150]  eta: 0:04:41  lr: 0.000027  loss: 0.0004  time: 9.0487  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [130/150]  eta: 0:03:06  lr: 0.000027  loss: 0.0053  time: 9.0307  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [140/150]  eta: 0:01:33  lr: 0.000027  loss: 0.0024  time: 9.0846  data: 0.0000  max mem: 29380
+Train: data epoch: [13]  [149/150]  eta: 0:00:09  lr: 0.000027  loss: 0.0007  time: 9.1083  data: 0.0000  max mem: 29380
+Train: data epoch: [13] Total time: 0:23:17 (9.3185 s / it)
+2027-01-02 17:03:39,339 [INFO] Averaged stats: lr: 0.0000  loss: 0.0070
+2027-01-02 17:03:39,363 [INFO] Saving checkpoint at epoch 13 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 17:03:59,657 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:12:15    time: 16.3352  data: 5.3436  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:38    time: 11.3717  data: 0.5026  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:35    time: 10.7520  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.6692  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6575  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3872  data: 0.0234  max mem: 29380
+Evaluation Total time: 0:08:01 (10.7068 s / it)
+2027-01-02 17:12:01,479 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch13.json
+top1: 90.70 top5: 99.72
+
+2027-01-02 17:12:01,483 [INFO] Start training
+2027-01-02 17:12:01,503 [INFO] Start training epoch 14, 150 iters per inner epoch.
+Train: data epoch: [14]  [  0/150]  eta: 1:14:29  lr: 0.000021  loss: 0.0011  time: 29.7946  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 10/150]  eta: 0:25:27  lr: 0.000021  loss: 0.0035  time: 10.9088  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 20/150]  eta: 0:21:41  lr: 0.000021  loss: 0.0206  time: 9.0201  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 30/150]  eta: 0:19:22  lr: 0.000021  loss: 0.0104  time: 9.0211  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 40/150]  eta: 0:17:27  lr: 0.000021  loss: 0.0063  time: 9.0145  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 50/150]  eta: 0:15:42  lr: 0.000021  loss: 0.0162  time: 9.0188  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 60/150]  eta: 0:14:02  lr: 0.000021  loss: 0.0164  time: 9.0290  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 70/150]  eta: 0:12:24  lr: 0.000021  loss: 0.0000  time: 9.0153  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 80/150]  eta: 0:10:52  lr: 0.000021  loss: 0.0081  time: 9.2108  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [ 90/150]  eta: 0:09:18  lr: 0.000021  loss: 0.0105  time: 9.2862  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [100/150]  eta: 0:07:43  lr: 0.000021  loss: 0.0117  time: 9.0751  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [110/150]  eta: 0:06:09  lr: 0.000021  loss: 0.0025  time: 8.9847  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [120/150]  eta: 0:04:36  lr: 0.000021  loss: 0.0121  time: 8.9936  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [130/150]  eta: 0:03:04  lr: 0.000021  loss: 0.0045  time: 9.0039  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [140/150]  eta: 0:01:31  lr: 0.000021  loss: 0.0052  time: 8.9835  data: 0.0000  max mem: 29380
+Train: data epoch: [14]  [149/150]  eta: 0:00:09  lr: 0.000021  loss: 0.0020  time: 8.9750  data: 0.0000  max mem: 29380
+Train: data epoch: [14] Total time: 0:22:57 (9.1811 s / it)
+2027-01-02 17:34:58,666 [INFO] Averaged stats: lr: 0.0000  loss: 0.0071
+2027-01-02 17:34:58,685 [INFO] Saving checkpoint at epoch 14 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 17:35:24,816 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:12:12    time: 16.2753  data: 5.3839  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:37    time: 11.3704  data: 0.5062  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:35    time: 10.7682  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.6399  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6267  data: 0.0184  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3437  data: 0.0231  max mem: 29380
+Evaluation Total time: 0:08:01 (10.6949 s / it)
+2027-01-02 17:43:26,103 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch14.json
+top1: 90.14 top5: 99.72
+
+2027-01-02 17:43:26,107 [INFO] Start training
+2027-01-02 17:43:26,127 [INFO] Start training epoch 15, 150 iters per inner epoch.
+Train: data epoch: [15]  [  0/150]  eta: 1:03:48  lr: 0.000015  loss: 0.0022  time: 25.5225  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 10/150]  eta: 0:24:31  lr: 0.000015  loss: 0.0036  time: 10.5138  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 20/150]  eta: 0:21:14  lr: 0.000015  loss: 0.0076  time: 9.0155  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 30/150]  eta: 0:19:06  lr: 0.000015  loss: 0.0103  time: 9.0311  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 40/150]  eta: 0:17:17  lr: 0.000015  loss: 0.0111  time: 9.0437  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 50/150]  eta: 0:15:35  lr: 0.000015  loss: 0.0092  time: 9.0454  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 60/150]  eta: 0:13:57  lr: 0.000015  loss: 0.0024  time: 9.0535  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 70/150]  eta: 0:12:21  lr: 0.000015  loss: 0.0188  time: 9.0566  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 80/150]  eta: 0:10:46  lr: 0.000015  loss: 0.0027  time: 9.0280  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [ 90/150]  eta: 0:09:12  lr: 0.000015  loss: 0.0032  time: 9.0054  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [100/150]  eta: 0:07:39  lr: 0.000015  loss: 0.0001  time: 9.0146  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [110/150]  eta: 0:06:07  lr: 0.000015  loss: 0.0032  time: 9.0263  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [120/150]  eta: 0:04:35  lr: 0.000015  loss: 0.0011  time: 9.0346  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [130/150]  eta: 0:03:03  lr: 0.000015  loss: 0.0005  time: 9.0252  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [140/150]  eta: 0:01:31  lr: 0.000015  loss: 0.0003  time: 8.9943  data: 0.0000  max mem: 29380
+Train: data epoch: [15]  [149/150]  eta: 0:00:09  lr: 0.000015  loss: 0.0162  time: 8.9910  data: 0.0000  max mem: 29380
+Train: data epoch: [15] Total time: 0:22:50 (9.1355 s / it)
+2027-01-02 18:06:16,455 [INFO] Averaged stats: lr: 0.0000  loss: 0.0057
+2027-01-02 18:06:16,478 [INFO] Saving checkpoint at epoch 15 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 18:06:37,282 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:43    time: 15.6241  data: 4.7371  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:31    time: 11.1786  data: 0.4474  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:33    time: 10.7193  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.7092  data: 0.0189  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6630  data: 0.0189  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3709  data: 0.0235  max mem: 29380
+Evaluation Total time: 0:08:00 (10.6797 s / it)
+2027-01-02 18:14:37,893 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch15.json
+top1: 89.86 top5: 99.72
+
+2027-01-02 18:14:37,897 [INFO] Start training
+2027-01-02 18:14:37,917 [INFO] Start training epoch 16, 150 iters per inner epoch.
+Train: data epoch: [16]  [  0/150]  eta: 0:51:38  lr: 0.000010  loss: 0.0028  time: 20.6570  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 10/150]  eta: 0:23:47  lr: 0.000010  loss: 0.0041  time: 10.1942  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 20/150]  eta: 0:21:17  lr: 0.000010  loss: 0.0003  time: 9.2832  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 30/150]  eta: 0:19:16  lr: 0.000010  loss: 0.0050  time: 9.3313  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 40/150]  eta: 0:17:23  lr: 0.000010  loss: 0.0007  time: 9.1312  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 50/150]  eta: 0:15:39  lr: 0.000010  loss: 0.0065  time: 9.0246  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 60/150]  eta: 0:13:59  lr: 0.000010  loss: 0.0047  time: 9.0034  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 70/150]  eta: 0:12:21  lr: 0.000010  loss: 0.0037  time: 8.9563  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 80/150]  eta: 0:10:46  lr: 0.000010  loss: 0.0005  time: 8.9540  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [ 90/150]  eta: 0:09:12  lr: 0.000010  loss: 0.0000  time: 8.9778  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [100/150]  eta: 0:07:39  lr: 0.000010  loss: 0.0095  time: 8.9721  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [110/150]  eta: 0:06:06  lr: 0.000010  loss: 0.0045  time: 8.9598  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [120/150]  eta: 0:04:34  lr: 0.000010  loss: 0.0093  time: 8.9570  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [130/150]  eta: 0:03:02  lr: 0.000010  loss: 0.0008  time: 8.9639  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [140/150]  eta: 0:01:31  lr: 0.000010  loss: 0.0156  time: 8.9599  data: 0.0000  max mem: 29380
+Train: data epoch: [16]  [149/150]  eta: 0:00:09  lr: 0.000010  loss: 0.0116  time: 8.9556  data: 0.0000  max mem: 29380
+Train: data epoch: [16] Total time: 0:22:46 (9.1105 s / it)
+2027-01-02 18:37:24,500 [INFO] Averaged stats: lr: 0.0000  loss: 0.0058
+2027-01-02 18:37:24,518 [INFO] Saving checkpoint at epoch 16 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 18:37:43,640 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:45    time: 15.6694  data: 4.7737  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:32    time: 11.2165  data: 0.4512  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:34    time: 10.7434  data: 0.0187  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:43    time: 10.6893  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6761  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3998  data: 0.0236  max mem: 29380
+Evaluation Total time: 0:08:01 (10.6987 s / it)
+2027-01-02 18:45:45,097 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch16.json
+top1: 91.55 top5: 99.72
+
+2027-01-02 18:45:45,117 [INFO] Saving checkpoint at epoch 16 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 18:46:04,738 [INFO] Start training
+2027-01-02 18:46:04,758 [INFO] Start training epoch 17, 150 iters per inner epoch.
+Train: data epoch: [17]  [  0/150]  eta: 0:49:13  lr: 0.000005  loss: 0.0009  time: 19.6891  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 10/150]  eta: 0:23:12  lr: 0.000005  loss: 0.0176  time: 9.9478  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 20/150]  eta: 0:20:34  lr: 0.000005  loss: 0.0001  time: 8.9825  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 30/150]  eta: 0:18:39  lr: 0.000005  loss: 0.0055  time: 8.9860  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 40/150]  eta: 0:17:05  lr: 0.000005  loss: 0.0004  time: 9.1363  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 50/150]  eta: 0:15:25  lr: 0.000005  loss: 0.0075  time: 9.1540  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 60/150]  eta: 0:13:49  lr: 0.000005  loss: 0.0018  time: 9.0040  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 70/150]  eta: 0:12:14  lr: 0.000005  loss: 0.0097  time: 8.9786  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 80/150]  eta: 0:10:41  lr: 0.000005  loss: 0.0020  time: 8.9853  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [ 90/150]  eta: 0:09:08  lr: 0.000005  loss: 0.0006  time: 8.9989  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [100/150]  eta: 0:07:36  lr: 0.000005  loss: 0.0027  time: 8.9884  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [110/150]  eta: 0:06:04  lr: 0.000005  loss: 0.0015  time: 8.9768  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [120/150]  eta: 0:04:32  lr: 0.000005  loss: 0.0008  time: 8.9670  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [130/150]  eta: 0:03:01  lr: 0.000005  loss: 0.0046  time: 8.9735  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [140/150]  eta: 0:01:30  lr: 0.000005  loss: 0.0215  time: 8.9612  data: 0.0000  max mem: 29380
+Train: data epoch: [17]  [149/150]  eta: 0:00:09  lr: 0.000005  loss: 0.0058  time: 8.9481  data: 0.0000  max mem: 29380
+Train: data epoch: [17] Total time: 0:22:40 (9.0718 s / it)
+2027-01-02 19:08:45,533 [INFO] Averaged stats: lr: 0.0000  loss: 0.0057
+2027-01-02 19:08:45,554 [INFO] Saving checkpoint at epoch 17 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 19:09:03,762 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:44    time: 15.6515  data: 4.8226  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:31    time: 11.1734  data: 0.4552  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:33    time: 10.7090  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:42    time: 10.6926  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.6948  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.4134  data: 0.0233  max mem: 29380
+Evaluation Total time: 0:08:01 (10.6942 s / it)
+2027-01-02 19:17:05,015 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch17.json
+top1: 90.14 top5: 99.72
+
+2027-01-02 19:17:05,019 [INFO] Start training
+2027-01-02 19:17:05,039 [INFO] Start training epoch 18, 150 iters per inner epoch.
+Train: data epoch: [18]  [  0/150]  eta: 1:35:06  lr: 0.000002  loss: 0.0011  time: 38.0465  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 10/150]  eta: 0:27:00  lr: 0.000002  loss: 0.0163  time: 11.5752  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 20/150]  eta: 0:22:23  lr: 0.000002  loss: 0.0009  time: 8.9476  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 30/150]  eta: 0:19:48  lr: 0.000002  loss: 0.0062  time: 8.9801  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 40/150]  eta: 0:17:44  lr: 0.000002  loss: 0.0001  time: 8.9904  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 50/150]  eta: 0:15:53  lr: 0.000002  loss: 0.0213  time: 8.9769  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 60/150]  eta: 0:14:10  lr: 0.000002  loss: 0.0037  time: 8.9740  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 70/150]  eta: 0:12:30  lr: 0.000002  loss: 0.0009  time: 8.9841  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 80/150]  eta: 0:10:53  lr: 0.000002  loss: 0.0044  time: 8.9772  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [ 90/150]  eta: 0:09:17  lr: 0.000002  loss: 0.0002  time: 8.9820  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [100/150]  eta: 0:07:43  lr: 0.000002  loss: 0.0009  time: 8.9980  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [110/150]  eta: 0:06:09  lr: 0.000002  loss: 0.0001  time: 8.9840  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [120/150]  eta: 0:04:36  lr: 0.000002  loss: 0.0009  time: 8.9774  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [130/150]  eta: 0:03:03  lr: 0.000002  loss: 0.0212  time: 8.9797  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [140/150]  eta: 0:01:31  lr: 0.000002  loss: 0.0023  time: 8.9585  data: 0.0000  max mem: 29380
+Train: data epoch: [18]  [149/150]  eta: 0:00:09  lr: 0.000002  loss: 0.0001  time: 8.9427  data: 0.0000  max mem: 29380
+Train: data epoch: [18] Total time: 0:22:54 (9.1666 s / it)
+2027-01-02 19:40:00,030 [INFO] Averaged stats: lr: 0.0000  loss: 0.0059
+2027-01-02 19:40:00,048 [INFO] Saving checkpoint at epoch 18 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 19:40:23,321 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:44    time: 15.6590  data: 4.8199  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:30    time: 11.1565  data: 0.4550  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:33    time: 10.6970  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:42    time: 10.6842  data: 0.0185  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:54    time: 10.7744  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.4980  data: 0.0230  max mem: 29380
+Evaluation Total time: 0:08:02 (10.7256 s / it)
+2027-01-02 19:48:25,989 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch18.json
+top1: 90.42 top5: 99.72
+
+2027-01-02 19:48:25,993 [INFO] Start training
+2027-01-02 19:48:26,013 [INFO] Start training epoch 19, 150 iters per inner epoch.
+Train: data epoch: [19]  [  0/150]  eta: 0:52:12  lr: 0.000001  loss: 0.0029  time: 20.8820  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 10/150]  eta: 0:23:21  lr: 0.000001  loss: 0.0111  time: 10.0095  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 20/150]  eta: 0:20:34  lr: 0.000001  loss: 0.0281  time: 8.9266  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 30/150]  eta: 0:18:39  lr: 0.000001  loss: 0.0094  time: 8.9487  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 40/150]  eta: 0:16:55  lr: 0.000001  loss: 0.0006  time: 8.9578  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 50/150]  eta: 0:15:18  lr: 0.000001  loss: 0.0058  time: 8.9623  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 60/150]  eta: 0:13:43  lr: 0.000001  loss: 0.0077  time: 8.9626  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 70/150]  eta: 0:12:09  lr: 0.000001  loss: 0.0054  time: 8.9544  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 80/150]  eta: 0:10:36  lr: 0.000001  loss: 0.0029  time: 8.9408  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [ 90/150]  eta: 0:09:04  lr: 0.000001  loss: 0.0068  time: 8.9190  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [100/150]  eta: 0:07:32  lr: 0.000001  loss: 0.0090  time: 8.9169  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [110/150]  eta: 0:06:01  lr: 0.000001  loss: 0.0017  time: 8.9162  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [120/150]  eta: 0:04:31  lr: 0.000001  loss: 0.0021  time: 8.9144  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [130/150]  eta: 0:03:00  lr: 0.000001  loss: 0.0029  time: 8.9206  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [140/150]  eta: 0:01:30  lr: 0.000001  loss: 0.0068  time: 8.9172  data: 0.0000  max mem: 29380
+Train: data epoch: [19]  [149/150]  eta: 0:00:09  lr: 0.000001  loss: 0.0009  time: 8.9097  data: 0.0000  max mem: 29380
+Train: data epoch: [19] Total time: 0:22:31 (9.0121 s / it)
+2027-01-02 20:10:57,823 [INFO] Averaged stats: lr: 0.0000  loss: 0.0054
+2027-01-02 20:10:57,841 [INFO] Saving checkpoint at epoch 19 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 20:11:18,476 [INFO] Evaluating on val.
+Evaluation  [ 0/45]  eta: 0:11:42    time: 15.6074  data: 4.8409  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:29    time: 11.1193  data: 0.4569  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:32    time: 10.6527  data: 0.0185  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:42    time: 10.6327  data: 0.0187  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.6262  data: 0.0187  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3303  data: 0.0227  max mem: 29380
+Evaluation Total time: 0:07:58 (10.6264 s / it)
+2027-01-02 20:19:16,678 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/val_epoch19.json
+top1: 90.14 top5: 99.72
+
+2027-01-02 20:19:16,691 [INFO] Loading checkpoint from /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/checkpoint_best.pth.
+/mnt/HDD3_2TB/zechuan/faq_acc/upstream_ffe9fa9/lavis/runners/runner_base.py:616: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(checkpoint_path, map_location="cpu")
+2027-01-02 20:19:17,796 [WARNING] 
+                Key mismatch when loading checkpoint. This is expected if only part of the model is saved.
+                Trying to load the model with strict=False.
+                
+Evaluation  [ 0/45]  eta: 0:11:54    time: 15.8881  data: 5.0298  max mem: 29380
+Evaluation  [10/45]  eta: 0:06:31    time: 11.1862  data: 0.4741  max mem: 29380
+Evaluation  [20/45]  eta: 0:04:32    time: 10.6698  data: 0.0186  max mem: 29380
+Evaluation  [30/45]  eta: 0:02:42    time: 10.6092  data: 0.0186  max mem: 29380
+Evaluation  [40/45]  eta: 0:00:53    time: 10.6012  data: 0.0185  max mem: 29380
+Evaluation  [44/45]  eta: 0:00:10    time: 10.3192  data: 0.0237  max mem: 29380
+Evaluation Total time: 0:07:58 (10.6285 s / it)
+2027-01-02 20:27:16,215 [WARNING] rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream/breakfast_cls/blip2_vicuna_instruct_vicuna7b/train/b72_e20_lr0.0001_wd0.05_q32_f100_fb20_freezevit/result/beam5/test_epochbest.json
+top1: 91.55 top5: 99.72
+
+2027-01-02 20:27:16,219 [INFO] Training time 11:53:15
+[rank0]:[W102 20:27:16.464572206 ProcessGroupNCCL.cpp:1250] Warning: WARNING: process group has NOT been destroyed before we destruct ProcessGroupNCCL. On normal program exit, the application should call destroy_process_group to ensure that any pending NCCL operations have finished in this process. In rare cases this process can exit before this point and block the progress of another member of the process group. This constraint has always been present,  but this warning has only been added since PyTorch 2.4 (function operator())
