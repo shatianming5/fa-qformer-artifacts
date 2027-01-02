@@ -80,7 +80,7 @@
 | 条目 | 状态 | 交付物 | 说明 |
 |---|---|---|---|
 | 7.1 LongVideoBench 评测、日志和预测 | ✅ 代码 / ⏳ 结果 | `run_scripts/longvideobench/test.sh`、VQA 选择题评分、`repro/tests/test_mcq_datasets.py` | 用 val 集 1337 道题，协议和 lmms-eval 一致。全部 161.6 GB 已下载并核对，753 个视频已在 gpu-94 上按 1 fps 抽帧。等 MSVD-QA 选出问答 checkpoint 后评测。⚠ 这个数据集只能评测，没有训练集 |
-| 7.2 Breakfast | ✅ / ⏳ | 训练脚本 `run_scripts/breakfast/train.sh`；结果在 [docs/accuracy.md](docs/accuracy.md) | FA-QFormer 训满 20 个 epoch，val top-1 **92.11**、top-5 99.15（Breakfast 的 test 就是 val）。MA-LMM 和 Dense 需要 gpu-94 的 4 张卡，这 4 张一直被别人占着，还在排队 |
+| 7.2 Breakfast | ✅ / ⏳ | 训练脚本 `run_scripts/breakfast/train.sh`；结果在 [docs/accuracy.md](docs/accuracy.md) | FA-QFormer 训满 20 个 epoch，val top-1 **92.11**、top-5 99.15（Breakfast 的 test 就是 val）。MA-LMM（上游）单卡、同样有效 batch 72，val top-1 **91.55**、top-5 99.72（低 0.56，噪声范围内）。Dense 单卡在跑（gpu-94 GPU 3） |
 | 7.2 YouCook2 | ⏳ / ⚠ | `lavis/projects/malmm/cap_youcook2.yaml`、`run_scripts/youcook2/` | 有现成代码，但 YouTube 拦了 CloudLab 的下载，视频还没拿到。HF 上有转存：train 有 1115/1182 个，val 有 395/414 个。用转存要 owner 同意，而且数据会不全 |
 | 7.2 EPIC-Kitchens-100 | ❌ 建议删除 | — | 原仓库里没有它的代码、数据或结果。需要作者书面确认从 Table 1 删掉 |
 
