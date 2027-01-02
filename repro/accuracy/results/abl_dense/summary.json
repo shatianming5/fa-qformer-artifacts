@@ -1,0 +1,32 @@
+[
+ {
+  "run": "runs/abl_dense",
+  "sha": "ec1a5abb2a4b94742375077ac546fa8873d4e6f4",
+  "host_gpus": "host: 73F3-8x4090-94 gpus: 2",
+  "gpu": "NVIDIA GeForce RTX 4090 D, 615.71.09",
+  "val_per_epoch": [
+   47.89,
+   72.11,
+   82.54,
+   82.82,
+   85.07
+  ],
+  "metric": "top1",
+  "best_epoch": 4,
+  "best_val": {
+   "top1": 85.07,
+   "top5": 99.72
+  },
+  "test": [
+   {
+    "top1": 85.07,
+    "top5": 99.72
+   }
+  ],
+  "peak_mem_gib": 31.0,
+  "s_per_iter": 9.66,
+  "iters_per_epoch": 150,
+  "wall_h": 3.02,
+  "gpu_h": 3.0
+ }
+]
