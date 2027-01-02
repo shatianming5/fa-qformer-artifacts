@@ -149,3 +149,18 @@ owner 同意用 HF 上的 ActivityNet 全量转存取 train/val 视频（YouTube
 | 标注 | CloudLab 上 `repro/accuracy/prepare_annotations.py activitynet`：按盘上帧数重写 `frame_length`，仓库标注的 31940 / 17970 / 7960 题**全部保留**（`counts.json`） |
 | 到训练机 | 帧有 670 万个小文件，CloudLab 的机械盘读它们只有约 4 MB/s，所以传视频：gpu-136 经 HTTP 取 5800 个视频（`repro/accuracy/pull.sh`，8 路并行），**5800 个 sha256 全部与 `videos_sha256.txt` 一致**；再用同一版 ffmpeg（6.1.1-3ubuntu5）和同一个 `extract.sh` 重抽，**每个视频的帧数都与 CloudLab 相同**（逐个比对，共 6,720,022 张）；视频随后从 gpu-136 删掉。gpu-67 的副本是 gpu-136 的帧和标注经局域网 `tar | nc` 传过去的，两端 tar 流的 sha256 相同（`c9104f37…`），帧数 6,720,022 |
 | 状态 | 齐了：gpu-136 `~/faq_acc/data/activitynet/`（MA-LMM），gpu-67 `/mnt/SSD2_8TB/zechuan/faq_acc/data/activitynet/`（FA-QFormer） |
+
+## 8. YouCook2 的视频（第三方转存，owner 2027-01-02 22:30 批准）
+
+YouTube 拦了 CloudLab 的 IP，改用 HF 上的两个**公开、非 gated** 转存。第一个仓库有的视频用第一个，缺的再从第二个取：
+
+| 来源 | 仓库 @ revision | 取到的视频 |
+|---|---|---|
+| 转存 1 | HF `nguyenminh04/youcook2-videos` @ `d9b6e65f837c347cce4138fc250865fcfdd5dffb`（`videos/<id>.mp4`） | train 1101，val 391 |
+| 转存 2 | HF `lccshunli/youcook2-videos-only` @ `c6953ae7bcae24704957def5c1b1c4c879644ab2`（`<id>.mp4`） | train 14，val 4 |
+
+- 合计 train **1115 / 1182**、val **395 / 414** 个视频（1510 个文件，32.1 GB）；缺的 67 + 19 个见 `repro/accuracy/results/youcook2_data/missing_ids.json`。test 没有取：YouCook2 的 test 没有公开字幕，recipe 用 val 评测。
+- 下载脚本 `repro/accuracy/youcook2_fetch.py`：只用 Python `urllib`，不读 `~/.cache/huggingface/token`，不带任何 token 或 cookie。每个文件的 sha256 和大小都与 HF API（官方 `https://huggingface.co` 端点）给的 `lfs.oid` / `size` 比对，1510 个全部一致；每个文件的仓库、revision、sha256 见 `repro/accuracy/results/youcook2_data/fetch.jsonl` 和 `videos_sha256.txt`。
+- 第一次在 CloudLab 上从官方端点下载（`/data/gaoy31/faq_acc/youcook2/videos`）；CloudLab 到 gpu-94 只有约 0.2 MB/s，所以在 gpu-94 上用同一个脚本从公开镜像 `https://hf-mirror.com` 再下一次（不带 token），哈希仍按官方 API 的值校验，到盘后再用 `sha256sum -c videos_sha256.txt` 对一遍。
+- 抽帧同其他数据集（`repro/accuracy/extract.sh`，10 fps，高 256）。`repro/accuracy/youcook2_ann.py` 只保留帧在盘上、且最后一帧存在的片段，计数写在 `annotation/counts.json`。
+- **所有 YouCook2 结果都要注明：「partial videos (train 1115/1182, val 395/414)」，视频来自第三方转存；用字幕短 schedule 时再注明「short schedule」。**

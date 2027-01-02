@@ -3,7 +3,7 @@
 # runner_iter (10 inner epochs, so the recipe's per-epoch cosine is compressed to the run), no val, then one eval-only
 # pass on test with the final checkpoint. Both methods get the same STEPS, warmup, LR and effective batch.
 # usage: TASK=msvd_cap METHOD=fa_qformer GPU=7 BS=4 NEED=38000 FRAMES=<dir> ANN=<dir> OUT=<dir> S=<env root> \
-#        [CODE=<upstream clone>] [ANN_EVAL=<dir with a per-video cap_test.json>] bash repro/accuracy/caption_short.sh
+#        [CODE=<upstream clone>] [ANN_EVAL=<dir with a per-video cap_test.json>] [EVAL_SPLIT=val] bash repro/accuracy/caption_short.sh
 set -u
 : "${TASK:?}" "${METHOD:?}" "${GPU:?}" "${BS:?}" "${NEED:?}" "${FRAMES:?}" "${ANN:?}" "${OUT:?}" "${S:?}"
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -30,7 +30,9 @@ rc=$?; kill $CLEAN
 [ $rc = 0 ] || { echo "EXIT $rc train $(date -Iseconds)" >> "$ST"; exit $rc; }
 ck=$(ls "$OUT"/train/*/*/train/*/checkpoint_$MI.pth) || { echo "EXIT 4 no checkpoint_$MI.pth" >> "$ST"; exit 4; }
 # the fork's evaluate() walks valid_splits, upstream's walks test_splits; either way test is scored once, on $ck
-if [ "$METHOD" = upstream ]; then SP="run.valid_splits [] run.test_splits ['test']"; else SP="run.valid_splits ['test'] run.test_splits []"; fi
+# EVAL_SPLIT (default test): YouCook2 scores val, as its recipe does (its test split has no captions)
+ES=${EVAL_SPLIT:-test}
+if [ "$METHOD" = upstream ]; then SP="run.valid_splits [] run.test_splits ['$ES']"; else SP="run.valid_splits ['$ES'] run.test_splits []"; fi
 env S="$S" TASK="$TASK" METHOD="$METHOD" GPUS="$GPU" BS="$BS" PORT="${PORT:-34941}" FRAMES="$FRAMES" ANN="${ANN_EVAL:-$ANN}" \
   OUT="$OUT/eval" ${CODE:+CODE=$CODE} ${REPO_SHA:+REPO_SHA=$REPO_SHA} \
   EXTRA="run.evaluate True model.load_finetuned True model.finetuned $ck $SP" \
