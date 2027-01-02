@@ -1,0 +1,18 @@
+{
+ "train": {
+  "segments": 9151,
+  "kept_segments": 8642,
+  "videos": 1182,
+  "kept_videos": 1115,
+  "videos_with_too_few_frames": [
+   "r-s3tFLCqxM"
+  ]
+ },
+ "val": {
+  "segments": 3184,
+  "kept_segments": 3047,
+  "videos": 414,
+  "kept_videos": 395,
+  "videos_with_too_few_frames": []
+ }
+}
