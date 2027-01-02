@@ -85,7 +85,7 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
-| MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 等卡：MSVD-QA 结束 2 分钟后另一用户在 GPU 1 上起了 vLLM（31 GB），剩 17 GB 不够（峰值约 33 GB） | 开始后约 27 h（含 7.3 万题 test） |
+| MSR-VTT-QA | FA-QFormer | gpu-94 4090 D（GPU 4，接在 LongVideoBench 零样本后，共用；`jobs94_g4.txt`） | 1 × 4 × 32 = 128，WARMUP 32000，**1 epoch（短于 recipe）** | 等卡：原排在 gpu-138 GPU 1，MSVD-QA 结束 2 分钟后另一用户在那里起了 vLLM（31 GB），等了 6 h，2027-01-02 08:40 改排到 gpu-94 GPU 4（空出 ≥ 30 GB 就启动） | 开始后约 30 h（含 7.3 万题 test） |
 | MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 训练中 | 约 2027-01-02 17:00，再加 test |
 | ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 1 | 约 2027-01-03 夜 |
 | ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
