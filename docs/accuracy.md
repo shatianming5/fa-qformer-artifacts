@@ -74,10 +74,11 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | 模型 | overall | 15 s / 60 s / 600 s / 3600 s 组 | 解析不出选项字母 | 随机猜 | 机器 | 运行目录 |
 |---|---|---|---|---|---|---|
 | FA-QFormer，MSVD-QA 最好 checkpoint（epoch 3） | **20.72** | 26.46 / 15.70 / 20.87 / 20.21（189 / 172 / 412 / 564 题） | 749 / 1337 | 21.33 | gpu-94 RTX 4090 D（GPU 4，独占），3.7 h | `repro/accuracy/results/lvb_msvdqa_fa_qformer/` |
+| FA-QFormer 零样本（不加载 checkpoint） | **22.51** | 20.11 / 25.00 / 19.90 / 24.47（同上） | 515 / 1337 | 21.33 | gpu-94 RTX 4090 D（GPU 4，独占），3.6 h | `repro/accuracy/results/lvb_zeroshot_fa_qformer/` |
 
 - **结果与随机猜持平**：随机猜的期望是每题 1 / 选项数的平均（983 题 5 个选项、353 题 4 个、1 题 3 个），为 21.33%。56% 的回答是开放式描述（MSVD-QA 训练的是开放式短答案，没有学过按字母作答），按评分规则算错。这个数不能说明长视频能力，只说明这个 checkpoint 不会做选择题格式。
 - checkpoint 从 gpu-138 经内网传到 gpu-94，sha256 两端一致（`checkpoint_sha256.txt`）。`test.sh` 在这次评测前改为 `python -m torch.distributed.run`（`4e5fcb8`，拷贝过的环境里 `torchrun` 的 shebang 失效），参数没有变。
-- 零样本（不加载 checkpoint，从 InstructBLIP 权重起；FA-QFormer 的稀疏注意力参数没有训练过）在同一张卡上接着跑。
+- 零样本从 InstructBLIP 权重起（`config.yaml`：`load_finetuned: false`），FA-QFormer 的稀疏注意力参数没有训练过。22.51 比随机猜高 1.2 个点，约等于 1 个标准误（√(0.21 × 0.79 / 1337) ≈ 1.1 个点），也算随机水平；解析不出选项字母的回答少一些（39%，MSVD-QA checkpoint 是 56%）。各问题类别的数在 `val_epoch0_metrics.json`。
 
 ### 进行中（2027-01-02 08:20 CST）
 
@@ -95,7 +96,6 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | 约 4.6 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-02 18:00 |
 | LVU relationship → year → writer | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship epoch 4（63 min/epoch） | relationship 约 2027-01-02 14:00；year、writer 各约 2.5 天，writer 按现在的速度赶不上预算，有空卡时再挪 |
 | LVU director | MA-LMM | gpu-67 A100（GPU 1，开始时空闲） | 1 × 4 × 1 = 4，10 epoch（与 FA-QFormer 的 LVU 同样 batch 4，不用 accum） | 2027-01-02 08:13 开始，401 步/epoch，峰值 21.2 GB | 未定 |
-| LongVideoBench 零样本 | FA-QFormer | gpu-94 4090 D（GPU 4，独占） | 不加载 checkpoint | 进行中 | 约 2027-01-02 11:00 |
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
 | Breakfast | MA-LMM → 消融 full、a1_G、a3_S、a5_GS、a7、ld4、k2、w16 | gpu-94 4090 D（GPU 5，开始时空闲；`jobs94_g5.txt`） | 1 × 9 × 8 = 72，WARMUP 1000（4 卡等了 38 h 一直凑不齐，改成单卡） | 2027-01-02 08:33 开始，150 步/epoch，约 23 s/步，峰值 29.4 GB | MA-LMM 约 2027-01-03 04:00；消融每行 5 epoch，约 2027-01-04 08:00 |
 | Breakfast | Dense → 消融 dense、a2_L、a4_GL、a6_LS、a8、ld16、k8、w64 | gpu-94 4090 D（GPU 3，与他人一个 11 GB、0% 利用率的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，WARMUP 3000 | 2027-01-02 08:23 开始，451 步/epoch，约 5.2 s/步，峰值 23.2 GB | Dense 约 2027-01-02 23:00；消融约 2027-01-04 04:00 |

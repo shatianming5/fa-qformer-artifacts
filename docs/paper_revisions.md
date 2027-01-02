@@ -9,7 +9,7 @@
 ## Table 1：LongVideoBench 列
 
 - **旧**：论文里没有 LongVideoBench 的任何数值。它只出现在两处：被注释掉的数据集表（第 281 行，规模一栏写的是「...」），以及 4.2 节的一句话（第 268 行）："We validate our claims on modern long-video benchmarks, including HourVideo and LongVideoBench"。原仓库里也没有对应的代码、配置或日志（checklist 7.1）。
-- **新**：FA-QFormer（MSVD-QA 训练的 checkpoint，不在 LongVideoBench 上训练）**20.72**，随机猜 21.33，1337 题里 749 个回答没有选项字母。也就是说这个 checkpoint 在选择题格式上与随机猜相同，不能支持第 268 行的说法。来源：`repro/accuracy/results/lvb_msvdqa_fa_qformer/val_epoch0_metrics.json`，`docs/accuracy.md`「LongVideoBench」。建议：要么删掉第 268 行里的 "and LongVideoBench"，要么在报这个数时如实写明它是随机水平；零样本结果（未验证，正在跑）出来后再定。
+- **新**：FA-QFormer（MSVD-QA 训练的 checkpoint，不在 LongVideoBench 上训练）**20.72**，随机猜 21.33，1337 题里 749 个回答没有选项字母。零样本（不加载 checkpoint）**22.51**，515 个回答没有选项字母，比随机猜高约 1 个标准误。两者都在随机水平，不能支持第 268 行的说法。来源：`repro/accuracy/results/lvb_msvdqa_fa_qformer/val_epoch0_metrics.json`、`repro/accuracy/results/lvb_zeroshot_fa_qformer/val_epoch0_metrics.json`，`docs/accuracy.md`「LongVideoBench」。建议删掉第 268 行里的 "and LongVideoBench"；如果保留，必须写明这是随机水平（见下面 4.2 的写法）。
 - 如果要在表里报这个数，加进 Table 2 的 Long-Video QA 一组，表注写："LongVideoBench: accuracy on the official validation split (1,337 questions, without subtitles, `longvideobench_val_v` protocol), 100 uniformly sampled frames; FA-QFormer is evaluated without training on LongVideoBench, which has no training split."
 
 ## Table 1：Breakfast 列
@@ -21,7 +21,7 @@
 ## Section 4.2：LongVideoBench 的描述
 
 - **旧**：4.2 节说在 LongVideoBench 上做了评测，但没有任何代码或数据定义能支撑这句话。
-- **新**（数字待补，未验证）："We further evaluate on LongVideoBench [cite], which contains 3,763 videos up to one hour long and 6,678 multiple-choice questions. As the test labels are withheld and no training split is provided, we report zero-shot accuracy on the validation split (1,337 questions). Following the official lmms-eval protocol, each question lists its candidates as lettered options and the model answers with a letter; we use greedy decoding with at most 32 new tokens and take the first option letter in the response as the prediction. FA-QFormer reaches 未验证% overall accuracy (未验证 / 未验证 / 未验证 / 未验证 % on the 15 s / 60 s / 600 s / 3600 s duration groups)."
+- **新**（只在保留 LongVideoBench 时用；数字是本次实测）："We further evaluate on LongVideoBench [cite], which contains 3,763 videos up to one hour long and 6,678 multiple-choice questions. As the test labels are withheld and no training split is provided, we report zero-shot accuracy on the validation split (1,337 questions). Following the official lmms-eval protocol, each question lists its candidates as lettered options and the model answers with a letter; we use greedy decoding with at most 32 new tokens and take the first option letter in the response as the prediction. Without training on LongVideoBench, FA-QFormer reaches 22.51% overall accuracy zero-shot (20.11 / 25.00 / 19.90 / 24.47% on the 15 s / 60 s / 600 s / 3600 s duration groups) and 20.72% from its MSVD-QA checkpoint, both at the 21.33% expected from random guessing; the model does not follow the lettered-option format, and 39% and 56% of its answers, respectively, contain no option letter."
 - 来源：`code/gpu-67/data/prepare_mcq.py`（prompt），`code/gpu-67/lavis/datasets/datasets/mcq_video_datasets.py`（解析和指标），`code/gpu-67/lavis/projects/malmm/qa_longvideobench.yaml`（解码参数）。
 
 ## Table 2：MSVD-QA

@@ -1,0 +1,11 @@
+method,duration_group,accuracy,questions
+FA-QFormer (zero-shot),15,20.11,189
+FA-QFormer (zero-shot),60,25.00,172
+FA-QFormer (zero-shot),600,19.90,412
+FA-QFormer (zero-shot),3600,24.47,564
+FA-QFormer (zero-shot),all,22.51,1337
+FA-QFormer (MSVD-QA ckpt),15,26.46,189
+FA-QFormer (MSVD-QA ckpt),60,15.70,172
+FA-QFormer (MSVD-QA ckpt),600,20.87,412
+FA-QFormer (MSVD-QA ckpt),3600,20.21,564
+FA-QFormer (MSVD-QA ckpt),all,20.72,1337

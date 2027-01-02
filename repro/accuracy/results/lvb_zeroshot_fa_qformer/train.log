@@ -1,0 +1,433 @@
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:19: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_fwd(orig_func)  # type: ignore
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:30: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_bwd(orig_func)  # type: ignore
+0
+| distributed init (rank 0, world 1): env://
+[rank0]:[W102 07:20:06.398317665 ProcessGroupNCCL.cpp:4115] [PG ID 0 PG GUID 0 Rank 0]  using GPU 0 to perform barrier as devices used by this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping is incorrect.Specify device_ids in barrier() to force use of a particular device,or call init_process_group() with a device_id.
+INFO:root:
+=====  Running Parameters    =====
+INFO:root:{
+    "accum_grad_iters": 1,
+    "amp": true,
+    "batch_size_eval": 1,
+    "batch_size_train": 16,
+    "device": "cuda",
+    "dist_backend": "nccl",
+    "dist_url": "env://",
+    "distributed": true,
+    "evaluate": true,
+    "gpu": 0,
+    "inference_method": "generate",
+    "init_lr": 1e-05,
+    "log_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer/longvideobench_mcq/blip2_vicuna_instruct_malmm_vicuna7b_fixed/test/_amp_freezevit",
+    "lr_sched": "linear_warmup_cosine_lr",
+    "max_epoch": 10,
+    "max_len": 32,
+    "min_len": 1,
+    "min_lr": 0,
+    "num_beams": 1,
+    "num_workers": 8,
+    "output_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer",
+    "prefix": "test",
+    "prompt": "",
+    "rank": 0,
+    "report_metric": true,
+    "resume_ckpt_path": null,
+    "seed": 42,
+    "shuffle_buffer": 10000,
+    "suffix": null,
+    "task": "vqa",
+    "test_splits": [],
+    "train_splits": [],
+    "valid_splits": [
+        "val"
+    ],
+    "warmup_lr": 1e-08,
+    "warmup_steps": 1000,
+    "weight_decay": 0.05,
+    "world_size": 1
+}
+INFO:root:
+======  Dataset Attributes  ======
+INFO:root:
+======== longvideobench_mcq =======
+INFO:root:{
+    "build_info": {
+        "annotations": {
+            "ans2label": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/ans2label.json",
+                "url": "longvideobench/annotation/ans2label.json"
+            },
+            "val": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/val.json",
+                "url": "longvideobench/annotation/val.json"
+            }
+        },
+        "instance_id_key": "question_id",
+        "videos": {
+            "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/frames"
+        }
+    },
+    "data_type": "videos",
+    "num_frames": 100,
+    "text_processor": {
+        "eval": {
+            "name": "blip_question",
+            "prompt": ""
+        },
+        "train": {
+            "name": "blip_question",
+            "prompt": "Question: {} Short answer:"
+        }
+    },
+    "vis_processor": {
+        "eval": {
+            "image_size": 224,
+            "name": "blip2_video_eval"
+        },
+        "train": {
+            "image_size": 224,
+            "name": "blip2_video_train"
+        }
+    }
+}
+INFO:root:
+======  Model Attributes  ======
+INFO:root:{
+    "arch": "blip2_vicuna_instruct_malmm",
+    "drop_path_rate": 0,
+    "finetuned": "",
+    "freeze_vit": true,
+    "image_size": 224,
+    "llm_model": "/mnt/HDD3_2TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+    "load_finetuned": false,
+    "load_pretrained": true,
+    "max_num_frames": 120,
+    "memory_bank_length": 20,
+    "model_type": "vicuna7b",
+    "num_frames": 100,
+    "num_query_token": 32,
+    "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+    "prompt": "",
+    "use_grad_checkpoint": false,
+    "vit_precision": "fp16"
+}
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/val.json
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/ans2label.json
+INFO:root:Building datasets...
+INFO:lavis.models.blip2_models.modeling_llama:Flash Attention未安装，将使用标准注意力机制
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/eva_vit.py:440: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(cached_file, map_location="cpu")
+INFO:root:freeze vision encoder
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:568: UserWarning: `pad_token_id` should be positive but got -1. This will cause errors when batch generating, if there is padding. Please set `pad_token_id` explicitly as `model.generation_config.pad_token_id=PAD_TOKEN_ID` to avoid errors in generation
+  warnings.warn(
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.36it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.68it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.45it/s]
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:171: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(cached_file, map_location="cpu")
+INFO:root:load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+--------------------------------------------------
+训练加速配置:
+混合精度训练: True
+数据加载workers: 8
+Batch大小: 16
+梯度累积: 1
+有效批大小: 16
+
+数据加载优化配置:
+使用WebDataset: False
+锁页内存: False
+GPU数据预处理: False
+持久化工作进程: False
+--------------------------------------------------
+Evaluate mode-----------------------------------------------------------------
+True
+Get Runner-----------------------------------------------------------------
+<lavis.runners.runner_base.RunnerBase object at 0x78a17c267e20>
+INFO:root:Training config:
+{
+    "run": {
+        "task": "vqa",
+        "lr_sched": "linear_warmup_cosine_lr",
+        "init_lr": 1e-05,
+        "min_lr": 0,
+        "warmup_lr": 1e-08,
+        "warmup_steps": 1000,
+        "weight_decay": 0.05,
+        "max_epoch": 10,
+        "batch_size_train": 16,
+        "batch_size_eval": 1,
+        "num_workers": 8,
+        "accum_grad_iters": 1,
+        "max_len": 32,
+        "min_len": 1,
+        "num_beams": 1,
+        "inference_method": "generate",
+        "prompt": "",
+        "seed": 42,
+        "output_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer",
+        "amp": true,
+        "resume_ckpt_path": null,
+        "evaluate": true,
+        "train_splits": [],
+        "valid_splits": [
+            "val"
+        ],
+        "test_splits": [],
+        "device": "cuda",
+        "world_size": 1,
+        "dist_url": "env://",
+        "distributed": true,
+        "report_metric": true,
+        "suffix": null,
+        "prefix": "test",
+        "shuffle_buffer": 10000,
+        "rank": 0,
+        "gpu": 0,
+        "dist_backend": "nccl",
+        "log_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer/longvideobench_mcq/blip2_vicuna_instruct_malmm_vicuna7b_fixed/test/_amp_freezevit"
+    },
+    "model": {
+        "arch": "blip2_vicuna_instruct_malmm",
+        "load_finetuned": false,
+        "load_pretrained": true,
+        "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+        "finetuned": "",
+        "image_size": 224,
+        "drop_path_rate": 0,
+        "use_grad_checkpoint": false,
+        "vit_precision": "fp16",
+        "freeze_vit": true,
+        "num_query_token": 32,
+        "llm_model": "/mnt/HDD3_2TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+        "prompt": "",
+        "memory_bank_length": 20,
+        "num_frames": 100,
+        "max_num_frames": 120,
+        "model_type": "vicuna7b"
+    },
+    "preprocess": {
+        "vis_processor": {
+            "train": {
+                "name": "blip2_video_train",
+                "image_size": 224
+            },
+            "eval": {
+                "name": "blip2_video_eval",
+                "image_size": 224
+            }
+        },
+        "text_processor": {
+            "train": {
+                "name": "blip_caption",
+                "prompt": ""
+            },
+            "eval": {
+                "name": "blip_caption",
+                "prompt": ""
+            }
+        }
+    },
+    "datasets": {
+        "longvideobench_mcq": {
+            "data_type": "videos",
+            "build_info": {
+                "annotations": {
+                    "val": {
+                        "url": "longvideobench/annotation/val.json",
+                        "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/val.json"
+                    },
+                    "ans2label": {
+                        "url": "longvideobench/annotation/ans2label.json",
+                        "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/annotation/ans2label.json"
+                    }
+                },
+                "videos": {
+                    "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/lvb/frames"
+                },
+                "instance_id_key": "question_id"
+            },
+            "vis_processor": {
+                "train": {
+                    "name": "blip2_video_train",
+                    "image_size": 224
+                },
+                "eval": {
+                    "name": "blip2_video_eval",
+                    "image_size": 224
+                }
+            },
+            "text_processor": {
+                "train": {
+                    "name": "blip_question",
+                    "prompt": "Question: {} Short answer:"
+                },
+                "eval": {
+                    "name": "blip_question",
+                    "prompt": ""
+                }
+            },
+            "num_frames": 100
+        }
+    }
+}
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+INFO:root:dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+INFO:root:Loaded 1337 records for val split from the dataset.
+INFO:root:Empty train splits.
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:595: UserWarning: `do_sample` is set to `False`. However, `top_p` is set to `0.9` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_p`.
+  warnings.warn(
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:657: UserWarning: `num_beams` is set to 1. However, `length_penalty` is set to `0` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `length_penalty`.
+  warnings.warn(
+Evaluation  [   0/1337]  eta: 5:00:18    time: 13.4766  data: 1.3922  max mem: 17645
+Evaluation  [  10/1337]  eta: 3:49:12    time: 10.3639  data: 0.1289  max mem: 17645
+Evaluation  [  20/1337]  eta: 3:39:54    time: 9.8459  data: 0.0026  max mem: 17645
+Evaluation  [  30/1337]  eta: 3:33:50    time: 9.5153  data: 0.0026  max mem: 17645
+Evaluation  [  40/1337]  eta: 3:29:32    time: 9.3517  data: 0.0026  max mem: 17645
+Evaluation  [  50/1337]  eta: 3:26:58    time: 9.3896  data: 0.0026  max mem: 17645
+Evaluation  [  60/1337]  eta: 3:24:16    time: 9.4018  data: 0.0026  max mem: 17645
+Evaluation  [  70/1337]  eta: 3:22:27    time: 9.4320  data: 0.0026  max mem: 17645
+Evaluation  [  80/1337]  eta: 3:20:11    time: 9.4261  data: 0.0026  max mem: 17645
+Evaluation  [  90/1337]  eta: 3:18:15    time: 9.3651  data: 0.0026  max mem: 17645
+Evaluation  [ 100/1337]  eta: 3:16:54    time: 9.5308  data: 0.0026  max mem: 17645
+Evaluation  [ 110/1337]  eta: 3:15:15    time: 9.5915  data: 0.0026  max mem: 17645
+Evaluation  [ 120/1337]  eta: 3:13:49    time: 9.5822  data: 0.0026  max mem: 17645
+Evaluation  [ 130/1337]  eta: 3:12:32    time: 9.6994  data: 0.0026  max mem: 17645
+Evaluation  [ 140/1337]  eta: 3:10:38    time: 9.5601  data: 0.0026  max mem: 17645
+Evaluation  [ 150/1337]  eta: 3:09:02    time: 9.4504  data: 0.0026  max mem: 17645
+Evaluation  [ 160/1337]  eta: 3:07:36    time: 9.6171  data: 0.0026  max mem: 17645
+Evaluation  [ 170/1337]  eta: 3:05:56    time: 9.5965  data: 0.0026  max mem: 17645
+Evaluation  [ 180/1337]  eta: 3:04:19    time: 9.5170  data: 0.0026  max mem: 17645
+Evaluation  [ 190/1337]  eta: 3:02:45    time: 9.5598  data: 0.0026  max mem: 17645
+Evaluation  [ 200/1337]  eta: 3:01:09    time: 9.5673  data: 0.0026  max mem: 17645
+Evaluation  [ 210/1337]  eta: 2:59:27    time: 9.4994  data: 0.0026  max mem: 17645
+Evaluation  [ 220/1337]  eta: 2:57:43    time: 9.4190  data: 0.0026  max mem: 17645
+Evaluation  [ 230/1337]  eta: 2:56:37    time: 9.7705  data: 0.0026  max mem: 17645
+Evaluation  [ 240/1337]  eta: 2:54:58    time: 9.8290  data: 0.0026  max mem: 17645
+Evaluation  [ 250/1337]  eta: 2:53:09    time: 9.3874  data: 0.0026  max mem: 17645
+Evaluation  [ 260/1337]  eta: 2:51:24    time: 9.2989  data: 0.0026  max mem: 17645
+Evaluation  [ 270/1337]  eta: 2:49:42    time: 9.3512  data: 0.0026  max mem: 17645
+Evaluation  [ 280/1337]  eta: 2:48:07    time: 9.4621  data: 0.0027  max mem: 17645
+Evaluation  [ 290/1337]  eta: 2:46:28    time: 9.5060  data: 0.0033  max mem: 17645
+Evaluation  [ 300/1337]  eta: 2:44:49    time: 9.4382  data: 0.0038  max mem: 17645
+Evaluation  [ 310/1337]  eta: 2:43:08    time: 9.3922  data: 0.0038  max mem: 17645
+Evaluation  [ 320/1337]  eta: 2:41:37    time: 9.5233  data: 0.0036  max mem: 17645
+Evaluation  [ 330/1337]  eta: 2:40:01    time: 9.5861  data: 0.0038  max mem: 17645
+Evaluation  [ 340/1337]  eta: 2:38:28    time: 9.5571  data: 0.0034  max mem: 17645
+Evaluation  [ 350/1337]  eta: 2:37:01    time: 9.7270  data: 0.0031  max mem: 17645
+Evaluation  [ 360/1337]  eta: 2:35:24    time: 9.6602  data: 0.0037  max mem: 17645
+Evaluation  [ 370/1337]  eta: 2:33:48    time: 9.5071  data: 0.0033  max mem: 17645
+Evaluation  [ 380/1337]  eta: 2:32:15    time: 9.5878  data: 0.0034  max mem: 17645
+Evaluation  [ 390/1337]  eta: 2:30:35    time: 9.5056  data: 0.0034  max mem: 17645
+Evaluation  [ 400/1337]  eta: 2:29:37    time: 10.2516  data: 0.0049  max mem: 17645
+Evaluation  [ 410/1337]  eta: 2:28:33    time: 11.0635  data: 0.0059  max mem: 17645
+Evaluation  [ 420/1337]  eta: 2:27:03    time: 10.4352  data: 0.0049  max mem: 17645
+Evaluation  [ 430/1337]  eta: 2:25:29    time: 9.8232  data: 0.0042  max mem: 17645
+Evaluation  [ 440/1337]  eta: 2:23:58    time: 9.8267  data: 0.0041  max mem: 17645
+Evaluation  [ 450/1337]  eta: 2:22:27    time: 9.8772  data: 0.0042  max mem: 17645
+Evaluation  [ 460/1337]  eta: 2:20:59    time: 9.9801  data: 0.0037  max mem: 17645
+Evaluation  [ 470/1337]  eta: 2:19:25    time: 9.9282  data: 0.0043  max mem: 17645
+Evaluation  [ 480/1337]  eta: 2:17:47    time: 9.6663  data: 0.0041  max mem: 17645
+Evaluation  [ 490/1337]  eta: 2:16:13    time: 9.6859  data: 0.0035  max mem: 17645
+Evaluation  [ 500/1337]  eta: 2:14:39    time: 9.8003  data: 0.0030  max mem: 17645
+Evaluation  [ 510/1337]  eta: 2:13:06    time: 9.8299  data: 0.0031  max mem: 17645
+Evaluation  [ 520/1337]  eta: 2:11:32    time: 9.8391  data: 0.0030  max mem: 17645
+Evaluation  [ 530/1337]  eta: 2:09:51    time: 9.5995  data: 0.0026  max mem: 17645
+Evaluation  [ 540/1337]  eta: 2:08:10    time: 9.3518  data: 0.0026  max mem: 17645
+Evaluation  [ 550/1337]  eta: 2:06:32    time: 9.4573  data: 0.0026  max mem: 17645
+Evaluation  [ 560/1337]  eta: 2:04:53    time: 9.5033  data: 0.0026  max mem: 17645
+Evaluation  [ 570/1337]  eta: 2:03:13    time: 9.4042  data: 0.0026  max mem: 17645
+Evaluation  [ 580/1337]  eta: 2:01:36    time: 9.4824  data: 0.0026  max mem: 17645
+Evaluation  [ 590/1337]  eta: 1:59:56    time: 9.4607  data: 0.0026  max mem: 17645
+Evaluation  [ 600/1337]  eta: 1:58:18    time: 9.4407  data: 0.0026  max mem: 17645
+Evaluation  [ 610/1337]  eta: 1:56:38    time: 9.4433  data: 0.0026  max mem: 17645
+Evaluation  [ 620/1337]  eta: 1:55:01    time: 9.4622  data: 0.0026  max mem: 17645
+Evaluation  [ 630/1337]  eta: 1:53:22    time: 9.4527  data: 0.0026  max mem: 17645
+Evaluation  [ 640/1337]  eta: 1:51:43    time: 9.3409  data: 0.0026  max mem: 17645
+Evaluation  [ 650/1337]  eta: 1:50:04    time: 9.3696  data: 0.0026  max mem: 17645
+Evaluation  [ 660/1337]  eta: 1:48:24    time: 9.2945  data: 0.0026  max mem: 17645
+Evaluation  [ 670/1337]  eta: 1:46:44    time: 9.2245  data: 0.0026  max mem: 17645
+Evaluation  [ 680/1337]  eta: 1:45:06    time: 9.3052  data: 0.0026  max mem: 17645
+Evaluation  [ 690/1337]  eta: 1:43:26    time: 9.2858  data: 0.0026  max mem: 17645
+Evaluation  [ 700/1337]  eta: 1:41:50    time: 9.3715  data: 0.0026  max mem: 17645
+Evaluation  [ 710/1337]  eta: 1:40:10    time: 9.3744  data: 0.0026  max mem: 17645
+Evaluation  [ 720/1337]  eta: 1:38:34    time: 9.3620  data: 0.0026  max mem: 17645
+Evaluation  [ 730/1337]  eta: 1:36:57    time: 9.4603  data: 0.0026  max mem: 17645
+Evaluation  [ 740/1337]  eta: 1:35:19    time: 9.3669  data: 0.0026  max mem: 17645
+Evaluation  [ 750/1337]  eta: 1:33:42    time: 9.3756  data: 0.0026  max mem: 17645
+Evaluation  [ 760/1337]  eta: 1:32:04    time: 9.3476  data: 0.0026  max mem: 17645
+Evaluation  [ 770/1337]  eta: 1:30:26    time: 9.3212  data: 0.0026  max mem: 17645
+Evaluation  [ 780/1337]  eta: 1:28:50    time: 9.4659  data: 0.0027  max mem: 17645
+Evaluation  [ 790/1337]  eta: 1:27:14    time: 9.5114  data: 0.0028  max mem: 17645
+Evaluation  [ 800/1337]  eta: 1:25:39    time: 9.5565  data: 0.0027  max mem: 17645
+Evaluation  [ 810/1337]  eta: 1:24:02    time: 9.5444  data: 0.0031  max mem: 17645
+Evaluation  [ 820/1337]  eta: 1:22:27    time: 9.5726  data: 0.0035  max mem: 17645
+Evaluation  [ 830/1337]  eta: 1:20:52    time: 9.6108  data: 0.0042  max mem: 17645
+Evaluation  [ 840/1337]  eta: 1:19:17    time: 9.6248  data: 0.0054  max mem: 17645
+Evaluation  [ 850/1337]  eta: 1:17:41    time: 9.6055  data: 0.0049  max mem: 17645
+Evaluation  [ 860/1337]  eta: 1:16:05    time: 9.5230  data: 0.0040  max mem: 17645
+Evaluation  [ 870/1337]  eta: 1:14:29    time: 9.6060  data: 0.0034  max mem: 17645
+Evaluation  [ 880/1337]  eta: 1:12:54    time: 9.6356  data: 0.0033  max mem: 17645
+Evaluation  [ 890/1337]  eta: 1:11:18    time: 9.5348  data: 0.0038  max mem: 17645
+Evaluation  [ 900/1337]  eta: 1:09:42    time: 9.5282  data: 0.0049  max mem: 17645
+Evaluation  [ 910/1337]  eta: 1:08:07    time: 9.6389  data: 0.0046  max mem: 17645
+Evaluation  [ 920/1337]  eta: 1:06:31    time: 9.6549  data: 0.0041  max mem: 17645
+Evaluation  [ 930/1337]  eta: 1:04:55    time: 9.5647  data: 0.0044  max mem: 17645
+Evaluation  [ 940/1337]  eta: 1:03:20    time: 9.5679  data: 0.0033  max mem: 17645
+Evaluation  [ 950/1337]  eta: 1:01:44    time: 9.5949  data: 0.0045  max mem: 17645
+Evaluation  [ 960/1337]  eta: 1:00:08    time: 9.5369  data: 0.0044  max mem: 17645
+Evaluation  [ 970/1337]  eta: 0:58:32    time: 9.5389  data: 0.0040  max mem: 17645
+Evaluation  [ 980/1337]  eta: 0:56:57    time: 9.5605  data: 0.0042  max mem: 17645
+Evaluation  [ 990/1337]  eta: 0:55:21    time: 9.5571  data: 0.0029  max mem: 17645
+Evaluation  [1000/1337]  eta: 0:53:46    time: 9.6633  data: 0.0038  max mem: 17645
+Evaluation  [1010/1337]  eta: 0:52:11    time: 9.7483  data: 0.0042  max mem: 17645
+Evaluation  [1020/1337]  eta: 0:50:35    time: 9.6696  data: 0.0032  max mem: 17645
+Evaluation  [1030/1337]  eta: 0:48:59    time: 9.5165  data: 0.0026  max mem: 17645
+Evaluation  [1040/1337]  eta: 0:47:23    time: 9.4889  data: 0.0027  max mem: 17645
+Evaluation  [1050/1337]  eta: 0:45:47    time: 9.4578  data: 0.0027  max mem: 17645
+Evaluation  [1060/1337]  eta: 0:44:11    time: 9.4056  data: 0.0026  max mem: 17645
+Evaluation  [1070/1337]  eta: 0:42:35    time: 9.4458  data: 0.0026  max mem: 17645
+Evaluation  [1080/1337]  eta: 0:40:58    time: 9.3409  data: 0.0026  max mem: 17645
+Evaluation  [1090/1337]  eta: 0:39:22    time: 9.2853  data: 0.0026  max mem: 17645
+Evaluation  [1100/1337]  eta: 0:37:45    time: 9.2662  data: 0.0026  max mem: 17645
+Evaluation  [1110/1337]  eta: 0:36:09    time: 9.2496  data: 0.0026  max mem: 17645
+Evaluation  [1120/1337]  eta: 0:34:33    time: 9.3367  data: 0.0025  max mem: 17645
+Evaluation  [1130/1337]  eta: 0:32:58    time: 9.4244  data: 0.0025  max mem: 17645
+Evaluation  [1140/1337]  eta: 0:31:22    time: 9.5353  data: 0.0026  max mem: 17645
+Evaluation  [1150/1337]  eta: 0:29:46    time: 9.4327  data: 0.0026  max mem: 17645
+Evaluation  [1160/1337]  eta: 0:28:10    time: 9.3167  data: 0.0026  max mem: 17645
+Evaluation  [1170/1337]  eta: 0:26:34    time: 9.3650  data: 0.0026  max mem: 17645
+Evaluation  [1180/1337]  eta: 0:24:59    time: 9.4730  data: 0.0026  max mem: 17645
+Evaluation  [1190/1337]  eta: 0:23:24    time: 9.6392  data: 0.0026  max mem: 17645
+Evaluation  [1200/1337]  eta: 0:21:48    time: 9.5960  data: 0.0026  max mem: 17645
+Evaluation  [1210/1337]  eta: 0:20:12    time: 9.3814  data: 0.0026  max mem: 17645
+Evaluation  [1220/1337]  eta: 0:18:37    time: 9.4226  data: 0.0026  max mem: 17645
+Evaluation  [1230/1337]  eta: 0:17:01    time: 9.4825  data: 0.0026  max mem: 17645
+Evaluation  [1240/1337]  eta: 0:15:25    time: 9.3286  data: 0.0026  max mem: 17645
+Evaluation  [1250/1337]  eta: 0:13:50    time: 9.3386  data: 0.0025  max mem: 17645
+Evaluation  [1260/1337]  eta: 0:12:14    time: 9.3510  data: 0.0025  max mem: 17645
+Evaluation  [1270/1337]  eta: 0:10:39    time: 9.4174  data: 0.0026  max mem: 17645
+Evaluation  [1280/1337]  eta: 0:09:03    time: 9.4907  data: 0.0026  max mem: 17645
+Evaluation  [1290/1337]  eta: 0:07:28    time: 9.5138  data: 0.0026  max mem: 17645
+Evaluation  [1300/1337]  eta: 0:05:53    time: 9.6287  data: 0.0026  max mem: 17645
+Evaluation  [1310/1337]  eta: 0:04:17    time: 9.7660  data: 0.0026  max mem: 17645
+Evaluation  [1320/1337]  eta: 0:02:42    time: 9.8154  data: 0.0026  max mem: 17645
+Evaluation  [1330/1337]  eta: 0:01:06    time: 9.8223  data: 0.0026  max mem: 17645
+Evaluation  [1336/1337]  eta: 0:00:09    time: 9.6998  data: 0.0124  max mem: 17645
+Evaluation Total time: 3:32:52 (9.5532 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer/longvideobench_mcq/blip2_vicuna_instruct_malmm_vicuna7b_fixed/test/_amp_freezevit/result/beam1/val_epoch0.json
+{"agg_metrics": 22.513089005235603, "acc": 22.513089005235603, "num": 1337, "unparsed": 515, "acc/duration_group/15": 20.105820105820104, "num/duration_group/15": 189, "acc/duration_group/3600": 24.46808510638298, "num/duration_group/3600": 564, "acc/duration_group/60": 25.0, "num/duration_group/60": 172, "acc/duration_group/600": 19.902912621359224, "num/duration_group/600": 412, "acc/question_category/E2O": 20.0, "num/question_category/E2O": 65, "acc/question_category/E3E": 30.851063829787233, "num/question_category/E3E": 94, "acc/question_category/O2E": 25.28735632183908, "num/question_category/O2E": 87, "acc/question_category/O3O": 30.303030303030305, "num/question_category/O3O": 66, "acc/question_category/S2A": 20.454545454545453, "num/question_category/S2A": 88, "acc/question_category/S2E": 22.580645161290324, "num/question_category/S2E": 93, "acc/question_category/S2O": 16.666666666666668, "num/question_category/S2O": 72, "acc/question_category/SAA": 20.833333333333332, "num/question_category/SAA": 72, "acc/question_category/SOS": 25.925925925925927, "num/question_category/SOS": 81, "acc/question_category/SSS": 15.463917525773196, "num/question_category/SSS": 97, "acc/question_category/T2A": 18.9873417721519, "num/question_category/T2A": 79, "acc/question_category/T2E": 23.076923076923077, "num/question_category/T2E": 65, "acc/question_category/T2O": 28.94736842105263, "num/question_category/T2O": 76, "acc/question_category/T3E": 21.91780821917808, "num/question_category/T3E": 73, "acc/question_category/T3O": 18.91891891891892, "num/question_category/T3O": 74, "acc/question_category/TAA": 25.609756097560975, "num/question_category/TAA": 82, "acc/question_category/TOS": 16.438356164383563, "num/question_category/TOS": 73}
+INFO:root:number of trainable parameters: 210249172
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/runners/runner_base.py:150: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  self._scaler = torch.cuda.amp.GradScaler()
+INFO:root:Saving checkpoint at epoch 0 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/lvb_zeroshot_fa_qformer/longvideobench_mcq/blip2_vicuna_instruct_malmm_vicuna7b_fixed/test/_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 0. Best metric: 22.513089005235603
+INFO:root:Training time 3:32:55
+INFO:root:No epoch metrics data collected to save.
+[rank0]:[W102 10:53:57.245278350 ProcessGroupNCCL.cpp:1250] Warning: WARNING: process group has NOT been destroyed before we destruct ProcessGroupNCCL. On normal program exit, the application should call destroy_process_group to ensure that any pending NCCL operations have finished in this process. In rare cases this process can exit before this point and block the progress of another member of the process group. This constraint has always been present,  but this warning has only been added since PyTorch 2.4 (function operator())

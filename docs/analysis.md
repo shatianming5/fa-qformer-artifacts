@@ -2,7 +2,7 @@
 
 论文里这几项只有成品，没有数据和脚本（`DELIVERY.md` 第 6 节）。owner 同意**重做** Table 8：用事先登记、公开的规则给视频分类，再用真实 checkpoint 的门控权重统计。Figure 2(a)、3、5 也用真实运行重画。脚本在 `repro/analysis/`，测试在 `repro/tests/test_analysis.py`。
 
-Table 8、Figure 3、5 已经用 LVU scene 的 checkpoint 跑过（下面「实测（2027-01-02）」）；Figure 2(a) 还差其他方法的 LongVideoBench 评测。
+Table 8、Figure 3、5 已经用 LVU scene 的 checkpoint 跑过（下面「实测（2027-01-02）」）；Figure 2(a) 只画了 FA-QFormer 两条，都是随机水平（见下）。
 
 | 条目 | 脚本 | 输入 | 结果 | 状态 |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Table 8、Figure 3、5 已经用 LVU scene 的 checkpoint 跑过（下面「实�
 | Table 8 | `gate_stats.py collect` → `gate_stats.py table` | LVU 上训练好的 FA-QFormer checkpoint + 上面的分类 | `repro/analysis/results/lvu_scene/`：`gates.csv`、`gates_layer_head.npz`、`table8.md`、`table8.tex` | ✅ LVU scene 的 FA-QFormer checkpoint（10 epoch），105 个 val 视频 |
 | Figure 3 | `attn_maps.py fig3` | LVU 上训练好的 Dense checkpoint | `repro/analysis/results/lvu_scene/fig3/*.png`（`.npz` 留在 gpu-67） | ✅ LVU scene 的 Dense checkpoint，3 个视频 |
 | Figure 5 | `attn_maps.py fig5` | LVU 上训练好的 FA-QFormer checkpoint | `repro/analysis/results/lvu_scene/fig5/*.png`（`.npy` 留在 gpu-67） | ✅ 同 Table 8 的 checkpoint，3 个视频 |
-| Figure 2(a) | `fig_duration_accuracy.py` | LongVideoBench 评测的 `*_metrics.json` | `fig2a_duration_accuracy.csv`、`.png` | ⏳ 只有 FA-QFormer（MSVD-QA checkpoint，结果是随机水平，见 `docs/accuracy.md`）；等零样本和其他方法 |
+| Figure 2(a) | `fig_duration_accuracy.py` | LongVideoBench 评测的 `*_metrics.json` | `fig2a_duration_accuracy.csv`、`.png` | ⚠️ 画了 FA-QFormer 的零样本和 MSVD-QA checkpoint 两条（`repro/analysis/results/lvb_fig2a/`）；两者都在随机水平，其他方法没有再评 |
 
 ## 实测（2027-01-02）
 
@@ -20,6 +20,7 @@ Table 8、Figure 3、5 已经用 LVU scene 的 checkpoint 跑过（下面「实�
 - **Table 8 结果：三条路径的门控权重几乎相等，且不随视频类型变化。** 每类都是 Global 33.8、Local 33.1、Salient 33.0（%），各类的标准差四舍五入后为 0.0；105 个视频里，任一层、任一头、任一路径的权重在视频之间的标准差最大只有 0.24 个百分点。按层看，Global 从第 1 层的 33.4 升到第 10 层的 34.2，差别也在 1 个点以内；同一层不同头之间最多差约 3 个点（第 3 层）。也就是说，这个 checkpoint 的门控接近均匀（约 1/3），论文 Table 8 里各类视频之间 10–25 个点的差别（例如 Dialog-heavy 的 Salient 45.5 对 Static-scene 的 19.9）这里没有出现。
 - 各类视频数（scene 任务的 val 只有 105 个视频，是 1372 个 LVU val 视频的子集）：Action-heavy 17、Dialog-heavy 9、Scene-transition 5、Static-scene 7、Mixed-content 67。
 - 局限：只有一个任务（scene）、10 epoch；其他 LVU 任务的 checkpoint 出来后可以再算，看门控是否同样均匀。
+- **Figure 2(a)**（`repro/analysis/results/lvb_fig2a/`，在 tommy-dev 上用 `fig_duration_accuracy.py` 读两份 `val_epoch0_metrics.json` 画出）：零样本 20.11 / 25.00 / 19.90 / 24.47，MSVD-QA checkpoint 26.46 / 15.70 / 20.87 / 20.21（15 s / 60 s / 600 s / 3600 s 组，189 / 172 / 412 / 564 题）。总体 22.51 和 20.72，随机猜 21.33，各组的起伏在每组 1 个标准误（约 3–3.5 个点）上下，看不出随时长的趋势。模型不会按选项字母作答，所以 MA-LMM、Dense 没有再花 GPU 评；这张图不能支持论文里「长视频上更好」的说法，建议删去或改成如实的随机水平说明（`docs/paper_revisions.md`「LongVideoBench」）。
 - Figure 3、5 用的 3 个视频按类别各取一个（scene val 里按 id 排序的第一个 Action-heavy、Dialog-heavy、Static-scene：`3D2hC2C_Wpw`、`-5twCD8tAMc`、`2sROc10VoBA`，`figure_videos.txt`），只评测 clip 0；这 3 个 clip 模型都分对了（日志里 top-1 100.00，只有 3 个样本）。PNG 在 CloudLab 上用 `--plot-from` 画（gpu-67 的环境没有 matplotlib；CloudLab 上另装了 matplotlib 3.9.2 到 `/data/gaoy31/faq_acc/plotdeps`，torch 用原有的 `faq_repro_test/deps`）。
 
 ## 1. 视频分类（预先登记的规则）
