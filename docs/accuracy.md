@@ -83,19 +83,19 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 - checkpoint 从 gpu-138 经内网传到 gpu-94，sha256 两端一致（`checkpoint_sha256.txt`）。`test.sh` 在这次评测前改为 `python -m torch.distributed.run`（`4e5fcb8`，拷贝过的环境里 `torchrun` 的 shebang 失效），参数没有变。
 - 零样本从 InstructBLIP 权重起（`config.yaml`：`load_finetuned: false`），FA-QFormer 的稀疏注意力参数没有训练过。22.51 比随机猜高 1.2 个点，约等于 1 个标准误（√(0.21 × 0.79 / 1337) ≈ 1.1 个点），也算随机水平；解析不出选项字母的回答少一些（39%，MSVD-QA checkpoint 是 56%）。各问题类别的数在 `val_epoch0_metrics.json`。
 
-### 进行中（2027-01-02 14:10 CST）
+### 进行中（2027-01-02 15:00 CST）
 
 速度都来自共用卡（gpu-67/138/134 上都有他人任务或高占用），只用来估计完成时间，不是效率数据。
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
-| MSR-VTT-QA | FA-QFormer | gpu-94 4090 D（GPU 4，接在 LongVideoBench 零样本后，共用；`jobs94_g4.txt`） | 1 × 4 × 32 = 128，WARMUP 32000，**1 epoch（短于 recipe）** | 等卡：原排在 gpu-138 GPU 1，MSVD-QA 结束 2 分钟后另一用户在那里起了 vLLM（31 GB），等了 6 h，2027-01-02 08:40 改排到 gpu-94 GPU 4（空出 ≥ 30 GB 就启动） | 开始后约 30 h（含 7.3 万题 test） |
+| MSR-VTT-QA | FA-QFormer | gpu-94 4090 D（GPU 4，接在 LongVideoBench 零样本后，共用；`jobs94_g4.txt`） | 1 × 4 × 32 = 128，WARMUP 32000，**1 epoch（短于 recipe）** | 训练中：2027-01-02 11:04 开始，37268 步，约 2.7 s/步，峰值 26 GB（原排在 gpu-138 GPU 1，MSVD-QA 结束 2 分钟后另一用户在那里起了 vLLM，等了 6 h 后改排到这里） | 约 2027-01-03 16:00，再加 7.3 万题 test |
 | MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 训练中 | 约 2027-01-02 17:00，再加 test |
 | ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 1 | 约 2027-01-03 夜 |
 | ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
 | LVU director / year | FA-QFormer | gpu-67 A100（GPU 5 / GPU 6，共用） | 1 × 4 × 1 = 4，10 epoch | 401 / 415 步/epoch，约 31 s/步 | 约 2027-01-03 11:00 |
 | LVU writer | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | 约 16 s/步，1042 步/epoch | 约 2027-01-04 02:00 |
-| LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 14:10 挪过来） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
+| LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
 | LVU writer | MA-LMM | gpu-67 A100（GPU 4，与他人一个约 28 GB、低利用率的任务共用；原排在 gpu-138 的 year 后面，要到预算之后才开始） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
 | LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | 约 4.6 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-02 18:00 |
 | LVU relationship → year | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship epoch 8（64 min/epoch） | relationship 约 2027-01-02 16:00；year 约 2.5 天 |
@@ -105,11 +105,41 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | Breakfast | Dense → 消融 a6_LS、a8、k8、w64 | gpu-94 4090 D（GPU 3，与他人一个 8–11 GB 的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，WARMUP 3000 | 2027-01-02 08:23 开始，451 步/epoch，约 5.1 s/步（epoch 约 39 min），峰值 23.2 GB | Dense 约 2027-01-02 22:00；消融约 2027-01-03 15:00 |
 | Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full：150 步/epoch，约 15.3 s/步，峰值 38.4 GB | 约 2027-01-03 18:00 |
 
-**字幕（MSVD / MSR-VTT caption，YouCook2）在共用单卡上做不完。** 在 gpu-134 GPU 4 上各试了 50 步（recipe 80 帧、memory bank 40、有效 batch 128）：
+| MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
+| MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4，等 LVU scene MA-LMM 结束；owner 给的上限 23 GB） | **短 schedule**：1 × 2 × 64 = 128，200 步 | 排队 | 开始后约 8–10 h |
+| MSR-VTT caption | 两个方法 | gpu-67 A100（GPU 5 / 6，LVU director / year FA-QFormer 结束后；帧正从 gpu-94 拷过去） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 排队 | 约 2027-01-04 白天 |
+
+### 字幕：短 schedule（owner 2027-01-02 14:00 批准）
+
+**原 recipe 做不完。** 在 gpu-134 GPU 4 上各试了 50 步（recipe 80 帧、memory bank 40、有效 batch 128）：
 - FA-QFormer batch 1 × accum 128：峰值 21.3 GB，约 11.4 s/步，日志估计一个 epoch 6 天 8 小时（主线程 CPU 约 94%，GPU 11–19%）；batch 2 在该卡上 OOM。
 - MA-LMM batch 2 × accum 64：峰值 21.4 GB，约 5.2 s/步，一个 epoch 约 37 h。
 
-recipe 是 10 epoch，所以超出 7 天预算，没有启动，需要 owner 决定（标注的短 schedule，或独占的多卡节点）。两次试跑的日志在 gpu-134 `/mnt/HDD_6TB/zechuan-faq_acc/failed/`。
+两次试跑的日志在 gpu-134 `/mnt/HDD_6TB/zechuan-faq_acc/failed/`。
+
+**短 schedule（所有字幕结果都标「短 schedule」）。** 脚本 [repro/accuracy/caption_short.sh](../repro/accuracy/caption_short.sh)。两个方法在同一个数据集上用完全相同的设置：
+
+| | 原 recipe（`run_scripts/<msvd,msrvtt>/train*.sh`） | 短 schedule |
+|---|---|---|
+| 有效 batch | 128 | 128（每卡 batch × accum 可以不同，乘积相同） |
+| 长度 | 10 epoch：MSVD 3,810 步（48,774 条），MSR-VTT 约 10,177 步（130,260 条） | **200 个优化步**（25,600 条）：MSVD 0.52 epoch，MSR-VTT 0.20 epoch |
+| LR | 1e-5，按 epoch 的 cosine，10 段 | 1e-5，同一个 cosine 压到 200 步：`runner_iter` 分 10 个 inner epoch，每段 20 步 |
+| warmup | 9000 条（epoch 0） | 512 条 = 4 步（9000 × 200/3810 ≈ 472，向上取整到整步） |
+| 选模型 | val 选 epoch | 不用 val，取最后一步的权重 |
+| 测试 | test split，CIDEr、BLEU-4、METEOR（pycocoevalcap） | 同左，只测一次，单独的 eval-only 进程加载最后的 checkpoint |
+
+为什么是 200 步：在空闲 4090 D 上实测，batch 4 时 FA-QFormer 约 10 s/微步（2.5 s/条，峰值 34 GB），MA-LMM 约 4.5 s/微步（1.1 s/条，峰值 27 GB）。200 步时 FA-QFormer 独占一张卡约 18 h，MA-LMM 约 8 h。卡要与他人共用，可能慢一倍，也要在剩下约 4.5 天里做完 MSVD、MSR-VTT 两个数据集的 4 个训练和 test。
+
+**MSR-VTT 的 test。** 注释里每个视频有 20 条（test 59,800 条、2,990 个视频），eval 会对每一条都生成一次。评分用 cache_root 里 `coco_gt` 的全部参考句，并按 image_id 对预测去重（`lavis/tasks/captioning.py`），所以每个视频只留一条（[repro/accuracy/dedup_caption_eval.py](../repro/accuracy/dedup_caption_eval.py)）得到的分数相同，生成量是 1/20。去重后的 `cap_test.json` sha256 `9b7dbed2…828a7`。MSVD 的 test 注释本来就是每个视频一条（670）。
+
+**为此修的代码（不改模型）。** fork 和上游的 `lavis/runners/runner_iter.py` 是同一个文件，有两个问题（上游 clone 用 [repro/accuracy/upstream_runner_iter.patch](../repro/accuracy/upstream_runner_iter.patch)）：
+- `resume_ckpt_path` 默认是 `checkpoint_latest.pth`，新的 run 没有这个文件，会报 `checkpoint url or path is invalid`。现在文件不存在就不恢复，`runner_base` 也这样判断。
+- 每个 inner epoch 存完整的 state_dict，连同冻结的 ViT 和 LLM，一个 17.7 GB。现在和 `runner_base` 一样只存要训练的参数（2.5 GB），加载时 `strict=False`。
+- fork 的 `evaluate()` 只看 `valid_splits`，上游看 `test_splits`，所以 eval-only 时 fork 用 `valid_splits ['test']`，上游用 `test_splits ['test']`。两边都只在 test 上评一次。
+
+冒烟测试（gpu-134 GPU 7，MSVD，8 个微步再 eval-only 评 val 100 条）：两个方法都能训练、存 checkpoint、重新加载（日志里有 `load checkpoint from …checkpoint_8.pth`）、评分，val CIDEr 0.926（FA-QFormer）、0.757（MA-LMM）。这只说明流程能跑通，不是结果。
+
+**YouCook2**：还是没有视频（YouTube 拦了）。HF 转存 `nguyenminh04/youcook2-videos` + `lccshunli/youcook2-videos-only` 有 train 1115/1182、val 395/414。owner 只批准过 ActivityNet 的转存，所以没有下载，等 owner 决定。
 
 两个 MSVD-QA 的训练 loss 尺度相差很大（上游 MA-LMM epoch 0 平均 0.032，FA-QFormer 0.835），原因未查（未验证）；val top-1 的数量级一致。
 

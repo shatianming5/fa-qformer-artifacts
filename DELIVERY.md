@@ -60,7 +60,7 @@
 
 | 条目 | 状态 | 交付物 | 说明 |
 |---|---|---|---|
-| 5.1 MSVD-QA、MSR-VTT-QA（准确率），MSVD、MSR-VTT 字幕（CIDEr） | ✅ 1 项 / ⏳ | 结果在 [docs/accuracy.md](docs/accuracy.md) | MSVD-QA：MA-LMM 的 test top-1 **60.31**（按 val 选的 epoch 1），FA-QFormer 正在跑最后一个 epoch。MSR-VTT-QA：两种方法都在跑或排队。⚠ owner 同意 MSR-VTT-QA 只训 1 个 epoch（recipe 是 5），表里会注明。字幕生成（CIDEr）还没排上 |
+| 5.1 MSVD-QA、MSR-VTT-QA（准确率），MSVD、MSR-VTT 字幕（CIDEr） | ✅ 1 项 / ⏳ | 结果在 [docs/accuracy.md](docs/accuracy.md) | MSVD-QA：MA-LMM 的 test top-1 **60.31**（按 val 选的 epoch 1），FA-QFormer **59.03**。MSR-VTT-QA：两种方法都在跑。⚠ owner 同意 MSR-VTT-QA 只训 1 个 epoch（recipe 是 5），表里会注明。字幕（CIDEr）：⚠ **短 schedule**（owner 2027-01-02 批准）：两个方法都训 200 个优化步（有效 batch 128，recipe 是 10 epoch，MSVD 3,810 步），设置见 accuracy.md「字幕：短 schedule」，MSVD 在跑，MSR-VTT 排队 |
 | 5.2 自跑基线的代码和日志，引用分数的出处表 | ✅ 代码 / ⏳ 精度日志 | 代码：`code/gpu-67/lavis/models/blip2_models/qformer_baselines.py`、[docs/baselines.md](docs/baselines.md)，测试 `repro/tests/test_qformer_baselines.py`（10 项通过）。效率日志在 `repro/bench/results/logs/`。出处表：[docs/baseline_sources.md](docs/baseline_sources.md) | Breakfast 上的 Dense 在队列第 1 位，其余 4 个基线在第 8 位。全部 5 个基线约需 590 GPU·h，到时间限制前可能跑不完，跑不完的写“未验证” |
 
 ## 6. 门控统计和图（Table 8、Figure 2、3、5）
