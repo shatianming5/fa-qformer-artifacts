@@ -112,7 +112,7 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full 完成（val 87.61，4.9 h）；每行约 5 h（每个 epoch 的 val 要 12 min） | 约 2027-01-04 02:00 |
 
 | MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
-| MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4，等 LVU scene MA-LMM 结束；owner 给的上限 23 GB） | **短 schedule**：1 × 2 × 64 = 128，200 步 | 2027-01-02 20:56 开始（第一次 20:49 启动时 nvidia-smi 显示占 31 GB，超出上限，停掉后加 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 重启，现为 24.0 GB；同卡有他人约 9 GB 的进程），约 3.7 s/微步（12,800 微步） | 约 2027-01-03 10:00，再加 test |
+| MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4；owner 给的上限 23 GB；同卡有他人约 10–17 GB 的进程） | **短 schedule**：1 × **1 × 128** = 128，200 步（与 FA-QFormer 的 1 × 4 × 32 同样 200 个优化步、有效 batch 128、同样的 warmup 和 cosine） | 2027-01-02 22:33 开始（第 4 次启动，见下），约 3.5 s/微步（25,600 微步），nvidia-smi 21.3 GB | 约 2027-01-03 23:30，再加 test |
 | MSR-VTT caption | 两个方法 | gpu-67 A100（GPU 5 / 6，LVU director / year FA-QFormer 结束后；帧正从 gpu-94 拷过去） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 排队 | 约 2027-01-04 白天 |
 
 ### 字幕：短 schedule（owner 2027-01-02 14:00 批准）
@@ -163,3 +163,5 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | YouCook2 | YouTube，yt-dlp 2026.12.12，360p，不用 cookie | 未下载（`yt2.sh` 一直被拦，2027-01-01 已停） | — | CloudLab 的 IP 在 942 个 ActivityNet 视频后被 YouTube 要求「confirm you're not a bot」，`yt2.sh` 每批遇到就停 2 小时，仍被拦。替代来源：ActivityNet-QA test 796/796 在 HF `lmms-eval/ActivityNetQA`；train/val 只在官方需填申请表的 ActivityNet 全量转存里（`shajiayu1/Activitynet` v1-3_train_val），等 owner 决定，未下载。YouCook2 在 HF 转存里 train 1115/1182、val 395/414（`nguyenminh04/youcook2-videos` + `lccshunli/youcook2-videos-only`），未下载 |
 
 传输路径：CloudLab 下载 → 临时 HTTP（随机路径，只放数据集文件）→ gpu-67 → 局域网 rsync → gpu-94；每一跳之后都对 sha256。gpu-94 直连 CloudLab 只有约 50 KB/s。
+
+- **MSVD caption MA-LMM 的显存（owner 2027-01-02 22:30 要求压回 23 GB 以下）**：batch 2 × accum 64 时 PyTorch 实际分配的峰值是 21–23 GB，但 nvidia-smi 显示进程占 31 GB（默认分配器）或 24.4 GB 且还在涨（`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`）；batch 1 × accum 128 时分配峰值 19.3 GB，nvidia-smi 仍是 26.0 GB，多出来的是分配器缓存。最后用 batch 1 × accum 128，并用 `repro/accuracy/memcap/sitecustomize.py`（`PDEPS=<该目录> FAQ_CUDA_MEM_MIB=21500`，只在 `train.py` 进程里调用 `torch.cuda.set_per_process_memory_fraction`，不设这个变量时什么也不做）把分配器限制在 21,500 MiB，现在 nvidia-smi 21.3 GB。优化步数（200）、有效 batch（128）、warmup（512 个视频）、学习率曲线都与 FA-QFormer 相同，只是每个微步的 batch 变小，代价是训练时间从约 13 h 变成约 25 h。前三次启动（20:49 默认分配器、20:56 expandable segments、22:23 batch 1 无上限）都在第一个 checkpoint 之前停掉，没有结果，目录留在 `gpu-134:/mnt/HDD_6TB/zechuan-faq_acc/failed_cap_short_msvd_upstream_*`。
