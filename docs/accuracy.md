@@ -78,22 +78,25 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 - checkpoint 从 gpu-138 经内网传到 gpu-94，sha256 两端一致（`checkpoint_sha256.txt`）。`test.sh` 在这次评测前改为 `python -m torch.distributed.run`（`4e5fcb8`，拷贝过的环境里 `torchrun` 的 shebang 失效），参数没有变。
 - 零样本（不加载 checkpoint，从 InstructBLIP 权重起；FA-QFormer 的稀疏注意力参数没有训练过）在同一张卡上接着跑。
 
-### 进行中（2027-01-02 03:40 CST）
+### 进行中（2027-01-02 08:20 CST）
 
 速度都来自共用卡（gpu-67/138/134 上都有他人任务或高占用），只用来估计完成时间，不是效率数据。
 
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
-| MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1，接在 MSVD-QA 后） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 等卡：MSVD-QA 结束 2 分钟后另一用户在 GPU 1 上起了 vLLM（31 GB），剩 17 GB 不够（峰值约 33 GB），队列等它释放 | 开始后约 27 h（含 7.3 万题 test） |
-| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 18300 / 74537 | 约 2027-01-02 17:00，再加 test |
-| ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 0，950 / 3992，约 5.5 s/步 | 约 2027-01-03 夜 |
+| MSR-VTT-QA | FA-QFormer | gpu-138 A6000（GPU 1） | 1 × 8 × 16 = 128，**1 epoch（短于 recipe）** | 等卡：MSVD-QA 结束 2 分钟后另一用户在 GPU 1 上起了 vLLM（31 GB），剩 17 GB 不够（峰值约 33 GB） | 开始后约 27 h（含 7.3 万题 test） |
+| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 训练中 | 约 2027-01-02 17:00，再加 test |
+| ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 1 | 约 2027-01-03 夜 |
 | ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
-| LVU relationship → director → year | FA-QFormer | gpu-67 A100（GPU 0，接在 scene 后） | 1 × 4 × 1 = 4，10 epoch | 排队 | 未定 |
-| LVU writer → way_speaking | FA-QFormer | gpu-67 A100（GPU 2，共用，他人 100% 占用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | writer epoch 0 开始 | 未定 |
-| LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | epoch 0，约 6.4 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-03 02:00 |
-| LVU relationship → director → year → writer | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship epoch 0 开始（285 步/epoch）；后面任务的帧还在从 gpu-67 传 | 未定 |
+| LVU relationship | FA-QFormer | gpu-67 A100（GPU 0，共用） | 1 × 4 × 1 = 4，10 epoch | 71 步/epoch | 约 2027-01-02 14:00 |
+| LVU director / year | FA-QFormer | gpu-67 A100（GPU 5 / GPU 6，共用） | 1 × 4 × 1 = 4，10 epoch | 401 / 415 步/epoch，约 31 s/步 | 约 2027-01-03 11:00 |
+| LVU writer → way_speaking | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | writer epoch 1，约 16 s/步，1042 步/epoch | writer 约 2027-01-04 02:00 |
+| LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | 约 4.6 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-02 18:00 |
+| LVU relationship → year → writer | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship epoch 4（63 min/epoch） | relationship 约 2027-01-02 14:00；year、writer 各约 2.5 天，writer 按现在的速度赶不上预算，有空卡时再挪 |
+| LVU director | MA-LMM | gpu-67 A100（GPU 1，开始时空闲） | 1 × 4 × 1 = 4，10 epoch（与 FA-QFormer 的 LVU 同样 batch 4，不用 accum） | 2027-01-02 08:13 开始，401 步/epoch，峰值 21.2 GB | 未定 |
+| LongVideoBench 零样本 | FA-QFormer | gpu-94 4090 D（GPU 4，独占） | 不加载 checkpoint | 进行中 | 约 2027-01-02 11:00 |
+| LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
 | Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡；GPU 3/4/5 只剩约 13.5 GB，装不下 7B 模型 | 未定 |
-
 
 **字幕（MSVD / MSR-VTT caption，YouCook2）在共用单卡上做不完。** 在 gpu-134 GPU 4 上各试了 50 步（recipe 80 帧、memory bank 40、有效 batch 128）：
 - FA-QFormer batch 1 × accum 128：峰值 21.3 GB，约 11.4 s/步，日志估计一个 epoch 6 天 8 小时（主线程 CPU 约 94%，GPU 11–19%）；batch 2 在该卡上 OOM。
