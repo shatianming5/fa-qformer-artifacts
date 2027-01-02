@@ -1,0 +1,107 @@
+run:
+  task: classification
+  lr_sched: linear_warmup_cosine_lr
+  init_lr: 0.0001
+  min_lr: 0
+  warmup_lr: 1.0e-08
+  warmup_steps: 4000
+  weight_decay: 0.05
+  max_epoch: 10
+  batch_size_train: 1
+  batch_size_eval: 1
+  num_workers: 8
+  accum_grad_iters: 4
+  max_len: 5
+  min_len: 1
+  num_beams: 5
+  seed: 42
+  output_dir: /mnt/HDD_14TB/zechuan/faq_acc/runs/lvu_relationship_upstream
+  amp: true
+  resume_ckpt_path: null
+  evaluate: false
+  train_splits:
+  - train
+  valid_splits:
+  - val
+  test_splits:
+  - test
+  device: cuda
+  world_size: 1
+  dist_url: env://
+  distributed: true
+  report_metric: true
+  suffix: null
+  log_freq: 50
+  prefix: train
+  rank: 0
+  gpu: 0
+  dist_backend: nccl
+  log_dir: /mnt/HDD_14TB/zechuan/faq_acc/runs/lvu_relationship_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/relationship/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit
+model:
+  arch: blip2_vicuna_instruct_malmm
+  load_finetuned: false
+  load_pretrained: true
+  pretrained: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+  finetuned: ''
+  image_size: 224
+  drop_path_rate: 0
+  use_grad_checkpoint: false
+  vit_precision: fp16
+  freeze_vit: true
+  num_query_token: 32
+  llm_model: /mnt/HDD_14TB/zechuan/faq_acc/weights/vicuna-7b-v1.1
+  prompt: ''
+  memory_bank_length: 20
+  num_frames: 100
+  max_num_frames: 120
+  model_type: vicuna7b
+  max_txt_len: 30
+preprocess:
+  vis_processor:
+    train:
+      name: blip2_video_train
+      image_size: 224
+    eval:
+      name: blip2_video_eval
+      image_size: 224
+  text_processor:
+    train:
+      name: blip_caption
+      prompt: ''
+    eval:
+      name: blip_caption
+      prompt: ''
+datasets:
+  lvu_cls:
+    data_type: videos
+    build_info:
+      annotations:
+        train:
+          url: lvu/annotation/train.json
+          storage: /mnt/HDD_14TB/zechuan/faq_acc/data/lvu/annotation/train.json
+        val:
+          url: lvu/annotation/val.json
+          storage: /mnt/HDD_14TB/zechuan/faq_acc/data/lvu/annotation/val.json
+        test:
+          url: lvu/annotation/test.json
+          storage: /mnt/HDD_14TB/zechuan/faq_acc/data/lvu/annotation/test.json
+      videos:
+        storage: /mnt/HDD_14TB/zechuan/faq_acc/data/lvu/frames
+    vis_processor:
+      train:
+        name: blip2_video_train
+        image_size: 224
+      eval:
+        name: blip2_video_eval
+        image_size: 224
+    text_processor:
+      train:
+        name: blip_caption
+        prompt: ''
+      eval:
+        name: blip_caption
+        prompt: ''
+    history: 100
+    num_frames: 100
+    task: relationship
+    stride: 20

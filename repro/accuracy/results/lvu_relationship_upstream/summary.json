@@ -1,0 +1,37 @@
+[
+ {
+  "run": "gpu-138:runs/lvu_relationship_upstream",
+  "sha": "ffe9fa9+upstream_compat.patch",
+  "host_gpus": "host: 73F3-5xA6000-221 gpus: 3",
+  "gpu": "NVIDIA RTX A6000, 595.91.07",
+  "val_per_epoch": [
+   45.63,
+   57.28,
+   50.49,
+   59.22,
+   54.37,
+   57.28,
+   53.4,
+   54.37,
+   57.28,
+   56.31
+  ],
+  "metric": "top1",
+  "best_epoch": 3,
+  "best_val": {
+   "top1": 59.22,
+   "top5": 91.26
+  },
+  "test": [
+   {
+    "top1": 56.04,
+    "top5": 97.8
+   }
+  ],
+  "peak_mem_gib": 19.4,
+  "s_per_iter": 13.43,
+  "iters_per_epoch": 285,
+  "wall_h": 15.5,
+  "gpu_h": 15.5
+ }
+]
