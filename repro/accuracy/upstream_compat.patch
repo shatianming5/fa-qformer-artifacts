@@ -1,0 +1,13 @@
+diff --git a/lavis/models/blip2_models/blip2_vicuna_instruct.py b/lavis/models/blip2_models/blip2_vicuna_instruct.py
+index ffd0856..11f8652 100755
+--- a/lavis/models/blip2_models/blip2_vicuna_instruct.py
++++ b/lavis/models/blip2_models/blip2_vicuna_instruct.py
+@@ -469,7 +469,7 @@ class Blip2VicunaInstruct_MALMM(Blip2Base):
+                 top_p=top_p,
+                 temperature=temperature,
+                 num_beams=num_beams,
+-                max_length=max_length,
++                max_new_tokens=max_length,  # FA-QFormer repro: transformers 4.46 counts max_length with inputs_embeds; 4.28 did not
+                 min_length=min_length,
+                 # eos_token_id=self.eos_token_id,
+                 repetition_penalty=repetition_penalty,

@@ -36,6 +36,7 @@
 
 - FA-QFormer 每个 epoch 的 val top-1：43.38, 67.32, 83.38, 80.28, 84.23, 84.79, 85.63, 85.92, 87.61, 88.73, 88.73, 87.61, 89.86, 91.27, 89.58, 90.14, 90.42, 91.27, 92.11, 92.11（`summary.json`）。
 - Breakfast 的 test 就是 val，所以「最好 epoch」是在评测集上挑的，偏乐观；最后一个 epoch（19）也是 92.11，这次没有差别。
+- Breakfast 上 MA-LMM 另加 `upstream_breakfast_frames.patch`：抽出的帧比标注的 `frame_length` 少 1–2 帧（如 `P45-cam02-P45_tea` 只有 297 帧），本仓库的数据读取本来就只采到 `frame_length-2`（训练）/ `-3`（评测），上游采到 `frame_length`，第一次运行在 epoch 0 读到不存在的 `frame000298.jpg` 退出；补丁让上游用同样的采样，只改数据读取。两个补丁都在 `repro/accuracy/`。
 - 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
 - 运行时 `guarded.sh` 被替换过一次（换成修过「自己的进程」判断的版本），这个 run 的 `status.txt` 里的 EXIT 行是手写的，依据是 `train.log` 正常结束。
 
@@ -96,7 +97,8 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | LVU director | MA-LMM | gpu-67 A100（GPU 1，开始时空闲） | 1 × 4 × 1 = 4，10 epoch（与 FA-QFormer 的 LVU 同样 batch 4，不用 accum） | 2027-01-02 08:13 开始，401 步/epoch，峰值 21.2 GB | 未定 |
 | LongVideoBench 零样本 | FA-QFormer | gpu-94 4090 D（GPU 4，独占） | 不加载 checkpoint | 进行中 | 约 2027-01-02 11:00 |
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
-| Breakfast | MA-LMM、Dense；消融 | gpu-94 GPU 2–5 | 见 `jobs1.txt` | 等卡；GPU 3/4/5 只剩约 13.5 GB，装不下 7B 模型 | 未定 |
+| Breakfast | MA-LMM → 消融 full、a1_G、a3_S、a5_GS、a7、ld4、k2、w16 | gpu-94 4090 D（GPU 5，开始时空闲；`jobs94_g5.txt`） | 1 × 9 × 8 = 72，WARMUP 1000（4 卡等了 38 h 一直凑不齐，改成单卡） | 2027-01-02 08:33 开始，150 步/epoch，约 23 s/步，峰值 29.4 GB | MA-LMM 约 2027-01-03 04:00；消融每行 5 epoch，约 2027-01-04 08:00 |
+| Breakfast | Dense → 消融 dense、a2_L、a4_GL、a6_LS、a8、ld16、k8、w64 | gpu-94 4090 D（GPU 3，与他人一个 11 GB、0% 利用率的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，WARMUP 3000 | 2027-01-02 08:23 开始，451 步/epoch，约 5.2 s/步，峰值 23.2 GB | Dense 约 2027-01-02 23:00；消融约 2027-01-04 04:00 |
 
 **字幕（MSVD / MSR-VTT caption，YouCook2）在共用单卡上做不完。** 在 gpu-134 GPU 4 上各试了 50 步（recipe 80 帧、memory bank 40、有效 batch 128）：
 - FA-QFormer batch 1 × accum 128：峰值 21.3 GB，约 11.4 s/步，日志估计一个 epoch 6 天 8 小时（主线程 CPU 约 94%，GPU 11–19%）；batch 2 在该卡上 OOM。
