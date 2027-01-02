@@ -121,7 +121,7 @@
 ## Table 8：各类视频的门控权重
 
 - **旧**：五类视频（Action-heavy、Dialog-heavy、Scene-transition、Static-scene、Mixed-content）在 Global / Local / Salient 三条路径上的平均门控权重（%）：25.3/45.2/29.5、18.7/35.8/45.5、42.1/28.3/29.6、38.9/41.2/19.9、32.5/36.8/30.7，平均 31.5/37.5/31.0。论文没写视频从哪个数据集来、怎么分类，也没有数据。
-- **新**：未验证，等 GPU 上的运行。owner 同意重做：按事先登记的规则（`repro/analysis/classification_rules.json`：运动量、镜头切换率、语音占比，阈值取 LVU val 上的分位数）给 LVU val 视频分类，再用 LVU 上训练的 FA-QFormer checkpoint 统计每个视频的门控权重（`repro/analysis/gate_stats.py`）。方法和命令见 `docs/analysis.md`。
+- **新**（LVU scene，10 epoch 的 FA-QFormer checkpoint，105 个 val 视频）：五类都是 **33.8 / 33.1 / 33.0**（Global / Local / Salient，%），平均 33.8 / 33.1 / 33.0；视频之间几乎没有差别（任一层、头、路径的标准差不超过 0.24 个点）。来源：`repro/analysis/results/lvu_scene/table8.md`，`docs/analysis.md`「实测（2027-01-02）」。门控接近均匀，论文的规律没有复现；第 540 行对 Table 8 的解读要按这个结果重写（或者说明门控在这个设置下没有学出按视频类型的偏好），Figure 5 的解读也要对照。原计划如下：owner 同意重做：按事先登记的规则（`repro/analysis/classification_rules.json`：运动量、镜头切换率、语音占比，阈值取 LVU val 上的分位数）给 LVU val 视频分类，再用 LVU 上训练的 FA-QFormer checkpoint 统计每个视频的门控权重（`repro/analysis/gate_stats.py`）。方法和命令见 `docs/analysis.md`。
 - 表注改为："Mean gate weight (%) of each pathway on LVU val, averaged over the 32 queries, all frames, layers and heads of each video, then over the videos of each type. Video types are assigned by fixed rules on frame-difference motion, shot-cut rate and voice activity (thresholds: quartiles over LVU val); Mixed-content means no rule or more than one rule applies. Average: mean of the five rows."
 - 分类规则要写进正文或附录（与 json 一致）。
 - **风险**：论文的规律（对话类偏 Salient、转场类偏 Global 等）不一定能复现。复现不出来时，第 540 行对 Table 8 的解读要按实测重写，不能为了贴近论文去调分类规则。
