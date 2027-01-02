@@ -103,7 +103,7 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
 | Breakfast | MA-LMM → 消融 a5_GS、a7、k2、w16 | gpu-94 4090 D（GPU 5，开始时空闲；`jobs94_g5.txt`） | 1 × 9 × 8 = 72，WARMUP 1000（4 卡等了 38 h 一直凑不齐，改成单卡） | 2027-01-02 08:33 开始，150 步/epoch，约 13.6 s/步（epoch 约 34 min），峰值 29.4 GB | MA-LMM 约 2027-01-02 21:00；之后 4 行消融各 5 epoch，约 2027-01-03 14:00 |
 | Breakfast | Dense → 消融 a6_LS、a8、k8、w64 | gpu-94 4090 D（GPU 3，与他人一个 8–11 GB 的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，WARMUP 3000 | 2027-01-02 08:23 开始，451 步/epoch，约 5.1 s/步（epoch 约 39 min），峰值 23.2 GB | Dense 约 2027-01-02 22:00；消融约 2027-01-03 15:00 |
-| Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full：150 步/epoch，约 15.3 s/步，峰值 38.4 GB | 约 2027-01-03 18:00 |
+| Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full 完成（val 87.61，4.9 h）；每行约 5 h（每个 epoch 的 val 要 12 min） | 约 2027-01-04 02:00 |
 
 | MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
 | MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4，等 LVU scene MA-LMM 结束；owner 给的上限 23 GB） | **短 schedule**：1 × 2 × 64 = 128，200 步 | 排队 | 开始后约 8–10 h |

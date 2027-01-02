@@ -1,0 +1,518 @@
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:19: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_fwd(orig_func)  # type: ignore
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/fairscale/experimental/nn/offload.py:30: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  return torch.cuda.amp.custom_bwd(orig_func)  # type: ignore
+0
+| distributed init (rank 0, world 1): env://
+[rank0]:[W102 10:20:31.769931751 ProcessGroupNCCL.cpp:4115] [PG ID 0 PG GUID 0 Rank 0]  using GPU 0 to perform barrier as devices used by this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping is incorrect.Specify device_ids in barrier() to force use of a particular device,or call init_process_group() with a device_id.
+INFO:root:
+=====  Running Parameters    =====
+INFO:root:{
+    "accum_grad_iters": 8,
+    "amp": true,
+    "batch_size_eval": 8,
+    "batch_size_train": 9,
+    "device": "cuda",
+    "dist_backend": "nccl",
+    "dist_url": "env://",
+    "distributed": true,
+    "evaluate": false,
+    "gpu": 0,
+    "init_lr": 0.0001,
+    "log_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit",
+    "log_freq": 10,
+    "lr_sched": "linear_warmup_cosine_lr",
+    "max_epoch": 5,
+    "max_len": 20,
+    "min_len": 1,
+    "min_lr": 0,
+    "num_beams": 5,
+    "num_workers": 8,
+    "output_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full",
+    "prefix": "train",
+    "rank": 0,
+    "report_metric": true,
+    "resume_ckpt_path": null,
+    "seed": 42,
+    "shuffle_buffer": 10000,
+    "suffix": null,
+    "task": "classification",
+    "test_splits": [
+        "test"
+    ],
+    "train_splits": [
+        "train"
+    ],
+    "valid_splits": [
+        "val"
+    ],
+    "warmup_lr": 1e-08,
+    "warmup_steps": 1000,
+    "weight_decay": 0.05,
+    "world_size": 1
+}
+INFO:root:
+======  Dataset Attributes  ======
+INFO:root:
+======== breakfast_cls =======
+INFO:root:{
+    "build_info": {
+        "annotations": {
+            "test": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json",
+                "url": "breakfast/annotation/val.json"
+            },
+            "train": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/train.json",
+                "url": "breakfast/annotation/train.json"
+            },
+            "val": {
+                "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json",
+                "url": "breakfast/annotation/val.json"
+            }
+        },
+        "videos": {
+            "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/frames"
+        }
+    },
+    "data_type": "videos",
+    "num_frames": 100,
+    "text_processor": {
+        "eval": {
+            "name": "blip_caption",
+            "prompt": ""
+        },
+        "train": {
+            "name": "blip_caption",
+            "prompt": ""
+        }
+    },
+    "vis_processor": {
+        "eval": {
+            "image_size": 224,
+            "name": "blip2_video_eval"
+        },
+        "train": {
+            "image_size": 224,
+            "name": "blip2_video_train"
+        }
+    }
+}
+INFO:root:
+======  Model Attributes  ======
+INFO:root:{
+    "arch": "blip2_vicuna_instruct_malmm",
+    "drop_path_rate": 0,
+    "finetuned": "",
+    "freeze_vit": true,
+    "image_size": 224,
+    "llm_model": "/mnt/HDD3_2TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+    "load_finetuned": false,
+    "load_pretrained": true,
+    "max_num_frames": 120,
+    "max_txt_len": 30,
+    "memory_bank_length": 20,
+    "model_type": "vicuna7b",
+    "num_frames": 100,
+    "num_query_token": 32,
+    "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+    "prompt": "",
+    "qformer_attn_type": "fa_qformer",
+    "use_grad_checkpoint": false,
+    "use_triton_kernel": true,
+    "vit_precision": "fp16"
+}
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/train.json
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json
+Using downloaded and verified file: /mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json
+INFO:root:Building datasets...
+INFO:lavis.models.blip2_models.modeling_llama:Flash Attention未安装，将使用标准注意力机制
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/eva_vit.py:440: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(cached_file, map_location="cpu")
+INFO:root:freeze vision encoder
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:568: UserWarning: `pad_token_id` should be positive but got -1. This will cause errors when batch generating, if there is padding. Please set `pad_token_id` explicitly as `model.generation_config.pad_token_id=PAD_TOKEN_ID` to avoid errors in generation
+  warnings.warn(
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.47it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.60it/s]
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:171: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(cached_file, map_location="cpu")
+INFO:root:load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+--------------------------------------------------
+训练加速配置:
+混合精度训练: True
+数据加载workers: 8
+Batch大小: 9
+梯度累积: 8
+有效批大小: 72
+
+数据加载优化配置:
+使用WebDataset: False
+锁页内存: False
+GPU数据预处理: False
+持久化工作进程: False
+--------------------------------------------------
+Evaluate mode-----------------------------------------------------------------
+False
+Get Runner-----------------------------------------------------------------
+<lavis.runners.runner_base.RunnerBase object at 0x72a25c643df0>
+INFO:root:Training config:
+{
+    "run": {
+        "task": "classification",
+        "lr_sched": "linear_warmup_cosine_lr",
+        "init_lr": 0.0001,
+        "min_lr": 0,
+        "warmup_lr": 1e-08,
+        "warmup_steps": 1000,
+        "weight_decay": 0.05,
+        "max_epoch": 5,
+        "batch_size_train": 9,
+        "batch_size_eval": 8,
+        "num_workers": 8,
+        "accum_grad_iters": 8,
+        "max_len": 20,
+        "min_len": 1,
+        "num_beams": 5,
+        "seed": 42,
+        "output_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full",
+        "amp": true,
+        "resume_ckpt_path": null,
+        "evaluate": false,
+        "train_splits": [
+            "train"
+        ],
+        "valid_splits": [
+            "val"
+        ],
+        "test_splits": [
+            "test"
+        ],
+        "device": "cuda",
+        "world_size": 1,
+        "dist_url": "env://",
+        "distributed": true,
+        "report_metric": true,
+        "suffix": null,
+        "log_freq": 10,
+        "prefix": "train",
+        "shuffle_buffer": 10000,
+        "rank": 0,
+        "gpu": 0,
+        "dist_backend": "nccl",
+        "log_dir": "/mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit"
+    },
+    "model": {
+        "arch": "blip2_vicuna_instruct_malmm",
+        "load_finetuned": false,
+        "load_pretrained": true,
+        "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+        "finetuned": "",
+        "image_size": 224,
+        "drop_path_rate": 0,
+        "use_grad_checkpoint": false,
+        "vit_precision": "fp16",
+        "freeze_vit": true,
+        "num_query_token": 32,
+        "llm_model": "/mnt/HDD3_2TB/zechuan/faq_acc/weights/vicuna-7b-v1.1",
+        "prompt": "",
+        "memory_bank_length": 20,
+        "num_frames": 100,
+        "max_num_frames": 120,
+        "model_type": "vicuna7b",
+        "max_txt_len": 30,
+        "use_triton_kernel": true,
+        "qformer_attn_type": "fa_qformer"
+    },
+    "preprocess": {
+        "vis_processor": {
+            "train": {
+                "name": "blip2_video_train",
+                "image_size": 224
+            },
+            "eval": {
+                "name": "blip2_video_eval",
+                "image_size": 224
+            }
+        },
+        "text_processor": {
+            "train": {
+                "name": "blip_caption",
+                "prompt": ""
+            },
+            "eval": {
+                "name": "blip_caption",
+                "prompt": ""
+            }
+        }
+    },
+    "datasets": {
+        "breakfast_cls": {
+            "data_type": "videos",
+            "build_info": {
+                "annotations": {
+                    "train": {
+                        "url": "breakfast/annotation/train.json",
+                        "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/train.json"
+                    },
+                    "val": {
+                        "url": "breakfast/annotation/val.json",
+                        "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json"
+                    },
+                    "test": {
+                        "url": "breakfast/annotation/val.json",
+                        "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/val.json"
+                    }
+                },
+                "videos": {
+                    "storage": "/mnt/HDD3_2TB/zechuan/faq_acc/data/breakfast_full/frames"
+                }
+            },
+            "vis_processor": {
+                "train": {
+                    "name": "blip2_video_train",
+                    "image_size": 224
+                },
+                "eval": {
+                    "name": "blip2_video_eval",
+                    "image_size": 224
+                }
+            },
+            "text_processor": {
+                "train": {
+                    "name": "blip_caption",
+                    "prompt": ""
+                },
+                "eval": {
+                    "name": "blip_caption",
+                    "prompt": ""
+                }
+            },
+            "num_frames": 100
+        }
+    }
+}
+INFO:root:Start training epoch 0
+INFO:root:dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+INFO:root:Loaded 1354 records for train split from the dataset.
+INFO:root:Loaded 355 records for val split from the dataset.
+INFO:root:Loaded 355 records for test split from the dataset.
+INFO:root:number of trainable parameters: 210249172
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/runners/runner_base.py:150: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  self._scaler = torch.cuda.amp.GradScaler()
+INFO:root:Start training epoch 0, 150 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/tasks/base_task.py:240: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(enabled=use_amp):
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/models/blip2_models/blip2.py:95: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  return torch.cuda.amp.autocast(dtype=dtype)
+[rank0]:[W102 10:28:26.242701326 reducer.cpp:1400] Warning: find_unused_parameters=True was specified in DDP constructor, but did not find any unused parameters in the forward pass. This flag results in an extra traversal of the autograd graph every iteration,  which can adversely affect performance. If your model indeed never has any unused parameters in the forward pass, consider turning this flag off. Note that this warning may be a false positive if your model has flow control causing later iterations to have unused parameters. (function operator())
+Train: data epoch: [0]  [  0/150]  eta: 8:51:53  lr: 0.000000  loss: 1.9002  gpu_mem_alloc: 18.1543GB  batch_time: 212.7570s  time: 212.7596  data: 0.0000  max mem: 35980
+Train: data epoch: [0]  [ 10/150]  eta: 1:17:38  lr: 0.000001  loss: 1.7091  gpu_mem_alloc: 19.7333GB  batch_time: 14.9879s  time: 33.2750  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 20/150]  eta: 0:56:02  lr: 0.000002  loss: 1.7394  gpu_mem_alloc: 19.7345GB  batch_time: 14.9735s  time: 16.5182  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 30/150]  eta: 0:54:31  lr: 0.000003  loss: 1.4584  gpu_mem_alloc: 19.7345GB  batch_time: 41.3738s  time: 23.9591  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 40/150]  eta: 0:47:28  lr: 0.000004  loss: 1.3471  gpu_mem_alloc: 19.7354GB  batch_time: 15.3197s  time: 25.9308  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 50/150]  eta: 0:39:40  lr: 0.000005  loss: 1.7582  gpu_mem_alloc: 19.7345GB  batch_time: 15.3807s  time: 18.4418  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 60/150]  eta: 0:33:36  lr: 0.000006  loss: 0.9627  gpu_mem_alloc: 19.7345GB  batch_time: 15.9702s  time: 15.2610  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 70/150]  eta: 0:28:38  lr: 0.000007  loss: 1.7065  gpu_mem_alloc: 19.7345GB  batch_time: 15.8089s  time: 15.5602  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 80/150]  eta: 0:24:28  lr: 0.000008  loss: 1.1802  gpu_mem_alloc: 19.7354GB  batch_time: 15.1814s  time: 16.6023  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [ 90/150]  eta: 0:20:20  lr: 0.000009  loss: 1.3920  gpu_mem_alloc: 19.7345GB  batch_time: 15.2596s  time: 16.3181  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [100/150]  eta: 0:16:32  lr: 0.000010  loss: 1.6088  gpu_mem_alloc: 19.7345GB  batch_time: 15.3742s  time: 15.2990  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [110/150]  eta: 0:12:58  lr: 0.000011  loss: 1.6270  gpu_mem_alloc: 19.7345GB  batch_time: 15.2978s  time: 15.4005  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [120/150]  eta: 0:09:33  lr: 0.000012  loss: 0.8053  gpu_mem_alloc: 19.7354GB  batch_time: 15.4351s  time: 15.4160  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [130/150]  eta: 0:06:17  lr: 0.000013  loss: 1.0305  gpu_mem_alloc: 19.7345GB  batch_time: 15.4798s  time: 15.5704  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [140/150]  eta: 0:03:06  lr: 0.000014  loss: 0.6486  gpu_mem_alloc: 19.7345GB  batch_time: 15.5970s  time: 15.6179  data: 0.0000  max mem: 38427
+Train: data epoch: [0]  [149/150]  eta: 0:00:18  lr: 0.000015  loss: 0.6214  gpu_mem_alloc: 19.2298GB  batch_time: 15.7864s  time: 15.5065  data: 0.0000  max mem: 38427
+Train: data epoch: [0] Total time: 0:46:05 (18.4379 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 1.4096  gpu_mem_alloc: 19.5612  batch_time: 18.4370
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+/mnt/HDD3_2TB/zechuan/faq_acc/env/py310/lib/python3.10/site-packages/transformers/generation/configuration_utils.py:595: UserWarning: `do_sample` is set to `False`. However, `top_p` is set to `0.9` -- this flag is only used in sample-based generation modes. You should set `do_sample=True` or unset `top_p`.
+  warnings.warn(
+Evaluation  [ 0/45]  eta: 0:19:22    time: 25.8348  data: 6.3434  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:52    time: 16.9265  data: 0.5951  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:52    time: 16.0174  data: 0.0206  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:05    time: 16.0378  data: 0.0271  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:21    time: 16.0469  data: 0.0355  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:16    time: 15.7653  data: 0.0418  max mem: 38427
+Evaluation Total time: 0:12:05 (16.1239 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch0.json
+top1: 43.94 top5: 87.61
+
+INFO:root:Saving checkpoint at epoch 0 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 0. Best metric: 43.94366197183099
+WARNING:root:Could not calculate throughput for epoch 0. Duration: 3627.42s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 1
+INFO:root:Start training epoch 1, 150 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [1]  [  0/150]  eta: 4:03:47  lr: 0.000090  loss: 0.7008  gpu_mem_alloc: 19.7345GB  batch_time: 97.5130s  time: 97.5133  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 10/150]  eta: 0:53:23  lr: 0.000090  loss: 0.5562  gpu_mem_alloc: 19.7345GB  batch_time: 15.4079s  time: 22.8840  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 20/150]  eta: 0:42:00  lr: 0.000090  loss: 0.8644  gpu_mem_alloc: 19.7345GB  batch_time: 15.4066s  time: 15.4825  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 30/150]  eta: 0:36:22  lr: 0.000090  loss: 0.5177  gpu_mem_alloc: 19.7345GB  batch_time: 15.1726s  time: 15.6062  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 40/150]  eta: 0:31:59  lr: 0.000090  loss: 0.4163  gpu_mem_alloc: 19.7354GB  batch_time: 14.9262s  time: 15.4081  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 50/150]  eta: 0:28:19  lr: 0.000090  loss: 0.4017  gpu_mem_alloc: 19.7345GB  batch_time: 15.3324s  time: 15.1354  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 60/150]  eta: 0:25:02  lr: 0.000090  loss: 0.5090  gpu_mem_alloc: 19.7345GB  batch_time: 15.3166s  time: 15.1352  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 70/150]  eta: 0:21:56  lr: 0.000090  loss: 0.4105  gpu_mem_alloc: 19.7345GB  batch_time: 14.9275s  time: 15.0901  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 80/150]  eta: 0:19:00  lr: 0.000090  loss: 0.2688  gpu_mem_alloc: 19.7354GB  batch_time: 15.3595s  time: 15.0567  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [ 90/150]  eta: 0:16:12  lr: 0.000090  loss: 0.3224  gpu_mem_alloc: 19.7345GB  batch_time: 15.0656s  time: 15.3618  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [100/150]  eta: 0:13:25  lr: 0.000090  loss: 0.4095  gpu_mem_alloc: 19.7345GB  batch_time: 15.0307s  time: 15.3590  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [110/150]  eta: 0:10:40  lr: 0.000090  loss: 0.4269  gpu_mem_alloc: 19.7345GB  batch_time: 14.9346s  time: 15.1110  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [120/150]  eta: 0:07:58  lr: 0.000090  loss: 0.2645  gpu_mem_alloc: 19.7354GB  batch_time: 15.4954s  time: 15.1763  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [130/150]  eta: 0:05:17  lr: 0.000090  loss: 0.3704  gpu_mem_alloc: 19.7345GB  batch_time: 15.2406s  time: 15.2166  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [140/150]  eta: 0:02:38  lr: 0.000090  loss: 0.2168  gpu_mem_alloc: 19.7345GB  batch_time: 15.1891s  time: 15.2133  data: 0.0000  max mem: 38427
+Train: data epoch: [1]  [149/150]  eta: 0:00:15  lr: 0.000090  loss: 0.3350  gpu_mem_alloc: 19.2298GB  batch_time: 15.3922s  time: 15.2155  data: 0.0000  max mem: 38427
+Train: data epoch: [1] Total time: 0:39:31 (15.8082 s / it)
+INFO:root:Averaged stats: lr: 0.0001  loss: 0.4337  gpu_mem_alloc: 19.6350  batch_time: 15.8072
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [ 0/45]  eta: 0:15:44    time: 20.9929  data: 5.0255  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:29    time: 16.2606  data: 0.4737  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:41    time: 15.8179  data: 0.0185  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:00    time: 15.8840  data: 0.0222  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:20    time: 16.0754  data: 0.0250  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:15    time: 15.8482  data: 0.0310  max mem: 38427
+Evaluation Total time: 0:11:57 (15.9518 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch1.json
+top1: 70.42 top5: 99.44
+
+INFO:root:Saving checkpoint at epoch 1 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 1. Best metric: 70.4225352112676
+WARNING:root:Could not calculate throughput for epoch 1. Duration: 3206.31s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 2
+INFO:root:Start training epoch 2, 150 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [2]  [  0/150]  eta: 3:02:39  lr: 0.000065  loss: 0.2700  gpu_mem_alloc: 19.7345GB  batch_time: 73.0605s  time: 73.0616  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 10/150]  eta: 0:50:51  lr: 0.000065  loss: 0.2442  gpu_mem_alloc: 19.7345GB  batch_time: 15.6576s  time: 21.7944  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 20/150]  eta: 0:40:50  lr: 0.000065  loss: 0.1636  gpu_mem_alloc: 19.7345GB  batch_time: 15.4859s  time: 16.1418  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 30/150]  eta: 0:35:36  lr: 0.000065  loss: 0.1981  gpu_mem_alloc: 19.7345GB  batch_time: 15.5713s  time: 15.6096  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 40/150]  eta: 0:31:40  lr: 0.000065  loss: 0.1484  gpu_mem_alloc: 19.7354GB  batch_time: 15.4162s  time: 15.6249  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 50/150]  eta: 0:28:15  lr: 0.000065  loss: 0.5160  gpu_mem_alloc: 19.7345GB  batch_time: 15.4914s  time: 15.6463  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 60/150]  eta: 0:25:05  lr: 0.000065  loss: 0.3324  gpu_mem_alloc: 19.7345GB  batch_time: 15.6028s  time: 15.5855  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 70/150]  eta: 0:22:03  lr: 0.000065  loss: 0.0695  gpu_mem_alloc: 19.7345GB  batch_time: 15.6467s  time: 15.5094  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 80/150]  eta: 0:19:10  lr: 0.000065  loss: 0.2094  gpu_mem_alloc: 19.7354GB  batch_time: 15.1734s  time: 15.5382  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [ 90/150]  eta: 0:16:19  lr: 0.000065  loss: 0.2288  gpu_mem_alloc: 19.7345GB  batch_time: 15.7425s  time: 15.5363  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [100/150]  eta: 0:13:31  lr: 0.000065  loss: 0.2039  gpu_mem_alloc: 19.7345GB  batch_time: 15.5608s  time: 15.4672  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [110/150]  eta: 0:10:46  lr: 0.000065  loss: 0.1907  gpu_mem_alloc: 19.7345GB  batch_time: 15.4742s  time: 15.3821  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [120/150]  eta: 0:08:03  lr: 0.000065  loss: 0.1019  gpu_mem_alloc: 19.7354GB  batch_time: 15.6852s  time: 15.4719  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [130/150]  eta: 0:05:21  lr: 0.000065  loss: 0.2771  gpu_mem_alloc: 19.7345GB  batch_time: 16.8538s  time: 15.7083  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [140/150]  eta: 0:02:40  lr: 0.000065  loss: 0.6203  gpu_mem_alloc: 19.7345GB  batch_time: 16.4198s  time: 15.8399  data: 0.0000  max mem: 38427
+Train: data epoch: [2]  [149/150]  eta: 0:00:16  lr: 0.000065  loss: 0.0962  gpu_mem_alloc: 19.2298GB  batch_time: 16.5670s  time: 15.9135  data: 0.0000  max mem: 38427
+Train: data epoch: [2] Total time: 0:40:08 (16.0600 s / it)
+INFO:root:Averaged stats: lr: 0.0001  loss: 0.2507  gpu_mem_alloc: 19.6350  batch_time: 16.0590
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [ 0/45]  eta: 0:15:30    time: 20.6803  data: 4.8259  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:38    time: 16.5333  data: 0.4556  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:46    time: 16.0495  data: 0.0186  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:02    time: 15.9854  data: 0.0185  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:20    time: 16.0398  data: 0.0186  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:16    time: 15.8714  data: 0.0247  max mem: 38427
+Evaluation Total time: 0:12:02 (16.0609 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch2.json
+top1: 82.54 top5: 100.00
+
+INFO:root:Saving checkpoint at epoch 2 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 2. Best metric: 82.53521126760563
+WARNING:root:Could not calculate throughput for epoch 2. Duration: 3573.40s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 3
+INFO:root:Start training epoch 3, 150 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [3]  [  0/150]  eta: 4:26:39  lr: 0.000035  loss: 0.5559  gpu_mem_alloc: 19.7345GB  batch_time: 106.6635s  time: 106.6642  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 10/150]  eta: 0:55:18  lr: 0.000035  loss: 0.3147  gpu_mem_alloc: 19.7345GB  batch_time: 15.4118s  time: 23.7056  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 20/150]  eta: 0:42:50  lr: 0.000035  loss: 0.1012  gpu_mem_alloc: 19.7345GB  batch_time: 15.5327s  time: 15.4317  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 30/150]  eta: 0:36:42  lr: 0.000035  loss: 0.0584  gpu_mem_alloc: 19.7345GB  batch_time: 15.2531s  time: 15.4140  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 40/150]  eta: 0:32:25  lr: 0.000035  loss: 0.1745  gpu_mem_alloc: 19.7354GB  batch_time: 15.5505s  time: 15.4845  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 50/150]  eta: 0:28:42  lr: 0.000035  loss: 0.2542  gpu_mem_alloc: 19.7345GB  batch_time: 15.1695s  time: 15.4788  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 60/150]  eta: 0:25:25  lr: 0.000035  loss: 0.2092  gpu_mem_alloc: 19.7345GB  batch_time: 15.4157s  time: 15.4444  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 70/150]  eta: 0:22:17  lr: 0.000035  loss: 0.2500  gpu_mem_alloc: 19.7345GB  batch_time: 15.5746s  time: 15.4299  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 80/150]  eta: 0:19:21  lr: 0.000035  loss: 0.1304  gpu_mem_alloc: 19.7354GB  batch_time: 15.5836s  time: 15.5113  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [ 90/150]  eta: 0:16:29  lr: 0.000035  loss: 0.2030  gpu_mem_alloc: 19.7345GB  batch_time: 15.6397s  time: 15.6401  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [100/150]  eta: 0:13:40  lr: 0.000035  loss: 0.3176  gpu_mem_alloc: 19.7345GB  batch_time: 15.7190s  time: 15.6266  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [110/150]  eta: 0:10:53  lr: 0.000035  loss: 0.0777  gpu_mem_alloc: 19.7345GB  batch_time: 15.7177s  time: 15.6616  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [120/150]  eta: 0:08:08  lr: 0.000035  loss: 0.0944  gpu_mem_alloc: 19.7354GB  batch_time: 15.5570s  time: 15.6274  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [130/150]  eta: 0:05:24  lr: 0.000035  loss: 0.1119  gpu_mem_alloc: 19.7345GB  batch_time: 15.5966s  time: 15.6115  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [140/150]  eta: 0:02:41  lr: 0.000035  loss: 0.1627  gpu_mem_alloc: 19.7345GB  batch_time: 15.3799s  time: 15.5608  data: 0.0000  max mem: 38427
+Train: data epoch: [3]  [149/150]  eta: 0:00:16  lr: 0.000035  loss: 0.0904  gpu_mem_alloc: 19.2298GB  batch_time: 15.3454s  time: 15.4935  data: 0.0000  max mem: 38427
+Train: data epoch: [3] Total time: 0:40:19 (16.1317 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 0.1931  gpu_mem_alloc: 19.6350  batch_time: 16.1308
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [ 0/45]  eta: 0:16:12    time: 21.6189  data: 5.1384  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:38    time: 16.5371  data: 0.4885  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:47    time: 16.0358  data: 0.0226  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:02    time: 16.0128  data: 0.0218  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:20    time: 15.9865  data: 0.0222  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:16    time: 15.7036  data: 0.0271  max mem: 38427
+Evaluation Total time: 0:12:00 (16.0084 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch3.json
+top1: 86.48 top5: 99.72
+
+INFO:root:Saving checkpoint at epoch 3 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 3. Best metric: 86.47887323943661
+WARNING:root:Could not calculate throughput for epoch 3. Duration: 3181.29s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Start training epoch 4
+INFO:root:Start training epoch 4, 150 iters per inner epoch.
+INFO:root:Using automatic mixed precision training
+Train: data epoch: [4]  [  0/150]  eta: 3:10:57  lr: 0.000010  loss: 0.2029  gpu_mem_alloc: 19.7345GB  batch_time: 76.3834s  time: 76.3842  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 10/150]  eta: 0:49:07  lr: 0.000010  loss: 0.0727  gpu_mem_alloc: 19.7345GB  batch_time: 15.3986s  time: 21.0542  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 20/150]  eta: 0:39:48  lr: 0.000010  loss: 0.1476  gpu_mem_alloc: 19.7345GB  batch_time: 15.3514s  time: 15.4692  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 30/150]  eta: 0:34:55  lr: 0.000010  loss: 0.0363  gpu_mem_alloc: 19.7345GB  batch_time: 17.0139s  time: 15.4863  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 40/150]  eta: 0:31:14  lr: 0.000010  loss: 0.1184  gpu_mem_alloc: 19.7354GB  batch_time: 15.4343s  time: 15.6377  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 50/150]  eta: 0:27:53  lr: 0.000010  loss: 0.0554  gpu_mem_alloc: 19.7345GB  batch_time: 15.7098s  time: 15.6007  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 60/150]  eta: 0:24:46  lr: 0.000010  loss: 0.2358  gpu_mem_alloc: 19.7345GB  batch_time: 15.2306s  time: 15.4365  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 70/150]  eta: 0:21:48  lr: 0.000010  loss: 0.0981  gpu_mem_alloc: 19.7345GB  batch_time: 15.4663s  time: 15.4032  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 80/150]  eta: 0:18:57  lr: 0.000010  loss: 0.2239  gpu_mem_alloc: 19.7354GB  batch_time: 15.4018s  time: 15.4316  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [ 90/150]  eta: 0:16:08  lr: 0.000010  loss: 0.1522  gpu_mem_alloc: 19.7345GB  batch_time: 15.5065s  time: 15.4005  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [100/150]  eta: 0:13:24  lr: 0.000010  loss: 0.1208  gpu_mem_alloc: 19.7345GB  batch_time: 15.6299s  time: 15.4456  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [110/150]  eta: 0:10:41  lr: 0.000010  loss: 0.1479  gpu_mem_alloc: 19.7345GB  batch_time: 15.2350s  time: 15.5075  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [120/150]  eta: 0:07:59  lr: 0.000010  loss: 0.1451  gpu_mem_alloc: 19.7354GB  batch_time: 15.4662s  time: 15.4208  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [130/150]  eta: 0:05:18  lr: 0.000010  loss: 0.1576  gpu_mem_alloc: 19.7345GB  batch_time: 15.7637s  time: 15.4745  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [140/150]  eta: 0:02:38  lr: 0.000010  loss: 0.1101  gpu_mem_alloc: 19.7345GB  batch_time: 15.3282s  time: 15.4253  data: 0.0000  max mem: 38427
+Train: data epoch: [4]  [149/150]  eta: 0:00:15  lr: 0.000010  loss: 0.3368  gpu_mem_alloc: 19.2298GB  batch_time: 15.6221s  time: 15.3303  data: 0.0000  max mem: 38427
+Train: data epoch: [4] Total time: 0:39:39 (15.8660 s / it)
+INFO:root:Averaged stats: lr: 0.0000  loss: 0.1583  gpu_mem_alloc: 19.6350  batch_time: 15.8651
+INFO:root:Evaluating on ['val'] splits.
+INFO:root:Evaluating on split val
+Evaluation  [ 0/45]  eta: 0:16:25    time: 21.9057  data: 5.6608  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:40    time: 16.5986  data: 0.5314  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:48    time: 16.0602  data: 0.0185  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:04    time: 16.1053  data: 0.0185  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:21    time: 16.1368  data: 0.0185  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:16    time: 15.8231  data: 0.0241  max mem: 38427
+Evaluation Total time: 0:12:04 (16.0935 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/val_epoch4.json
+top1: 87.61 top5: 99.72
+
+INFO:root:Saving checkpoint at epoch 4 to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+INFO:root:Current best epoch: 4. Best metric: 87.60563380281691
+WARNING:root:Could not calculate throughput for epoch 4. Duration: 3149.95s, Samples: 0
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+INFO:root:Evaluating on test splits.
+INFO:root:Loading checkpoint from /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/checkpoint_best.pth.
+/mnt/HDD3_2TB/zechuan/faq_acc/repo_be9fb320d1779bfd3727ee8cda8ac32a796239bc/code/gpu-67/lavis/runners/runner_base.py:665: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(checkpoint_path, map_location="cpu")
+WARNING:root:
+                Key mismatch when loading checkpoint. This is expected if only part of the model is saved.
+                Trying to load the model with strict=False.
+                
+Evaluation  [ 0/45]  eta: 0:15:49    time: 21.0943  data: 4.5354  max mem: 38427
+Evaluation  [10/45]  eta: 0:09:39    time: 16.5602  data: 0.4292  max mem: 38427
+Evaluation  [20/45]  eta: 0:06:48    time: 16.0937  data: 0.0185  max mem: 38427
+Evaluation  [30/45]  eta: 0:04:03    time: 16.1005  data: 0.0185  max mem: 38427
+Evaluation  [40/45]  eta: 0:01:21    time: 16.0935  data: 0.0185  max mem: 38427
+Evaluation  [44/45]  eta: 0:00:16    time: 15.7888  data: 0.0243  max mem: 38427
+Evaluation Total time: 0:12:03 (16.0750 s / it)
+WARNING:root:rank 0 starts merging results.
+result file saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/result/beam5/test_epochbest.json
+top1: 87.61 top5: 99.72
+
+INFO:root:Training time 4:51:03
+INFO:root:Epoch metrics successfully saved to /mnt/HDD3_2TB/zechuan/faq_acc/runs/abl_full/breakfast_cls/blip2_vicuna_instruct_malmm_vicuna7b_fixed/train/b72_e5_lr0.0001_wd0.05_q32_f100_fb20_amp_freezevit/epoch_detailed_metrics.csv
+[rank0]:[W102 15:14:11.394273323 ProcessGroupNCCL.cpp:1250] Warning: WARNING: process group has NOT been destroyed before we destruct ProcessGroupNCCL. On normal program exit, the application should call destroy_process_group to ensure that any pending NCCL operations have finished in this process. In rare cases this process can exit before this point and block the progress of another member of the process group. This constraint has always been present,  but this warning has only been added since PyTorch 2.4 (function operator())

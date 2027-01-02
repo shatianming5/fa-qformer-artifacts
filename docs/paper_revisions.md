@@ -86,7 +86,7 @@
 ## Table 6：三条路径的消融
 
 - **旧**：10 行（Dense、A1–A8、完整模型）的精度、显存和速度都无法溯源（`docs/findings.md` 第 1 条：没有 profiling 输出，也没有对应日志）。
-- **新**：未验证，已排队（`gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/jobs1.txt` 的 `abl_*` 行，等 GPU 2–5）。每行用 `repro/accuracy/ablation.sh`，行名与开关对应如下（开关在 `my_nsa.py:70-71`，默认值等于完整模型）：
+- **新**：逐行出结果，见下面的「已测」表；没测的行仍是未验证。4 卡一直凑不齐，改成每行单卡（gpu-94 GPU 2 / 3 / 5 的 `jobs94_g*.txt`）、batch 9 × accum 8 = 72，与 4 卡 recipe 的有效 batch 相同。每行用 `repro/accuracy/ablation.sh`，行名与开关对应如下（开关在 `my_nsa.py:70-71`，默认值等于完整模型）：
 
 | 行 | `ROW` | 设置 |
 |---|---|---|
@@ -101,8 +101,16 @@
 | A8 随机选块 | `a8_random_blocks` | `random_selection True` |
 | 完整模型 | `full` | 无改动（w=32、l=8、d=8、块大小 16、k=4） |
 
-- 表注写："Ablations on Breakfast (substituting LVU), 100 frames, memory bank 20, **5 epochs** (the main Breakfast run uses 20), one RTX 4090 D node with 4 GPUs; accuracy is val top-1, memory is the peak GPU memory per GPU during training (the "max mem" of the training log), speed is training seconds per iteration (9 videos per GPU)." 论文原写的是 LVU；LVU 全部 7 个任务排在第 4 位，时间不够在 LVU 上再跑 10 行，所以换成 Breakfast。
+- 表注写："Ablations on Breakfast (substituting LVU), 100 frames, memory bank 20, **5 epochs** (the main Breakfast run uses 20), one RTX 4090 D per row, batch 9 with 8-step gradient accumulation (effective batch 72, as in the 4-GPU recipe); accuracy is val top-1, memory is the peak GPU memory during training (the "max mem" of the training log), speed is training seconds per iteration (9 videos)." 论文原写的是 LVU；LVU 全部 7 个任务排在第 4 位，时间不够在 LVU 上再跑 10 行，所以换成 Breakfast。
 - 精度、峰值显存、速度都从同一个 run 的 `log.txt` 取（`repro/accuracy/summarize.py`）。
+
+已测（Breakfast，5 epoch，单张 RTX 4090 D，batch 9 × accum 8；Breakfast 的 val 和 test 是同一个划分，所以两者相同）：
+
+| 行 | val top-1 / top-5 | 峰值显存 (GiB) | s/iter | 结果目录 |
+|---|---|---|---|---|
+| 完整模型 (`full`) | 87.61 / 99.72 | 37.5 | 15.84 ⚠ | `repro/accuracy/results/abl_full` |
+
+⚠ 速度来自共用卡（同卡有他人约 4 GB 的进程），只能用来估计时间，不能当效率数据。表注里的速度列要么在独占卡上重测，要么删掉。
 
 ## Table 7：超参数敏感性（按代码默认值重新设计）
 
