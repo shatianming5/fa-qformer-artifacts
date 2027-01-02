@@ -102,7 +102,8 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
 | LVU director / year | FA-QFormer | gpu-67 A100（GPU 5 / GPU 6，共用） | 1 × 4 × 1 = 4，10 epoch | 401 / 415 步/epoch，约 31 s/步 | 约 2027-01-03 11:00 |
 | LVU writer | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | 约 16 s/步，1042 步/epoch | 约 2027-01-04 02:00 |
-| LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
+| LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 515 步/epoch，约 30 s/步（共用卡） | 约 2027-01-04 白天 |
+| LVU way_speaking | MA-LMM | gpu-67 A100（GPU 1，director MA-LMM 结束后空出，随即被他人占到 58 GB；等空闲 ≥ 26 GB 才启动，每 15 min 查一次） | 1 × 4 × 1 = 4，10 epoch | 排队 | 启动后约 13 h |
 | LVU writer | MA-LMM | gpu-67 A100（GPU 4，与他人一个约 28 GB、低利用率的任务共用；原排在 gpu-138 的 year 后面，要到预算之后才开始） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
 | LVU relationship → year | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship 完成（test 56.04）；year 17:03 开始 | year 约 2.5 天 |
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
@@ -111,7 +112,7 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full 完成（val 87.61，4.9 h）；每行约 5 h（每个 epoch 的 val 要 12 min） | 约 2027-01-04 02:00 |
 
 | MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
-| MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4，等 LVU scene MA-LMM 结束；owner 给的上限 23 GB） | **短 schedule**：1 × 2 × 64 = 128，200 步 | 排队 | 开始后约 8–10 h |
+| MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4，等 LVU scene MA-LMM 结束；owner 给的上限 23 GB） | **短 schedule**：1 × 2 × 64 = 128，200 步 | 2027-01-02 20:56 开始（第一次 20:49 启动时 nvidia-smi 显示占 31 GB，超出上限，停掉后加 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 重启，现为 24.0 GB；同卡有他人约 9 GB 的进程），约 3.7 s/微步（12,800 微步） | 约 2027-01-03 10:00，再加 test |
 | MSR-VTT caption | 两个方法 | gpu-67 A100（GPU 5 / 6，LVU director / year FA-QFormer 结束后；帧正从 gpu-94 拷过去） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 排队 | 约 2027-01-04 白天 |
 
 ### 字幕：短 schedule（owner 2027-01-02 14:00 批准）
