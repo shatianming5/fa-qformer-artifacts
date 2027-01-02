@@ -15,7 +15,7 @@
 ## Table 1：Breakfast 列
 
 - **旧**：Table 1 列出了 Breakfast，但没有对应的数字（`docs/findings.md` 第 5 条）。
-- **新**：FA-QFormer **92.11** top-1（top-5 99.15），MA-LMM **91.55**（top-5 99.72），Dense 未验证（排队中）。20 epoch，100 帧，memory bank 20，有效 batch 72（FA-QFormer 4 × RTX 4090 D × batch 9 × accum 2；MA-LMM 1 × RTX 4090 D × batch 9 × accum 8）。两者差 0.56 个点（355 个视频里 2 个），在噪声范围内。来源：`repro/accuracy/results/breakfast_fa_qformer/summary.json`、`repro/accuracy/results/breakfast_upstream/summary.json`，`docs/accuracy.md`「Breakfast」。
+- **新**：FA-QFormer **92.11** top-1（top-5 99.15），MA-LMM **91.55**（top-5 99.72），Dense **92.11**（top-5 99.72）。20 epoch，100 帧，memory bank 20，有效 batch 72（FA-QFormer 4 × RTX 4090 D × batch 9 × accum 2；MA-LMM 1 × RTX 4090 D × batch 9 × accum 8；Dense 1 × RTX 4090 D × batch 3 × accum 24）。FA-QFormer 与 Dense 一样；FA-QFormer 与 MA-LMM 差 0.56 个点（355 个视频里 2 个），在噪声范围内。来源：`repro/accuracy/results/breakfast_fa_qformer/summary.json`、`repro/accuracy/results/breakfast_upstream/summary.json`、`repro/accuracy/results/breakfast_dense/summary.json`，`docs/accuracy.md`「Breakfast」。
 - 表注加上："Breakfast: top-1 accuracy of the first of 5 beams against the activity name on the 355 validation videos, which the dataset config also uses as the test set; 100 frames, memory bank 20, 20 epochs."
 
 ## Section 4.2：LongVideoBench 的描述

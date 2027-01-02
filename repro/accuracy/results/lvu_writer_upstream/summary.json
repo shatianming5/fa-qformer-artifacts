@@ -1,0 +1,37 @@
+[
+ {
+  "run": "runs/lvu_writer_upstream",
+  "sha": "ffe9fa9+upstream_compat.patch",
+  "host_gpus": "host: 7T83-8xA100-67 gpus: 4",
+  "gpu": "NVIDIA A100-SXM-64GB, 580.178.04",
+  "val_per_epoch": [
+   73.99,
+   80.17,
+   73.35,
+   72.71,
+   78.68,
+   75.05,
+   81.02,
+   76.33,
+   80.6,
+   80.81
+  ],
+  "metric": "top1",
+  "best_epoch": 6,
+  "best_val": {
+   "top1": 81.02,
+   "top5": 95.74
+  },
+  "test": [
+   {
+    "top1": 74.93,
+    "top5": 95.51
+   }
+  ],
+  "peak_mem_gib": 22.1,
+  "s_per_iter": 6.56,
+  "iters_per_epoch": 521,
+  "wall_h": 12.93,
+  "gpu_h": 12.9
+ }
+]

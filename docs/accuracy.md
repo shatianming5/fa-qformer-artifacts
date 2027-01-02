@@ -32,10 +32,11 @@
 |---|---|---|---|---|---|---|---|
 | FA-QFormer | 18（共 0–19） | 92.11 | 99.15 | 37.5 | 16.0 | 19.5（4.89 h × 4 卡） | `repro/accuracy/results/breakfast_fa_qformer/`；checkpoint 在 `gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_fa_qformer` |
 | MA-LMM（上游） | 16（共 0–19） | 91.55 | 99.72 | 28.7 | 10.39（单卡 batch 9 × accum 8；共用卡） | 11.9（1 × RTX 4090 D，与他人共用） | `repro/accuracy/results/breakfast_upstream/`；checkpoint 在 `gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_upstream` |
-| Dense | 排队中 | | | | | | |
+| Dense | 18（共 0–19） | 92.11 | 99.72 | 22.7 | 5.26（单卡 batch 3 × accum 24；共用卡） | 18.0（1 × RTX 4090 D，与他人共用） | `repro/accuracy/results/breakfast_dense/`；checkpoint 在 `gpu-94:/mnt/HDD3_2TB/zechuan/faq_acc/runs/breakfast_dense` |
 
 - FA-QFormer 每个 epoch 的 val top-1：43.38, 67.32, 83.38, 80.28, 84.23, 84.79, 85.63, 85.92, 87.61, 88.73, 88.73, 87.61, 89.86, 91.27, 89.58, 90.14, 90.42, 91.27, 92.11, 92.11（`summary.json`）。
 - MA-LMM（上游 ffe9fa9 + `upstream_compat.patch` + `upstream_breakfast_frames.patch`）每个 epoch 的 val top-1：47.04, 72.96, 75.49, 86.48, 84.79, 84.51, 83.10, 89.86, 87.61, 84.79, 90.14, 90.99, 88.73, 90.70, 90.14, 89.86, 91.55, 90.14, 90.42, 90.14。比 FA-QFormer 低 0.56 个点（355 个视频里少对 2 个），在噪声范围内（未做显著性检验）；最后一个 epoch 是 90.14（FA-QFormer 92.11）。单卡 1 × 9 × 8 = 72，与 FA-QFormer 的 4 × 9 × 2 有效 batch 相同；速度来自共用卡，不能当效率数据。
+- Dense（`model.qformer_attn_type dense`，代码 `a33615e`）每个 epoch 的 val top-1：47.32, 70.42, 81.97, 85.92, 86.20, 85.07, 85.92, 89.86, 91.83, 88.73, 90.42, 90.42, 90.14, 91.27, 91.83, 91.83, 91.55, 90.99, 92.11, 92.11。与 FA-QFormer 的 92.11 完全相同（355 个视频都对 327 个），最后一个 epoch 也都是 92.11；单卡 1 × 3 × 24 = 72（显存只够 batch 3），与另外两个方法有效 batch 相同。2027-01-02 08:23 到 2027-01-03 02:26，共用卡，速度不作效率数据。
 - Breakfast 的 test 就是 val，所以「最好 epoch」是在评测集上挑的，偏乐观；最后一个 epoch（19）也是 92.11，这次没有差别。
 - Breakfast 上 MA-LMM 另加 `upstream_breakfast_frames.patch`：抽出的帧比标注的 `frame_length` 少 1–2 帧（如 `P45-cam02-P45_tea` 只有 297 帧），本仓库的数据读取本来就只采到 `frame_length-2`（训练）/ `-3`（评测），上游采到 `frame_length`，第一次运行在 epoch 0 读到不存在的 `frame000298.jpg` 退出；补丁让上游用同样的采样，只改数据读取。两个补丁都在 `repro/accuracy/`。
 - 代码 `be9fb32`（`command.txt` 第一行）；脚本之后的提交只动了 `repro/` 和 `docs/`，`code/` 没变。
@@ -78,6 +79,7 @@
 | relationship | FA-QFormer | 6（共 0–9） | 57.28 | **53.85** | 81.32 | 26.1 | 21.08（共用卡） | 6.0（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_relationship_fa_qformer/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_relationship_fa_qformer` |
 | relationship | MA-LMM | 3（共 0–9） | 59.22 | **56.04** | 97.80 | 19.4 | 13.43（每步 1 个视频，batch 1 × accum 4；共用卡） | 15.5（1 × A6000 48 GB，与他人共用） | `repro/accuracy/results/lvu_relationship_upstream/`；checkpoint 在 `gpu-138:/mnt/HDD_14TB/zechuan/faq_acc/runs/lvu_relationship_upstream` |
 | director | MA-LMM | 3（共 0–9） | 63.17 | **62.31** | 86.57 | 22.1 | 6.44（共用卡） | 9.9（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_director_upstream/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_director_upstream` |
+| writer | MA-LMM | 6（共 0–9） | 81.02 | **74.93** | 95.51 | 22.1 | 6.56（共用卡） | 12.9（1 × A100 64 GB，GPU 4，与他人共用） | `repro/accuracy/results/lvu_writer_upstream/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_writer_upstream` |
 
 - FA-QFormer 每个 epoch 的 val top-1：74.05, 75.95, 76.72, 77.48, 83.59, 79.39, 84.35, 82.82, 82.44, 82.44。val（105 个视频）选出的 epoch 6 在 test（79 个视频）上比 Dense 低 2.36 个点；两个集合都很小，差别未做显著性检验。
 - Dense 每个 epoch 的 val top-1：74.43, 77.48, 74.05, 77.10, 77.48, 80.53, 77.10, 80.53, 80.53, 80.92。
@@ -85,6 +87,7 @@
 - relationship FA-QFormer 每个 epoch 的 val top-1：47.57, 47.57, 46.60, 56.31, 51.46, 44.66, 57.28, 54.37, 54.37, 54.37。
 - relationship MA-LMM（上游 boheumd/MA-LMM ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：45.63, 57.28, 50.49, 59.22, 54.37, 57.28, 53.40, 54.37, 57.28, 56.31。test 比 FA-QFormer 高 2.19 个点，也就是 91 段里多对 2 段，差别在噪声范围内（未做显著性检验）。两者不在同一种卡上（A6000 / A100），有效 batch 相同（4）。
 - director MA-LMM（上游 ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：51.41, 46.80, 59.85, 63.17, 59.85, 57.03, 61.13, 58.82, 59.85, 59.34。test 268 段 / 107 个视频。FA-QFormer 的 director 还在跑（约 2027-01-03 11:00），结束后再比较。
+- writer MA-LMM（上游 ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：73.99, 80.17, 73.35, 72.71, 78.68, 75.05, 81.02, 76.33, 80.60, 80.81。test 379 段 / 155 个视频。val 上下跳动 8 个点，val 选出的 epoch 6 在 test 上比 val 低 6 个点。FA-QFormer 的 writer 还在跑。
 - 指标按片段算，不是按视频：每个视频按 history 100 s、stride 20 切成几段，每段是一道题（`test_epochbest.json` 的 `image_id` 形如 `<视频>_<段>`）。scene：val 105 个视频、test 79 个视频 / 212 段；relationship：val 49 个视频 / 103 段，test 41 个视频 / 91 段。relationship 的集合很小，1 段约 1.1 个点。
 - 共用卡上另一个任务的负载在运行中变过（每步从约 13 s 变成 20–23 s），s/迭代只能说明这次跑了多久，不是效率数据。
 
@@ -114,11 +117,10 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | LVU writer | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | 约 16 s/步，1042 步/epoch | 约 2027-01-04 02:00 |
 | LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 515 步/epoch，约 30 s/步（共用卡） | 约 2027-01-04 白天 |
 | LVU way_speaking | MA-LMM | gpu-67 A100（GPU 1，director MA-LMM 结束后空出，随即被他人占到 58 GB；等空闲 ≥ 26 GB 才启动，每 15 min 查一次） | 1 × 4 × 1 = 4，10 epoch | 排队 | 启动后约 13 h |
-| LVU writer | MA-LMM | gpu-67 A100（GPU 4，与他人一个约 28 GB、低利用率的任务共用；原排在 gpu-138 的 year 后面，要到预算之后才开始） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
 | LVU relationship → year | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship 完成（test 56.04）；year 17:03 开始 | year 约 2.5 天 |
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
 | Breakfast | MA-LMM → 消融 a5_GS、a7、k2、w16 | gpu-94 4090 D（GPU 5，开始时空闲；`jobs94_g5.txt`） | 1 × 9 × 8 = 72，WARMUP 1000（4 卡等了 38 h 一直凑不齐，改成单卡） | MA-LMM 完成（91.55，2027-01-02 20:27）；a5_GS 20:28 开始 | 之后 4 行消融各 5 epoch，约 2027-01-03 14:00 |
-| Breakfast | Dense → 消融 a6_LS、a8、k8、w64 | gpu-94 4090 D（GPU 3，与他人一个 8–11 GB 的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，WARMUP 3000 | 2027-01-02 08:23 开始，451 步/epoch，约 5.1 s/步（epoch 约 39 min），峰值 23.2 GB | Dense 约 2027-01-02 22:00；消融约 2027-01-03 15:00 |
+| Breakfast | 消融 a6_LS、a8、k8、w64（Dense 已完成，92.11，2027-01-03 02:26） | gpu-94 4090 D（GPU 3，与他人一个 8–11 GB 的进程共用；`jobs94_g3.txt`） | 1 × 3 × 24 = 72，每行 5 epoch | a6_LS 2027-01-03 02:27 开始 | 约 2027-01-03 晚上 |
 | Breakfast | 消融 full、dense、a1_G、a2_L、a3_S、a4_GL、ld4、ld16 | gpu-94 4090 D（GPU 2，2027-01-02 10:18 空出后启动；`jobs94_g2.txt`） | 1 × 9 × 8 = 72，WARMUP 1000，每行 5 epoch（短于 recipe 的 20） | full 完成（val 87.61，4.9 h）；每行约 5 h（每个 epoch 的 val 要 12 min） | 约 2027-01-04 02:00 |
 
 | MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
