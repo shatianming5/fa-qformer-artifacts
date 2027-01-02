@@ -1,0 +1,109 @@
+run:
+  task: vqa
+  lr_sched: linear_warmup_cosine_lr
+  init_lr: 0.0001
+  min_lr: 0
+  warmup_lr: 1.0e-08
+  warmup_steps: 64000
+  weight_decay: 0.05
+  max_epoch: 1
+  batch_size_train: 2
+  batch_size_eval: 4
+  num_workers: 8
+  accum_grad_iters: 64
+  max_len: 10
+  min_len: 1
+  num_beams: 5
+  inference_method: generate
+  prompt: 'Question: {} Short answer:'
+  seed: 42
+  output_dir: /home/zechuan/faq_acc/runs/msrvtt_qa_upstream
+  amp: true
+  resume_ckpt_path: null
+  evaluate: false
+  train_splits:
+  - train
+  valid_splits:
+  - val
+  test_splits:
+  - test
+  device: cuda
+  world_size: 1
+  dist_url: env://
+  distributed: true
+  report_metric: true
+  suffix: null
+  log_freq: 50
+  prefix: train
+  rank: 0
+  gpu: 0
+  dist_backend: nccl
+  log_dir: /home/zechuan/faq_acc/runs/msrvtt_qa_upstream/msrvtt_qa/blip2_vicuna_instruct_vicuna7b/train/b128_e1_lr0.0001_wd0.05_q32_f20_fb10_freezevit
+model:
+  arch: blip2_vicuna_instruct_malmm
+  load_finetuned: false
+  load_pretrained: true
+  pretrained: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+  finetuned: ''
+  image_size: 224
+  drop_path_rate: 0
+  use_grad_checkpoint: false
+  vit_precision: fp16
+  freeze_vit: true
+  num_query_token: 32
+  llm_model: /home/zechuan/faq_acc/weights/vicuna-7b-v1.1
+  prompt: ''
+  memory_bank_length: 10
+  num_frames: 20
+  max_num_frames: 120
+  model_type: vicuna7b
+preprocess:
+  vis_processor:
+    train:
+      name: blip2_video_train
+      image_size: 224
+    eval:
+      name: blip2_video_eval
+      image_size: 224
+  text_processor:
+    train:
+      name: blip_caption
+      prompt: ''
+    eval:
+      name: blip_caption
+      prompt: ''
+datasets:
+  msrvtt_qa:
+    data_type: videos
+    build_info:
+      annotations:
+        train:
+          url: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msrvtt/qa_train.json
+          storage: /home/zechuan/faq_acc/data/msrvtt/annotation/qa_train.json
+        val:
+          url: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msrvtt/qa_val.json
+          storage: /home/zechuan/faq_acc/data/msrvtt/annotation/qa_val.json
+        test:
+          url: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msrvtt/qa_test.json
+          storage: /home/zechuan/faq_acc/data/msrvtt/annotation/qa_test.json
+        ans2label:
+          url: https://storage.googleapis.com/sfr-vision-language-research/LAVIS/datasets/msrvtt/train_ans2label.json
+          storage: msrvtt/annotation/qa_ans2label.json
+      videos:
+        storage: /home/zechuan/faq_acc/data/msrvtt/frames
+      instance_id_key: question_id
+    vis_processor:
+      train:
+        name: blip2_video_train
+        image_size: 224
+      eval:
+        name: blip2_video_eval
+        image_size: 224
+    text_processor:
+      train:
+        name: blip_question
+        prompt: 'Question: {} Short answer:'
+      eval:
+        name: blip_question
+        prompt: ''
+    num_frames: 20

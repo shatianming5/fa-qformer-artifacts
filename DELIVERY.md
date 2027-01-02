@@ -46,7 +46,7 @@
 |---|---|---|---|
 | 3.1 LVU 7 个子任务，MA-LMM 和 FASMM | ⏳ / ⚠ | 训练脚本 [repro/accuracy/train.sh](repro/accuracy/train.sh)；进度和结果在 [docs/accuracy.md](docs/accuracy.md) | scene 一项正在跑：FA-QFormer 和 Dense 在 gpu-67 上单卡跑，预计 2027-01-02 清晨结束。MA-LMM 和另外 6 个子任务还没排上，约 200 GPU·h。⚠ owner 同意每个任务只训 10 个 epoch（recipe 是 50），表里会注明。⚠ YouTube 拦了下载，视频改用 HF 上的 Condensed Movies 转存；测试集 1297 个视频缺 43 个，和论文的测试集不完全相同 |
 | 3.2 HourVideo，Table 2 和 Table 5 | ✅ 代码 / ❌ 结果 | 抽帧和数据准备：[code/gpu-67/data/prepare_mcq.py](code/gpu-67/data/prepare_mcq.py)、`run_scripts/hourvideo/test.sh`；划分说明在 [docs/datasets_new.md](docs/datasets_new.md) | 用的是 dev 集：50 个视频、1182 道题，带图片选项的题已去掉；test 集没有公开答案。❌ 视频要 Ego4D 许可，需要 owner 本人填表并签字。即使有了视频，评测也要约 380 GPU·h（10k 帧）或约 1160 GPU·h（32k 帧）。⚠ 超过 120 帧时 `image_pe` 用零行插值，所以只能是 zero-shot 结果；也没有问答 checkpoint |
-| 3.3 ActivityNet-QA 全量 | ⏳ | 数据来源、版本和哈希在 [docs/datasets_new.md](docs/datasets_new.md) 第 7 节 | 官方划分的 5800 个视频都到了，一个不缺，全部来自 HF 转存（owner 同意）；帧已拷到 gpu-136 和 gpu-67，两边核对一致。按 recipe 训 5 个 epoch：FA-QFormer 约 2027-01-02 02:00 开始，约 30 h；MA-LMM 排在 gpu-136 上 MSR-VTT-QA 之后 |
+| 3.3 ActivityNet-QA 全量 | ⏳ | 数据来源、版本和哈希在 [docs/datasets_new.md](docs/datasets_new.md) 第 7 节 | 官方划分的 5800 个视频都到了，一个不缺，全部来自 HF 转存（owner 同意）；帧已拷到 gpu-136 和 gpu-67，两边核对一致。按 recipe 训 5 个 epoch：FA-QFormer 约 2027-01-02 02:00 开始，约 30 h；MA-LMM 2027-01-02 23:55 在 gpu-136 开始 |
 
 ## 4. 消融（Table 6、7、9，附录 B.2）
 
@@ -60,7 +60,7 @@
 
 | 条目 | 状态 | 交付物 | 说明 |
 |---|---|---|---|
-| 5.1 MSVD-QA、MSR-VTT-QA（准确率），MSVD、MSR-VTT 字幕（CIDEr） | ✅ 1 项 / ⏳ | 结果在 [docs/accuracy.md](docs/accuracy.md) | MSVD-QA：MA-LMM 的 test top-1 **60.31**（按 val 选的 epoch 1），FA-QFormer **59.03**。MSR-VTT-QA：两种方法都在跑。⚠ owner 同意 MSR-VTT-QA 只训 1 个 epoch（recipe 是 5），表里会注明。字幕（CIDEr）：⚠ **短 schedule**（owner 2027-01-02 批准）：两个方法都训 200 个优化步（有效 batch 128，recipe 是 10 epoch，MSVD 3,810 步），设置见 accuracy.md「字幕：短 schedule」，MSVD 在跑，MSR-VTT 排队 |
+| 5.1 MSVD-QA、MSR-VTT-QA（准确率），MSVD、MSR-VTT 字幕（CIDEr） | ✅ 1 项 / ⏳ | 结果在 [docs/accuracy.md](docs/accuracy.md) | MSVD-QA：MA-LMM 的 test top-1 **60.31**（按 val 选的 epoch 1），FA-QFormer **59.03**。MSR-VTT-QA（1 epoch）：MA-LMM test top-1 **36.79**，FA-QFormer 在跑。⚠ owner 同意 MSR-VTT-QA 只训 1 个 epoch（recipe 是 5），表里会注明。字幕（CIDEr）：⚠ **短 schedule**（owner 2027-01-02 批准）：两个方法都训 200 个优化步（有效 batch 128，recipe 是 10 epoch，MSVD 3,810 步），设置见 accuracy.md「字幕：短 schedule」，MSVD 在跑，MSR-VTT 排队 |
 | 5.2 自跑基线的代码和日志，引用分数的出处表 | ✅ 代码 / ⏳ 精度日志 | 代码：`code/gpu-67/lavis/models/blip2_models/qformer_baselines.py`、[docs/baselines.md](docs/baselines.md)，测试 `repro/tests/test_qformer_baselines.py`（10 项通过）。效率日志在 `repro/bench/results/logs/`。出处表：[docs/baseline_sources.md](docs/baseline_sources.md) | Breakfast 上的 Dense 在队列第 1 位，其余 4 个基线在第 8 位。全部 5 个基线约需 590 GPU·h，到时间限制前可能跑不完，跑不完的写“未验证” |
 
 ## 6. 门控统计和图（Table 8、Figure 2、3、5）

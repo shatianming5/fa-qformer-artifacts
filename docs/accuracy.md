@@ -55,6 +55,17 @@
 - 两个方法的硬件不同（A6000 与 4090 D），s/迭代和 GPU·h 不能直接比。
 - 上游日志没有 `batch_time`，s/迭代是它打印的 `time`（含读数据）；`summarize.py` 已能读两种日志。
 
+### MSR-VTT-QA（Table 2）
+
+**1 epoch，短于 recipe 的 5**（见上文第 6 条，owner 批准）；20 帧，memory bank 10，lr 1e-4，有效 batch 128。只有 1 个 epoch，val 不用来选 epoch，只记录；test 72821 题全部评完。指标同 MSVD-QA。
+
+| 方法 | val top-1 / top-5 | **test top-1** | test top-5 | 峰值显存（GiB） | s/迭代 | GPU·h | 运行目录 |
+|---|---|---|---|---|---|---|---|
+| FA-QFormer | 训练中 | — | — | — | — | — | — |
+| MA-LMM（上游 `ffe9fa9`，**1 epoch**） | 36.39 / 61.65 | **36.79** | 62.76 | 20.1 | 1.0（每步 2 题，共用卡，速度不作效率数据） | 27.4（1 × RTX 4090 D，GPU 1，与他人共用） | `repro/accuracy/results/msrvtt_qa_upstream/`；checkpoint 在 `gpu-136:~/faq_acc/runs/msrvtt_qa_upstream` |
+
+- MA-LMM：1 × 2 × 64 = 128，74537 步/epoch，2027-01-01 20:33 到 2027-01-02 23:54（27.35 h，含 test）；代码与 MSVD-QA 相同（`ffe9fa9` + `upstream_compat.patch`）。
+
 ### LVU（Table 3）
 
 **10 epoch，短于 recipe 的 50**（见上文第 5 条）；100 帧，memory bank 20，history 100 s，stride 20，lr 1e-4，有效 batch 4。val 选 epoch，再用 val 最好的 checkpoint 在 test 上评一次。**测试集与论文不同**：视频来自 Condensed Movies 转存，scene 的 test 只有 79 / 82 个视频（见「数据」）。指标是 top-1（5 个 beam 的第一个等于类名）和 top-5。
@@ -97,9 +108,8 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | 任务 | 方法 | 机器 / 卡 | 设置 | 进度 | 预计 |
 |---|---|---|---|---|---|
 | MSR-VTT-QA | FA-QFormer | gpu-94 4090 D（GPU 4，接在 LongVideoBench 零样本后，共用；`jobs94_g4.txt`） | 1 × 4 × 32 = 128，WARMUP 32000，**1 epoch（短于 recipe）** | 训练中：2027-01-02 11:04 开始，37268 步，约 2.7 s/步，峰值 26 GB（原排在 gpu-138 GPU 1，MSVD-QA 结束 2 分钟后另一用户在那里起了 vLLM，等了 6 h 后改排到这里） | 约 2027-01-03 16:00，再加 7.3 万题 test |
-| MSR-VTT-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，**1 epoch（短于 recipe）** | 训练中 | 约 2027-01-02 17:00，再加 test |
 | ActivityNet-QA | FA-QFormer | gpu-67 A100（GPU 3，共用） | 1 × 8 × 16 = 128，5 epoch | epoch 1 | 约 2027-01-03 夜 |
-| ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，接在 MSR-VTT-QA 后） | 1 × 2 × 64 = 128，5 epoch | 排队 | 约 25 h |
+| ActivityNet-QA | MA-LMM | gpu-136 4090 D（GPU 1，共用） | 1 × 2 × 64 = 128，5 epoch | 训练中：2027-01-02 23:55 开始 | 约 25 h 以上 |
 | LVU director / year | FA-QFormer | gpu-67 A100（GPU 5 / GPU 6，共用） | 1 × 4 × 1 = 4，10 epoch | 401 / 415 步/epoch，约 31 s/步 | 约 2027-01-03 11:00 |
 | LVU writer | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | 约 16 s/步，1042 步/epoch | 约 2027-01-04 02:00 |
 | LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 515 步/epoch，约 30 s/步（共用卡） | 约 2027-01-04 白天 |

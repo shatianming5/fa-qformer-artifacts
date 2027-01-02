@@ -1,0 +1,28 @@
+[
+ {
+  "run": "runs/msrvtt_qa_upstream",
+  "sha": "ffe9fa9+upstream_compat.patch",
+  "host_gpus": "host: 7443-5x4090-136 gpus: 1",
+  "gpu": "NVIDIA GeForce RTX 4090 D, 615.71.09",
+  "val_per_epoch": [
+   36.39
+  ],
+  "metric": "top1",
+  "best_epoch": 0,
+  "best_val": {
+   "top1": 36.39,
+   "top5": 61.65
+  },
+  "test": [
+   {
+    "top1": 36.79,
+    "top5": 62.76
+   }
+  ],
+  "peak_mem_gib": 20.1,
+  "s_per_iter": 1.0,
+  "iters_per_epoch": 74537,
+  "wall_h": 27.35,
+  "gpu_h": 27.4
+ }
+]
