@@ -124,6 +124,7 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | MSVD caption | FA-QFormer | gpu-134 4090 D（GPU 7，开始时空闲，他人的短任务会来共用） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 2027-01-02 14:39 开始，约 10 s/微步（6400 微步） | 约 2027-01-03 09:00，再加 test 约 0.5 h |
 | MSVD caption | MA-LMM | gpu-134 4090 D（GPU 4；owner 给的上限 23 GB；同卡有他人约 10–17 GB 的进程） | **短 schedule**：1 × **1 × 128** = 128，200 步（与 FA-QFormer 的 1 × 4 × 32 同样 200 个优化步、有效 batch 128、同样的 warmup 和 cosine） | 2027-01-02 2027-01-03 00:32 重新开始（第 5 次启动，见下），约 3.5 s/微步（25,600 微步），nvidia-smi 21.3 GB | 约 2027-01-04 01:30，再加 test |
 | MSR-VTT caption | 两个方法 | gpu-67 A100（GPU 5 / 6，LVU director / year FA-QFormer 结束后；帧正从 gpu-94 拷过去） | **短 schedule**：1 × 4 × 32 = 128，200 步 | 排队 | 约 2027-01-04 白天 |
+| YouCook2 caption（**partial videos (train 1115/1182, val 395/414)**，转存视频） | FA-QFormer / MA-LMM | gpu-94 4090 D（FA-QFormer：GPU 5，接在 Table 6/7 的 a7、k2、w16 后；MA-LMM：GPU 4，接在 MSR-VTT-QA FA-QFormer 后；共用） | **短 schedule**：1 × 4 × 32 = 128，200 步，两个方法相同；评 val（3047 个片段，recipe 也评 val，test 没有字幕） | 排队（代码 `9fff34a`；MA-LMM 用 `ffe9fa9` + compat / breakfast_frames / runner_iter 三个补丁，YouCook2 的数据读取、recipe、val 参考字幕两边逐字节相同） | FA-QFormer 约 18 h，MA-LMM 约 8 h，再加 eval |
 
 ### 字幕：短 schedule（owner 2027-01-02 14:00 批准）
 
