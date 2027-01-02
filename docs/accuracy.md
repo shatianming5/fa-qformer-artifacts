@@ -63,12 +63,14 @@
 |---|---|---|---|---|---|---|---|---|---|
 | scene | FA-QFormer | 6（共 0–9） | 84.35 | **80.19** | 92.92 | 26.1 | 22.9（共用卡） | 24.5（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_fa_qformer/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_fa_qformer` |
 | scene | Dense | 9（共 0–9） | 80.92 | **82.55** | 94.34 | 23.3 | 15.61（共用卡） | 17.1（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_scene_dense/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_scene_dense` |
+| scene | MA-LMM | 4（共 0–9；与 epoch 5 并列，取先到的） | 79.77 | **84.91** | 94.81 | 19.4 | 4.82（每步 1 个视频，batch 1 × accum 4；共用卡） | 19.4（1 × RTX 4090 D 48 GB，与他人共用） | `repro/accuracy/results/lvu_scene_upstream/`；checkpoint 在 `gpu-134:/mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream` |
 | relationship | FA-QFormer | 6（共 0–9） | 57.28 | **53.85** | 81.32 | 26.1 | 21.08（共用卡） | 6.0（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_relationship_fa_qformer/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_relationship_fa_qformer` |
 | relationship | MA-LMM | 3（共 0–9） | 59.22 | **56.04** | 97.80 | 19.4 | 13.43（每步 1 个视频，batch 1 × accum 4；共用卡） | 15.5（1 × A6000 48 GB，与他人共用） | `repro/accuracy/results/lvu_relationship_upstream/`；checkpoint 在 `gpu-138:/mnt/HDD_14TB/zechuan/faq_acc/runs/lvu_relationship_upstream` |
 | director | MA-LMM | 3（共 0–9） | 63.17 | **62.31** | 86.57 | 22.1 | 6.44（共用卡） | 9.9（1 × A100 64 GB，与他人共用） | `repro/accuracy/results/lvu_director_upstream/`；checkpoint 在 `gpu-67:/mnt/SSD2_8TB/zechuan/faq_acc/runs/lvu_director_upstream` |
 
 - FA-QFormer 每个 epoch 的 val top-1：74.05, 75.95, 76.72, 77.48, 83.59, 79.39, 84.35, 82.82, 82.44, 82.44。val（105 个视频）选出的 epoch 6 在 test（79 个视频）上比 Dense 低 2.36 个点；两个集合都很小，差别未做显著性检验。
 - Dense 每个 epoch 的 val top-1：74.43, 77.48, 74.05, 77.10, 77.48, 80.53, 77.10, 80.53, 80.53, 80.92。
+- scene MA-LMM（上游 ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：69.85, 74.81, 77.10, 73.28, 79.77, 79.77, 77.86, 78.63, 78.63, 79.01。val 比 FA-QFormer（84.35）低，test 反而高 4.72 个点（212 段里约多对 10 段），也高于 Dense 2.36 个点；val 和 test 的排序不一致，三者的差别都未做显著性检验。MA-LMM 跑在 4090 D 上，FA-QFormer 和 Dense 跑在 A100 上，有效 batch 都是 4。
 - relationship FA-QFormer 每个 epoch 的 val top-1：47.57, 47.57, 46.60, 56.31, 51.46, 44.66, 57.28, 54.37, 54.37, 54.37。
 - relationship MA-LMM（上游 boheumd/MA-LMM ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：45.63, 57.28, 50.49, 59.22, 54.37, 57.28, 53.40, 54.37, 57.28, 56.31。test 比 FA-QFormer 高 2.19 个点，也就是 91 段里多对 2 段，差别在噪声范围内（未做显著性检验）。两者不在同一种卡上（A6000 / A100），有效 batch 相同（4）。
 - director MA-LMM（上游 ffe9fa9 + `upstream_compat.patch`）每个 epoch 的 val top-1：51.41, 46.80, 59.85, 63.17, 59.85, 57.03, 61.13, 58.82, 59.85, 59.34。test 268 段 / 107 个视频。FA-QFormer 的 director 还在跑（约 2027-01-03 11:00），结束后再比较。
@@ -102,7 +104,6 @@ val 1337 题（`lvb_val.json`，无字幕），100 帧，memory bank 20，greedy
 | LVU writer | FA-QFormer | gpu-67 A100（GPU 2，共用） | 1 × 2 × 2 = 4（显存只够 batch 2），10 epoch | 约 16 s/步，1042 步/epoch | 约 2027-01-04 02:00 |
 | LVU way_speaking | FA-QFormer | gpu-67 A100（GPU 0，共用；原排在 GPU 2 的 writer 后面，2027-01-02 13:30 挪过来） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
 | LVU writer | MA-LMM | gpu-67 A100（GPU 4，与他人一个约 28 GB、低利用率的任务共用；原排在 gpu-138 的 year 后面，要到预算之后才开始） | 1 × 4 × 1 = 4，10 epoch | 启动中 | 未定 |
-| LVU scene | MA-LMM | gpu-134 4090 D（GPU 4，与他人的 ptcg 任务共用） | 1 × 1 × 4 = 4，10 epoch | 约 4.6 s/步，1187 步/epoch，峰值 19.9 GB | 约 2027-01-02 18:00 |
 | LVU relationship → year | MA-LMM | gpu-138 A6000（GPU 3，与他人的 kvcompress 任务共用） | 1 × 1 × 4 = 4，10 epoch | relationship 完成（test 56.04）；year 17:03 开始 | year 约 2.5 天 |
 | LVU genre | 两个方法 | — | — | 没有排：2714 个训练视频，按现在共用卡的速度 10 epoch 要 4 天以上 | — |
 | Breakfast | MA-LMM → 消融 a5_GS、a7、k2、w16 | gpu-94 4090 D（GPU 5，开始时空闲；`jobs94_g5.txt`） | 1 × 9 × 8 = 72，WARMUP 1000（4 卡等了 38 h 一直凑不齐，改成单卡） | MA-LMM 完成（91.55，2027-01-02 20:27）；a5_GS 20:28 开始 | 之后 4 行消融各 5 epoch，约 2027-01-03 14:00 |

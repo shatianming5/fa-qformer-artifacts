@@ -1,0 +1,37 @@
+[
+ {
+  "run": "runs/lvu_scene_upstream",
+  "sha": "ffe9fa9+upstream_compat.patch",
+  "host_gpus": "host: 73F3-8x4090-134 gpus: 4",
+  "gpu": "NVIDIA GeForce RTX 4090 D, 615.71.09",
+  "val_per_epoch": [
+   69.85,
+   74.81,
+   77.1,
+   73.28,
+   79.77,
+   79.77,
+   77.86,
+   78.63,
+   78.63,
+   79.01
+  ],
+  "metric": "top1",
+  "best_epoch": 4,
+  "best_val": {
+   "top1": 79.77,
+   "top5": 95.42
+  },
+  "test": [
+   {
+    "top1": 84.91,
+    "top5": 94.81
+   }
+  ],
+  "peak_mem_gib": 19.4,
+  "s_per_iter": 4.82,
+  "iters_per_epoch": 1187,
+  "wall_h": 19.38,
+  "gpu_h": 19.4
+ }
+]

@@ -1,0 +1,847 @@
+2027-01-01 17:23:15,300 [INFO] 
+=====  Running Parameters    =====
+2027-01-01 17:23:15,300 [INFO] {
+    "accum_grad_iters": 4,
+    "amp": true,
+    "batch_size_eval": 1,
+    "batch_size_train": 1,
+    "device": "cuda",
+    "dist_backend": "nccl",
+    "dist_url": "env://",
+    "distributed": true,
+    "evaluate": false,
+    "gpu": 0,
+    "init_lr": 0.0001,
+    "log_dir": "/mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit",
+    "log_freq": 50,
+    "lr_sched": "linear_warmup_cosine_lr",
+    "max_epoch": 10,
+    "max_len": 5,
+    "min_len": 1,
+    "min_lr": 0,
+    "num_beams": 5,
+    "num_workers": 8,
+    "output_dir": "/mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream",
+    "prefix": "train",
+    "rank": 0,
+    "report_metric": true,
+    "resume_ckpt_path": null,
+    "seed": 42,
+    "suffix": null,
+    "task": "classification",
+    "test_splits": [
+        "test"
+    ],
+    "train_splits": [
+        "train"
+    ],
+    "valid_splits": [
+        "val"
+    ],
+    "warmup_lr": 1e-08,
+    "warmup_steps": 4000,
+    "weight_decay": 0.05,
+    "world_size": 1
+}
+2027-01-01 17:23:15,300 [INFO] 
+======  Dataset Attributes  ======
+2027-01-01 17:23:15,301 [INFO] 
+======== lvu_cls =======
+2027-01-01 17:23:15,301 [INFO] {
+    "build_info": {
+        "annotations": {
+            "test": {
+                "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/test.json",
+                "url": "lvu/annotation/test.json"
+            },
+            "train": {
+                "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/train.json",
+                "url": "lvu/annotation/train.json"
+            },
+            "val": {
+                "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/val.json",
+                "url": "lvu/annotation/val.json"
+            }
+        },
+        "videos": {
+            "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/frames"
+        }
+    },
+    "data_type": "videos",
+    "history": 100,
+    "num_frames": 100,
+    "stride": 20,
+    "task": "scene",
+    "text_processor": {
+        "eval": {
+            "name": "blip_caption",
+            "prompt": ""
+        },
+        "train": {
+            "name": "blip_caption",
+            "prompt": ""
+        }
+    },
+    "vis_processor": {
+        "eval": {
+            "image_size": 224,
+            "name": "blip2_video_eval"
+        },
+        "train": {
+            "image_size": 224,
+            "name": "blip2_video_train"
+        }
+    }
+}
+2027-01-01 17:23:15,301 [INFO] 
+======  Model Attributes  ======
+2027-01-01 17:23:15,301 [INFO] {
+    "arch": "blip2_vicuna_instruct_malmm",
+    "drop_path_rate": 0,
+    "finetuned": "",
+    "freeze_vit": true,
+    "image_size": 224,
+    "llm_model": "/mnt/HDD_6TB/zechuan-faq_acc/weights/vicuna-7b-v1.1",
+    "load_finetuned": false,
+    "load_pretrained": true,
+    "max_num_frames": 120,
+    "max_txt_len": 30,
+    "memory_bank_length": 20,
+    "model_type": "vicuna7b",
+    "num_frames": 100,
+    "num_query_token": 32,
+    "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+    "prompt": "",
+    "use_grad_checkpoint": false,
+    "vit_precision": "fp16"
+}
+2027-01-01 17:23:15,302 [INFO] Building datasets...
+2027-01-01 17:23:37,532 [INFO] freeze vision encoder
+2027-01-01 17:23:42,554 [INFO] BertModel(
+  (embeddings): BertEmbeddings(
+    (word_embeddings): Embedding(30522, 768, padding_idx=0)
+    (position_embeddings): Embedding(512, 768)
+    (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+    (dropout): Dropout(p=0.1, inplace=False)
+  )
+  (encoder): BertEncoder(
+    (layer): ModuleList(
+      (0): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (1): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (2): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (3): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (4): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (5): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (6): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (7): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (8): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (9): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (10): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (crossattention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=1408, out_features=768, bias=True)
+            (value): Linear(in_features=1408, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+      (11): BertLayer(
+        (attention): BertAttention(
+          (self): MBBertSelfAttention(
+            (query): Linear(in_features=768, out_features=768, bias=True)
+            (key): Linear(in_features=768, out_features=768, bias=True)
+            (value): Linear(in_features=768, out_features=768, bias=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (output): BertSelfOutput(
+            (dense): Linear(in_features=768, out_features=768, bias=True)
+            (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+        (intermediate): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+        (intermediate_query): BertIntermediate(
+          (dense): Linear(in_features=768, out_features=3072, bias=True)
+          (intermediate_act_fn): GELUActivation()
+        )
+        (output_query): BertOutput(
+          (dense): Linear(in_features=3072, out_features=768, bias=True)
+          (LayerNorm): LayerNorm((768,), eps=1e-12, elementwise_affine=True)
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+    )
+  )
+)
+2027-01-01 17:24:43,716 [INFO] load checkpoint from https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth
+{
+    "run": {
+        "task": "classification",
+        "lr_sched": "linear_warmup_cosine_lr",
+        "init_lr": 0.0001,
+        "min_lr": 0,
+        "warmup_lr": 1e-08,
+        "warmup_steps": 4000,
+        "weight_decay": 0.05,
+        "max_epoch": 10,
+        "batch_size_train": 1,
+        "batch_size_eval": 1,
+        "num_workers": 8,
+        "accum_grad_iters": 4,
+        "max_len": 5,
+        "min_len": 1,
+        "num_beams": 5,
+        "seed": 42,
+        "output_dir": "/mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream",
+        "amp": true,
+        "resume_ckpt_path": null,
+        "evaluate": false,
+        "train_splits": [
+            "train"
+        ],
+        "valid_splits": [
+            "val"
+        ],
+        "test_splits": [
+            "test"
+        ],
+        "device": "cuda",
+        "world_size": 1,
+        "dist_url": "env://",
+        "distributed": true,
+        "report_metric": true,
+        "suffix": null,
+        "log_freq": 50,
+        "prefix": "train",
+        "rank": 0,
+        "gpu": 0,
+        "dist_backend": "nccl",
+        "log_dir": "/mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit"
+    },
+    "model": {
+        "arch": "blip2_vicuna_instruct_malmm",
+        "load_finetuned": false,
+        "load_pretrained": true,
+        "pretrained": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna7b_trimmed.pth",
+        "finetuned": "",
+        "image_size": 224,
+        "drop_path_rate": 0,
+        "use_grad_checkpoint": false,
+        "vit_precision": "fp16",
+        "freeze_vit": true,
+        "num_query_token": 32,
+        "llm_model": "/mnt/HDD_6TB/zechuan-faq_acc/weights/vicuna-7b-v1.1",
+        "prompt": "",
+        "memory_bank_length": 20,
+        "num_frames": 100,
+        "max_num_frames": 120,
+        "model_type": "vicuna7b",
+        "max_txt_len": 30
+    },
+    "preprocess": {
+        "vis_processor": {
+            "train": {
+                "name": "blip2_video_train",
+                "image_size": 224
+            },
+            "eval": {
+                "name": "blip2_video_eval",
+                "image_size": 224
+            }
+        },
+        "text_processor": {
+            "train": {
+                "name": "blip_caption",
+                "prompt": ""
+            },
+            "eval": {
+                "name": "blip_caption",
+                "prompt": ""
+            }
+        }
+    },
+    "datasets": {
+        "lvu_cls": {
+            "data_type": "videos",
+            "build_info": {
+                "annotations": {
+                    "train": {
+                        "url": "lvu/annotation/train.json",
+                        "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/train.json"
+                    },
+                    "val": {
+                        "url": "lvu/annotation/val.json",
+                        "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/val.json"
+                    },
+                    "test": {
+                        "url": "lvu/annotation/test.json",
+                        "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/annotation/test.json"
+                    }
+                },
+                "videos": {
+                    "storage": "/mnt/HDD_6TB/zechuan-faq_acc/data/lvu/frames"
+                }
+            },
+            "vis_processor": {
+                "train": {
+                    "name": "blip2_video_train",
+                    "image_size": 224
+                },
+                "eval": {
+                    "name": "blip2_video_eval",
+                    "image_size": 224
+                }
+            },
+            "text_processor": {
+                "train": {
+                    "name": "blip_caption",
+                    "prompt": ""
+                },
+                "eval": {
+                    "name": "blip_caption",
+                    "prompt": ""
+                }
+            },
+            "history": 100,
+            "num_frames": 100,
+            "task": "scene",
+            "stride": 20
+        }
+    }
+}
+2027-01-01 17:24:43,923 [INFO] Start training
+2027-01-01 17:25:19,984 [INFO] dataset_ratios not specified, datasets will be concatenated (map-style datasets) or chained (webdataset.DataPipeline).
+2027-01-01 17:25:19,984 [INFO] Loaded 1187 records for train split from the dataset.
+2027-01-01 17:25:19,984 [INFO] Loaded 262 records for val split from the dataset.
+2027-01-01 17:25:19,984 [INFO] Loaded 212 records for test split from the dataset.
+2027-01-01 17:25:20,004 [INFO] number of trainable parameters: 189006336
+2027-01-01 17:25:20,018 [INFO] Start training epoch 0, 1187 iters per inner epoch.
+2027-01-01 19:00:49,365 [INFO] Averaged stats: lr: 0.0000  loss: 0.1442
+{"train_lr": "0.000", "train_loss": "0.144"}
+2027-01-01 19:00:49,447 [INFO] Saving checkpoint at epoch 0 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-01 19:00:51,891 [INFO] Evaluating on val.
+2027-01-01 19:18:39,281 [WARNING] rank 0 starts merging results.
+2027-01-01 19:18:39,324 [INFO] Saving checkpoint at epoch 0 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_best.pth.
+{"val_top1": 69.8473282442748, "val_top5": 97.70992366412213, "val_agg_metrics": 69.8473282442748, "val_best_epoch": 0}
+{"val_top1_best": 69.8473282442748, "val_top5_best": 97.70992366412213, "val_agg_metrics_best": 69.8473282442748, "val_best_epoch": 0}
+2027-01-01 19:18:41,585 [INFO] Start training
+2027-01-01 19:18:41,606 [INFO] Start training epoch 1, 1187 iters per inner epoch.
+2027-01-01 20:48:49,915 [INFO] Averaged stats: lr: 0.0001  loss: 0.0658
+{"train_lr": "0.000", "train_loss": "0.066"}
+2027-01-01 20:48:49,980 [INFO] Saving checkpoint at epoch 1 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-01 20:49:01,652 [INFO] Evaluating on val.
+2027-01-01 21:06:52,697 [WARNING] rank 0 starts merging results.
+2027-01-01 21:06:52,736 [INFO] Saving checkpoint at epoch 1 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_best.pth.
+{"val_top1": 74.80916030534351, "val_top5": 95.80152671755725, "val_agg_metrics": 74.80916030534351, "val_best_epoch": 1}
+{"val_top1_best": 74.80916030534351, "val_top5_best": 95.80152671755725, "val_agg_metrics_best": 74.80916030534351, "val_best_epoch": 1}
+2027-01-01 21:07:04,387 [INFO] Start training
+2027-01-01 21:07:04,406 [INFO] Start training epoch 2, 1187 iters per inner epoch.
+2027-01-01 22:33:57,960 [INFO] Averaged stats: lr: 0.0001  loss: 0.0314
+{"train_lr": "0.000", "train_loss": "0.031"}
+2027-01-01 22:33:57,991 [INFO] Saving checkpoint at epoch 2 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-01 22:34:09,802 [INFO] Evaluating on val.
+2027-01-01 22:51:42,691 [WARNING] rank 0 starts merging results.
+2027-01-01 22:51:42,726 [INFO] Saving checkpoint at epoch 2 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_best.pth.
+{"val_top1": 77.09923664122137, "val_top5": 95.0381679389313, "val_agg_metrics": 77.09923664122137, "val_best_epoch": 2}
+{"val_top1_best": 77.09923664122137, "val_top5_best": 95.0381679389313, "val_agg_metrics_best": 77.09923664122137, "val_best_epoch": 2}
+2027-01-01 22:51:54,707 [INFO] Start training
+2027-01-01 22:51:54,728 [INFO] Start training epoch 3, 1187 iters per inner epoch.
+2027-01-02 00:19:17,641 [INFO] Averaged stats: lr: 0.0001  loss: 0.0126
+{"train_lr": "0.000", "train_loss": "0.013"}
+2027-01-02 00:19:17,720 [INFO] Saving checkpoint at epoch 3 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 00:19:29,649 [INFO] Evaluating on val.
+2027-01-02 00:36:58,578 [WARNING] rank 0 starts merging results.
+{"val_top1": 73.2824427480916, "val_top5": 95.80152671755725, "val_agg_metrics": 73.2824427480916, "val_best_epoch": 2}
+{"val_top1_best": 77.09923664122137, "val_top5_best": 95.0381679389313, "val_agg_metrics_best": 77.09923664122137, "val_best_epoch": 2}
+2027-01-02 00:36:58,607 [INFO] Start training
+2027-01-02 00:36:58,626 [INFO] Start training epoch 4, 1187 iters per inner epoch.
+2027-01-02 02:04:21,147 [INFO] Averaged stats: lr: 0.0001  loss: 0.0059
+{"train_lr": "0.000", "train_loss": "0.006"}
+2027-01-02 02:04:21,230 [INFO] Saving checkpoint at epoch 4 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 02:04:33,086 [INFO] Evaluating on val.
+2027-01-02 02:24:26,845 [WARNING] rank 0 starts merging results.
+2027-01-02 02:24:26,876 [INFO] Saving checkpoint at epoch 4 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_best.pth.
+{"val_top1": 79.77099236641222, "val_top5": 95.41984732824427, "val_agg_metrics": 79.77099236641222, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 02:24:38,869 [INFO] Start training
+2027-01-02 02:24:38,890 [INFO] Start training epoch 5, 1187 iters per inner epoch.
+2027-01-02 04:10:12,250 [INFO] Averaged stats: lr: 0.0001  loss: 0.0051
+{"train_lr": "0.000", "train_loss": "0.005"}
+2027-01-02 04:10:12,363 [INFO] Saving checkpoint at epoch 5 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 04:10:25,657 [INFO] Evaluating on val.
+2027-01-02 04:29:45,596 [WARNING] rank 0 starts merging results.
+{"val_top1": 79.77099236641222, "val_top5": 96.18320610687023, "val_agg_metrics": 79.77099236641222, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 04:29:45,628 [INFO] Start training
+2027-01-02 04:29:45,649 [INFO] Start training epoch 6, 1187 iters per inner epoch.
+2027-01-02 05:57:49,352 [INFO] Averaged stats: lr: 0.0000  loss: 0.0008
+{"train_lr": "0.000", "train_loss": "0.001"}
+2027-01-02 05:57:49,386 [INFO] Saving checkpoint at epoch 6 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 05:58:01,087 [INFO] Evaluating on val.
+2027-01-02 06:15:30,397 [WARNING] rank 0 starts merging results.
+{"val_top1": 77.86259541984732, "val_top5": 93.51145038167938, "val_agg_metrics": 77.86259541984732, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 06:15:30,401 [INFO] Start training
+2027-01-02 06:15:30,420 [INFO] Start training epoch 7, 1187 iters per inner epoch.
+2027-01-02 07:42:58,666 [INFO] Averaged stats: lr: 0.0000  loss: 0.0006
+{"train_lr": "0.000", "train_loss": "0.001"}
+2027-01-02 07:42:58,685 [INFO] Saving checkpoint at epoch 7 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 07:43:10,898 [INFO] Evaluating on val.
+2027-01-02 08:01:07,400 [WARNING] rank 0 starts merging results.
+{"val_top1": 78.62595419847328, "val_top5": 92.74809160305344, "val_agg_metrics": 78.62595419847328, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 08:01:07,404 [INFO] Start training
+2027-01-02 08:01:07,423 [INFO] Start training epoch 8, 1187 iters per inner epoch.
+2027-01-02 10:21:16,596 [INFO] Averaged stats: lr: 0.0000  loss: 0.0002
+{"train_lr": "0.000", "train_loss": "0.000"}
+2027-01-02 10:21:16,614 [INFO] Saving checkpoint at epoch 8 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 10:21:28,667 [INFO] Evaluating on val.
+2027-01-02 10:45:37,956 [WARNING] rank 0 starts merging results.
+{"val_top1": 78.62595419847328, "val_top5": 92.74809160305344, "val_agg_metrics": 78.62595419847328, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 10:45:37,959 [INFO] Start training
+2027-01-02 10:45:37,978 [INFO] Start training epoch 9, 1187 iters per inner epoch.
+2027-01-02 12:13:01,383 [INFO] Averaged stats: lr: 0.0000  loss: 0.0002
+{"train_lr": "0.000", "train_loss": "0.000"}
+2027-01-02 12:13:01,422 [INFO] Saving checkpoint at epoch 9 to /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_latest.pth.
+2027-01-02 12:13:13,293 [INFO] Evaluating on val.
+2027-01-02 12:30:47,441 [WARNING] rank 0 starts merging results.
+{"val_top1": 79.00763358778626, "val_top5": 92.74809160305344, "val_agg_metrics": 79.00763358778626, "val_best_epoch": 4}
+{"val_top1_best": 79.77099236641222, "val_top5_best": 95.41984732824427, "val_agg_metrics_best": 79.77099236641222, "val_best_epoch": 4}
+2027-01-02 12:30:47,454 [INFO] Loading checkpoint from /mnt/HDD_6TB/zechuan-faq_acc/runs/lvu_scene_upstream/lvu_cls/blip2_vicuna_instruct_vicuna7b/train/scene/b4_e10_lr0.0001_wd0.05_q32_h100_f100_fb20_freezevit/checkpoint_best.pth.
+2027-01-02 12:31:03,171 [WARNING] 
+                Key mismatch when loading checkpoint. This is expected if only part of the model is saved.
+                Trying to load the model with strict=False.
+                
+2027-01-02 12:45:24,651 [WARNING] rank 0 starts merging results.
+2027-01-02 12:45:24,653 [INFO] Training time 19:20:40
